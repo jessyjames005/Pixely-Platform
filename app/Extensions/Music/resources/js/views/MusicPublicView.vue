@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue'
+import { onMounted, onUnmounted, ref, computed, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { translate as t } from '@shared/plugins/i18n'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { useEngagementStore } from '@core/users/store/engagement.store'
 
 interface TrackItem {
-  id: number
+  id: number | string
   title: string
   artist?: { name: string }
   album?: { title: string }
@@ -16,23 +16,71 @@ interface TrackItem {
   duration_ms?: number | null
 }
 
+interface CategoryItem {
+  id: string
+  title: string
+  subtitle: string
+  description: string
+  color: string
+  image: string
+  playlistId?: string
+  searchQuery?: string
+  tracks?: TrackItem[]
+}
+
+interface SectionItem {
+  id: string
+  title: string
+  playlists: CategoryItem[]
+}
+
 const router = useRouter()
 const authStore = useAuthStore()
 const engagementStore = useEngagementStore()
 
+const activeTab = ref<'videos' | 'musics'>('videos')
+const selectedCategory = ref<CategoryItem | null>(null)
 const tracks = ref<TrackItem[]>([])
+const videos = ref<TrackItem[]>([])
+const queue = ref<TrackItem[]>([])
 const loading = ref(true)
 const currentTrack = ref<TrackItem | null>(null)
 const isPlaying = ref(false)
+const isShuffled = ref(false)
+const isRepeating = ref(false)
 const currentTime = ref(0)
 const duration = ref(180)
+const searchQuery = ref('')
+const sections = ref<SectionItem[]>([])
+const expandedSectionId = ref<string | null>(null)
+let ytPlayer: any = null
+let progressTimer: number | null = null
 
-const decades = [
-  { title: t('music.public.decade.hits_80', 'Hits 80'), subtitle: t('music.public.decade.hits_80_sub', 'Retour dans les années 80 avec notre sélection des méga hits dansants et…'), color: '#ff4d4d', image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80' },
-  { title: t('music.public.decade.hits_90', 'Hits 90'), subtitle: t('music.public.decade.hits_90_sub', 'Replongez avec nostalgie dans les plus grands hits français des années 90.'), color: '#ff8c00', image: 'https://images.unsplash.com/photo-1459749411477-738430579f2c?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80' },
-  { title: t('music.public.decade.hits_2000', 'Hits 2000'), subtitle: t('music.public.decade.hits_2000_sub', 'Révisez vos classiques avec notre compilation des titres cultes français des…'), color: '#1e90ff', image: 'https://images.unsplash.com/photo-1514525033da45-cdda42e6f4dd?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80' },
-  { title: t('music.public.decade.hits_2010', 'Hits 10'), subtitle: t('music.public.decade.hits_2010_sub', 'Les titres phares Francophone qui ont marqué la décennie.'), color: '#ff1493', image: 'https://images.unsplash.com/photo-1493225253750-385390958395?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80' },
-]
+const volume = ref(1)
+
+const baseList = computed(() => {
+  if (selectedCategory.value && selectedCategory.value.tracks) {
+    return selectedCategory.value.tracks
+  }
+  return activeTab.value === 'videos' ? videos.value : tracks.value
+})
+
+const activeQueue = computed(() => {
+  return queue.value.length ? queue.value : baseList.value
+})
+
+const selectedCategoryTotal = computed(() => {
+  const list = selectedCategory.value?.tracks ?? []
+  const totalMs = list.reduce((acc, t) => acc + (t.duration_ms || 0), 0)
+  const m = Math.floor(totalMs / 60000)
+  const s = Math.floor((totalMs % 60000) / 1000)
+  return { count: list.length, total: `${m}:${s.toString().padStart(2, '0')}` }
+})
+
+const currentTrackIndex = computed(() => {
+  if (!currentTrack.value) return -1
+  return activeQueue.value.findIndex(item => String(item.id) === String(currentTrack.value?.id))
+})
 
 const favoritedTrackIds = computed(() => new Set(
   engagementStore.favorites
@@ -40,10 +88,13 @@ const favoritedTrackIds = computed(() => new Set(
     .map((f) => f.resource_id),
 ))
 
-async function fetchTracks(): Promise<void> {
+async function fetchData(): Promise<void> {
   loading.value = true
   try {
-    await Promise.all([loadTracks(), loadFavorites()])
+    await Promise.all([loadTracks(), loadDefaultPlaylist(), fetchSections()])
+    if (authStore.user) {
+      await loadFavorites()
+    }
   } finally {
     loading.value = false
   }
@@ -53,29 +104,181 @@ async function loadTracks(): Promise<void> {
   const res = await fetch('/api/v1/public/music/tracks')
   if (res.ok) {
     const data = await res.json()
+    tracks.value = (data.data ?? data) as TrackItem[]
+  }
+}
+
+async function loadDefaultPlaylist(): Promise<void> {
+  const res = await fetch('/api/v1/public/music/playlist-videos?playlistId=RDCLAK5uy_ly6s4irLuZAcjEDwJmqcA_UtSipMyGgbQ')
+  if (res.ok) {
+    const data = await res.json()
     const items = (data.data ?? data) as TrackItem[]
-    tracks.value = items
+    videos.value = items
     if (!currentTrack.value && items.length) {
       selectTrack(items[0])
     }
   }
 }
 
+async function fetchSections(): Promise<void> {
+  try {
+    const res = await fetch('/api/v1/public/music/playlists')
+    if (res.ok) {
+      const data = await res.json()
+      const list = (data.data ?? data) as Array<Record<string, unknown>>
+      const palette = ['#ff4d4d', '#00d26a', '#7c3aed', '#f59e0b', '#ec4899', '#1e90ff', '#10b981', '#ef4444']
+      sections.value = list.map((s) => {
+        const items = ((s as any).playlists ?? []) as Array<Record<string, unknown>>
+        return {
+          id: String(s.id ?? ''),
+          title: String(s.title ?? 'Section'),
+          playlists: items.map((p, idx) => ({
+            id: String(p.id ?? idx),
+            title: String(p.title ?? 'Playlist'),
+            subtitle: String(p.subtitle ?? 'YouTube Music'),
+            description: String(p.description ?? ''),
+            color: palette[idx % palette.length],
+            image: String(p.image ?? ''),
+            playlistId: String(p.playlistId ?? p.id ?? ''),
+          })),
+        } as SectionItem
+      })
+    }
+  } catch {
+    sections.value = []
+  }
+}
+
+function loadYouTubeAPI(): Promise<void> {
+  return new Promise((resolve) => {
+    if ((window as any).YT && (window as any).YT.Player) {
+      resolve()
+      return
+    }
+    const tag = document.createElement('script')
+    tag.src = 'https://www.youtube.com/iframe_api'
+    const firstScript = document.getElementsByTagName('script')[0]
+    firstScript.parentNode?.insertBefore(tag, firstScript)
+    ;(window as any).onYouTubeIframeAPIReady = () => resolve()
+  })
+}
+
+function destroyPlayer(): void {
+  stopProgressTimer()
+  if (ytPlayer) {
+    try { ytPlayer.destroy() } catch { /* ignore */ }
+    ytPlayer = null
+  }
+}
+
+function initPlayer(videoId?: string): void {
+  destroyPlayer()
+  const el = document.getElementById('yt-player')
+  if (!el) return
+  ytPlayer = new (window as any).YT.Player('yt-player', {
+    height: '100%',
+    width: '100%',
+    videoId: videoId ?? '',
+    playerVars: {
+      autoplay: 0,
+      controls: 1,
+      rel: 0,
+      showinfo: 0,
+      modestbranding: 1,
+      fs: 1,
+      disablekb: 1,
+      enablejsapi: 1,
+    },
+    events: {
+      onReady: () => {
+        try { ytPlayer?.setVolume(volume.value * 100) } catch { /* ignore */ }
+      },
+      onStateChange: (e: any) => {
+        const YT = (window as any).YT
+        if (e.data === YT.PlayerState.PLAYING) {
+          isPlaying.value = true
+          try { duration.value = ytPlayer.getDuration() || duration.value } catch { /* ignore */ }
+          startProgressTimer()
+        } else if (e.data === YT.PlayerState.PAUSED) {
+          isPlaying.value = false
+          stopProgressTimer()
+        } else if (e.data === YT.PlayerState.ENDED) {
+          isPlaying.value = false
+          stopProgressTimer()
+          if (isRepeating.value) {
+            try { ytPlayer.seekTo(0); ytPlayer.playVideo(); startProgressTimer() } catch { /* ignore */ }
+          } else {
+            nextTrack()
+          }
+        }
+      },
+      onError: () => {
+        isPlaying.value = false
+        stopProgressTimer()
+      },
+    },
+  })
+}
+
+function loadVideo(videoId: string): void {
+  if (!ytPlayer) {
+    initPlayer(videoId)
+    return
+  }
+  try { ytPlayer.loadVideoById(videoId) } catch { /* ignore */ }
+}
+
+function startProgressTimer(): void {
+  stopProgressTimer()
+  progressTimer = window.setInterval(() => {
+    if (isPlaying.value && ytPlayer) {
+      try {
+        currentTime.value = ytPlayer.getCurrentTime()
+        duration.value = ytPlayer.getDuration() || duration.value
+      } catch { /* ignore */ }
+    }
+  }, 1000)
+}
+
+function stopProgressTimer(): void {
+  if (progressTimer) {
+    clearInterval(progressTimer)
+    progressTimer = null
+  }
+}
+
+async function searchYouTube(): Promise<void> {
+  if (!searchQuery.value.trim()) {
+    await fetchData()
+    return
+  }
+  const res = await fetch('/api/v1/public/music/youtube-search?q=' + encodeURIComponent(searchQuery.value))
+  if (res.ok) {
+    const data = await res.json()
+    const items = (data.data ?? data) as TrackItem[]
+    if (activeTab.value === 'videos') {
+      videos.value = items
+    } else {
+      tracks.value = items
+    }
+  }
+}
+
 async function loadFavorites(): Promise<void> {
-  await engagementStore.loadFavorites('music.track')
+  try {
+    await engagementStore.loadFavorites('music.track')
+  } catch {
+    // Ignore if unauthenticated
+  }
 }
 
 function isFavorited(track: TrackItem | null | undefined): boolean {
-  if (!track) return false
+  if (!track || !authStore.user) return false
   return favoritedTrackIds.value.has(String(track.id))
 }
 
 async function toggleFavorite(track: TrackItem | null | undefined): Promise<void> {
-  if (!track) return
-  if (!authStore.user) {
-    await router.push({ name: 'login' })
-    return
-  }
+  if (!track || !authStore.user) return
   if (isFavorited(track)) {
     await engagementStore.removeFavorite('music.track', String(track.id))
   } else {
@@ -92,11 +295,88 @@ function selectTrack(track: TrackItem): void {
   currentTrack.value = track
   isPlaying.value = true
   currentTime.value = 0
-  duration.value = track.duration_ms ? track.duration_ms / 1000 : 180
+  duration.value = track.duration_ms ? track.duration_ms / 1000 : 224
+  nextTick(() => {
+    const videoId = track.youtube_video_id ?? ''
+    if (!videoId) return
+    loadVideo(videoId)
+    // Start playback right after the video is loaded (user gesture driven).
+    setTimeout(() => {
+      try { ytPlayer?.playVideo() } catch { /* ignore */ }
+    }, 300)
+  })
 }
 
 function togglePlay(): void {
+  if (ytPlayer) {
+    try {
+      if (isPlaying.value) ytPlayer.pauseVideo()
+      else ytPlayer.playVideo()
+    } catch { /* ignore */ }
+    return
+  }
   isPlaying.value = !isPlaying.value
+}
+
+function seekTo(event: MouseEvent): void {
+  const target = event.currentTarget as HTMLElement
+  const rect = target.getBoundingClientRect()
+  const ratio = Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1)
+  const seconds = ratio * duration.value
+  currentTime.value = seconds
+  try { ytPlayer?.seekTo(seconds, true) } catch { /* ignore */ }
+}
+
+function toggleShuffle(): void {
+  isShuffled.value = !isShuffled.value
+}
+
+function toggleRepeat(): void {
+  isRepeating.value = !isRepeating.value
+}
+
+function nextTrack(): void {
+  const list = activeQueue.value
+  if (list.length === 0) return
+  let nextIdx = currentTrackIndex.value + 1
+  if (isShuffled.value) {
+    nextIdx = Math.floor(Math.random() * list.length)
+  } else if (nextIdx >= list.length) {
+    nextIdx = 0
+  }
+  selectTrack(list[nextIdx])
+}
+
+function prevTrack(): void {
+  const list = activeQueue.value
+  if (list.length === 0) return
+  let prevIdx = currentTrackIndex.value - 1
+  if (prevIdx < 0) {
+    prevIdx = list.length - 1
+  }
+  selectTrack(list[prevIdx])
+}
+
+function addToQueue(track: TrackItem): void {
+  if (!queue.value.length) {
+    queue.value = [...baseList.value]
+  }
+  if (!queue.value.some(t => String(t.id) === String(track.id))) {
+    queue.value.push(track)
+  }
+}
+
+function playNext(track: TrackItem): void {
+  if (!queue.value.length) {
+    queue.value = [...baseList.value]
+  }
+  const idx = currentTrackIndex.value >= 0 ? currentTrackIndex.value + 1 : 0
+  queue.value.splice(idx, 0, track)
+}
+
+function removeFromQueue(track: TrackItem): void {
+  const list = queue.value.length ? queue.value : baseList.value
+  queue.value = list.filter(t => String(t.id) !== String(track.id))
 }
 
 function formatTime(seconds: number): string {
@@ -105,20 +385,86 @@ function formatTime(seconds: number): string {
   return `${m}:${s.toString().padStart(2, '0')}`
 }
 
-onMounted(fetchTracks)
+function formatMs(ms: number | null | undefined): string {
+  if (!ms) return '--:--'
+  const s = Math.floor(ms / 1000)
+  const m = Math.floor(s / 60)
+  const sec = s % 60
+  return `${m}:${sec.toString().padStart(2, '0')}`
+}
+
+async function openCategory(cat: CategoryItem): Promise<void> {
+  selectedCategory.value = cat
+  let url = '/api/v1/public/music/youtube-search?q=' + encodeURIComponent(cat.searchQuery || cat.title)
+  if (cat.playlistId) {
+    url = '/api/v1/public/music/playlist-videos?playlistId=' + cat.playlistId
+  }
+  const res = await fetch(url)
+  if (res.ok) {
+    const data = await res.json()
+    cat.tracks = (data.data ?? data) as TrackItem[]
+  }
+}
+
+function closeCategory(): void {
+  selectedCategory.value = null
+}
+
+// Limit each section to 5 cards unless the user expanded it ("Voir plus").
+function visiblePlaylists(section: SectionItem): CategoryItem[] {
+  if (expandedSectionId.value === section.id) return section.playlists
+  return section.playlists.slice(0, 5)
+}
+
+// Player lifecycle: destroy the YouTube player when no track is selected.
+watch(currentTrack, (track) => {
+  if (!track?.youtube_video_id) destroyPlayer()
+})
+
+// Sync volume to the YouTube player.
+watch(volume, (v) => {
+  if (ytPlayer) { try { ytPlayer.setVolume(v * 100) } catch { /* ignore */ } }
+})
+
+onMounted(async () => {
+  if (!authStore.initialized) {
+    await authStore.checkAuth()
+  }
+  await loadYouTubeAPI()
+  await fetchData()
+})
+
+onUnmounted(() => {
+  stopProgressTimer()
+  destroyPlayer()
+})
 </script>
 
 <template>
   <div class="zm-app">
-    <h1 class="zm-sr-only">{{ t('music.public.page_title', 'Pixely Music') }}</h1>
-
     <header class="zm-header" role="banner">
       <div class="zm-header-left">
-        <div class="zm-brand" data-testid="zm-brand" role="link" tabindex="0">
+        <div class="zm-brand" role="link" tabindex="0" @click="closeCategory">
           <div class="zm-brand-mark">PM</div>
           <span class="zm-brand-name">Pixely</span>
           <span class="zm-brand-suffix">Music</span>
         </div>
+        <nav class="zm-nav-tabs">
+          <button
+            class="zm-nav-tab"
+            :class="{ active: activeTab === 'videos' && !selectedCategory }"
+            @click="activeTab = 'videos'; closeCategory()"
+          >
+            Vidéos
+          </button>
+          <button
+            class="zm-nav-tab"
+            :class="{ active: activeTab === 'musics' && !selectedCategory }"
+            @click="activeTab = 'musics'; closeCategory()"
+          >
+            Musiques
+          </button>
+        </nav>
       </div>
 
       <div class="zm-header-center">
@@ -127,7 +473,9 @@ onMounted(fetchTracks)
           <input
             type="search"
             class="zm-search-input"
-            :placeholder="t('music.public.search_placeholder', 'Rechercher un artiste, un titre, un album…')"
+            v-model="searchQuery"
+            @keyup.enter="searchYouTube"
+            placeholder="Rechercher musiques ou vidéos YouTube..."
           />
         </div>
       </div>
@@ -137,89 +485,69 @@ onMounted(fetchTracks)
           variant="text"
           size="small"
           class="zm-btn-login"
-          :disabled="!authStore.user"
           @click="router.push({ name: 'login' })"
         >
-          {{ t('common.action.login', 'Connexion') }}
+          Connexion
         </v-btn>
         <v-btn
           color="#00d26a"
           variant="tonal"
           size="small"
           class="zm-btn-signup"
-          :disabled="!authStore.user"
+          @click="router.push({ name: 'login' })"
         >
-          {{ t('music.public.signup', "S'inscrire gratuitement") }}
-        </v-btn>
-        <v-btn variant="text" icon size="18" class="zm-btn-help">
-          <v-icon color="#6b7280">mdi-help-circle</v-icon>
+          S'inscrire
         </v-btn>
       </div>
     </header>
 
     <div class="zm-shell">
       <aside class="zm-sidebar" data-testid="now-playing-section">
-        <h2 class="zm-sidebar-title">{{ t('music.public.now_playing', 'En lecture') }}</h2>
+        <h2 class="zm-sidebar-title">En lecture</h2>
 
-        <div class="zm-now-playing-card" @click="() => { if (currentTrack.value) selectTrack(currentTrack.value) }" role="button" tabindex="0">
+        <div class="zm-now-playing-card">
           <div class="zm-now-playing-art">
-            <img v-if="currentTrack?.artwork_url" :src="currentTrack.artwork_url" :alt="currentTrack.title" class="zm-art" />
-            <div v-else class="zm-art zm-art-empty">🎵</div>
-          </div>
-          <div class="zm-now-playing-info">
-            <div class="zm-now-playing-title">{{ currentTrack?.title ?? t('music.public.no_track', 'Aucun titre') }}</div>
-            <div class="zm-now-playing-artist">{{ currentTrack?.artist?.name ?? t('music.public.unknown_artist', 'Artiste inconnu') }}</div>
-          </div>
-          <div class="zm-now-playing-actions">
-            <v-btn
-              variant="text"
-              icon
-              size="small"
-              :color="isFavorited(currentTrack) ? '#ef4444' : '#6b7280'"
-              class="zm-favorite"
-              :disabled="!currentTrack"
-              @click.stop="toggleFavorite(currentTrack)"
-              :aria-label="isFavorited(currentTrack) ? t('music.public.unfavorite', 'Retirer des favoris') : t('music.public.favorite', 'Ajouter aux favoris')"
-            >
-              <v-icon :size="16" :color="isFavorited(currentTrack) ? '#ef4444' : '#6b7280'">mdi-heart</v-icon>
-            </v-btn>
-            <v-btn variant="text" icon size="small" class="zm-more">
-              <v-icon size="16" color="#6b7280">mdi-dots-vertical</v-icon>
-            </v-btn>
+            <div id="yt-player" class="zm-art zm-iframe"></div>
+            <img
+              v-if="!currentTrack?.youtube_video_id && currentTrack?.artwork_url"
+              :src="currentTrack.artwork_url"
+              :alt="currentTrack.title"
+              class="zm-art"
+            />
+            <div v-if="!currentTrack" class="zm-art zm-art-empty">🎵</div>
           </div>
         </div>
 
         <div class="zm-queue">
           <div class="zm-queue-header">
-            <span class="zm-queue-label">{{ t('music.public.queue', 'File d\'attente') }}</span>
-            <span class="zm-queue-count">{{ tracks.length }} {{ t('music.public.tracks', 'titres') }}</span>
+            <span class="zm-queue-label">File d'attente</span>
+            <span class="zm-queue-count">{{ activeQueue.length }} titres</span>
           </div>
           <div class="zm-queue-list">
             <div
-              v-for="track in tracks"
-              :key="track.id"
+              v-for="item in activeQueue"
+              :key="item.id"
               class="zm-queue-item"
-              :class="{ 'zm-queue-item-active': currentTrack?.id === track.id }"
-              role="button"
-              tabindex="0"
-              @click="selectTrack(track)"
+              :class="{ 'zm-queue-item-active': currentTrack?.id === item.id }"
+              @click="selectTrack(item)"
             >
-              <div class="zm-queue-rank">{{ $index + 1 }}</div>
-              <div class="zm-queue-info">
-                <div class="zm-queue-title">{{ track.title }}</div>
-                <div class="zm-queue-artist">{{ track.artist?.name ?? t('music.public.unknown_artist', 'Artiste inconnu') }}</div>
+              <div class="zm-queue-thumb">
+                <img v-if="item.artwork_url" :src="item.artwork_url" class="zm-art" />
+                <div v-else class="zm-art zm-art-empty">🎵</div>
               </div>
-              <div class="zm-queue-duration">{{ formatTime(track.duration_ms ? track.duration_ms / 1000 : 0) }}</div>
+              <div class="zm-queue-info">
+                <div class="zm-queue-title">{{ item.title }}</div>
+                <div class="zm-queue-artist">{{ item.artist?.name ?? 'Inconnu' }}</div>
+              </div>
               <v-btn
                 variant="text"
                 icon
-                size="small"
-                :color="isFavorited(track) ? '#ef4444' : '#6b7280'"
-                class="zm-queue-favorite"
-                @click.stop="toggleFavorite(track)"
-                :aria-label="isFavorited(track) ? t('music.public.unfavorite', 'Retirer des favoris') : t('music.public.favorite', 'Ajouter aux favoris')"
+                size="x-small"
+                color="#9ca3af"
+                @click.stop="removeFromQueue(item)"
+                title="Supprimer de la liste de lecture"
               >
-                <v-icon size="14" :color="isFavorited(track) ? '#ef4444' : '#6b7280'">mdi-heart</v-icon>
+                <v-icon size="14">mdi-close</v-icon>
               </v-btn>
             </div>
           </div>
@@ -227,96 +555,197 @@ onMounted(fetchTracks)
       </aside>
 
       <main class="zm-content">
-        <section class="zm-decades-section" data-testid="decades-section">
-          <v-row class="zm-decades-row" cols="1" sm="2" lg="4" gap-4>
-            <v-col
-              v-for="decade in decades"
-              :key="decade.title"
-              cols="12"
-            >
-              <div class="zm-decade-card" role="button" tabindex="0">
-                <div class="zm-decade-art" :style="{ backgroundImage: `url('${decade.image}')` }"></div>
-                <div class="zm-decade-overlay"></div>
-                <div class="zm-decade-content">
-                  <div class="zm-decade-title">{{ decade.title }}</div>
-                  <div class="zm-decade-subtitle">{{ decade.subtitle }}</div>
-                </div>
-                <div class="zm-decade-play">
-                  <div class="zm-decade-play-badge" style="background-color: #00d26a;">▶</div>
-                </div>
+        <!-- Category Detail View (Playlist View) -->
+        <div v-if="selectedCategory" class="zm-playlist-detail">
+          <div class="zm-playlist-header">
+            <div class="zm-playlist-cover" :style="{ backgroundImage: `url('${selectedCategory.image}')` }"></div>
+            <div class="zm-playlist-meta">
+              <button class="zm-back-btn" @click="closeCategory">← Retour</button>
+              <h2 class="zm-playlist-title">{{ selectedCategory.title }}</h2>
+              <p class="zm-playlist-desc">{{ selectedCategory.description }}</p>
+              <div class="zm-playlist-stats">
+                <span>{{ selectedCategoryTotal.count }} titres</span>
+                <span>•</span>
+                <span>{{ selectedCategoryTotal.total }}</span>
               </div>
-            </v-col>
-          </v-row>
-        </section>
-
-        <section class="zm-top-charts-section" data-testid="top-charts-section">
-          <div class="zm-section-header">
-            <h3 class="zm-section-title">{{ t('music.public.top_albums', 'Top Charts') }}</h3>
-            <v-btn variant="text" size="small" class="zm-view-all">{{ t('common.action.view_all', 'Voir tout') }}</v-btn>
-          </div>
-          <div class="zm-albums-grid" data-testid="top-charts-grid">
-            <div
-              v-for="track in tracks.slice(0, 16)"
-              :key="`album-${track.id}`"
-              class="zm-album-card"
-              data-testid="album-card"
-              role="button"
-              tabindex="0"
-              @click="selectTrack(track)"
-            >
-              <div class="zm-album-art">
-                <img v-if="track.artwork_url" :src="track.artwork_url" :alt="track.title" class="zm-art" />
-                <div v-else class="zm-art zm-art-empty">💿</div>
-                <div class="zm-album-duration">{{ formatTime(track.duration_ms ? track.duration_ms / 1000 : 0) }}</div>
+              <div class="zm-playlist-actions">
+                <v-btn color="#00d26a" class="zm-play-all-btn" @click="selectedCategory.tracks?.length && selectTrack(selectedCategory.tracks[0])">
+                  <v-icon left>mdi-play</v-icon> Lire
+                </v-btn>
+                <v-btn v-if="authStore.user" variant="outlined" class="zm-action-btn" @click="selectedCategory.tracks?.forEach(t => addToQueue(t))">
+                  <v-icon left>mdi-plus</v-icon> Ajouter à la liste
+                </v-btn>
               </div>
-              <div class="zm-album-title">{{ track.title }}</div>
-              <div class="zm-album-artist">{{ track.artist?.name ?? '' }}</div>
             </div>
           </div>
-        </section>
+
+            <div class="zm-tracks-table">
+            <div class="zm-table-header">
+              <span class="col-num">#</span>
+              <span class="col-title">Titre</span>
+              <span class="col-artist">Artiste</span>
+              <span class="col-duration">Durée</span>
+              <span class="col-action">Actions</span>
+            </div>
+            <div
+              v-for="(track, idx) in selectedCategory.tracks"
+              :key="track.id"
+              class="zm-table-row"
+              :class="{ 'active': currentTrack?.id === track.id }"
+              @click="selectTrack(track)"
+            >
+              <span class="col-num">{{ idx + 1 }}</span>
+              <span class="col-title">
+                <img v-if="track.artwork_url" :src="track.artwork_url" class="zm-row-thumb" />
+                {{ track.title }}
+              </span>
+              <span class="col-artist">{{ track.artist?.name ?? 'Inconnu' }}</span>
+              <span class="col-duration">{{ formatMs(track.duration_ms) }}</span>
+              <span class="col-action" @click.stop>
+                <v-menu>
+                  <template v-slot:activator="{ props }">
+                    <v-btn v-bind="props" variant="text" icon size="small">
+                      <v-icon>mdi-dots-vertical</v-icon>
+                    </v-btn>
+                  </template>
+                  <v-list density="compact">
+                    <v-list-item @click="playNext(track)">
+                      <v-list-item-title>Lire après courant</v-list-item-title>
+                    </v-list-item>
+                    <v-list-item @click="addToQueue(track)">
+                      <v-list-item-title>Ajouter à la liste de lecture</v-list-item-title>
+                    </v-list-item>
+                  </v-list>
+                </v-menu>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Home Categories & Grid View -->
+        <div v-else>
+          <section
+            v-for="section in sections"
+            :key="section.id"
+            class="zm-category-section"
+          >
+            <div class="zm-section-header">
+              <h2 class="zm-section-title">{{ section.title }}</h2>
+            </div>
+            <div class="zm-section-cards">
+              <div
+                v-for="cat in visiblePlaylists(section)"
+                :key="cat.id"
+                class="zm-category-card"
+                @click="openCategory(cat)"
+              >
+                <div class="zm-category-art" :style="{ backgroundImage: `url('${cat.image}')` }"></div>
+                <div class="zm-category-overlay"></div>
+                <div class="zm-category-content">
+                  <div class="zm-category-title">{{ cat.title }}</div>
+                  <div class="zm-category-subtitle">{{ cat.subtitle }}</div>
+                </div>
+                <div class="zm-category-play">▶</div>
+              </div>
+              <div
+                v-if="section.playlists.length > 5 && expandedSectionId !== section.id"
+                class="zm-category-card zm-card-see-more"
+                @click="expandedSectionId = section.id"
+              >
+                <div class="zm-see-more-inner">
+                  <span class="zm-see-more-title">Voir plus</span>
+                  <span class="zm-see-more-sub">+{{ section.playlists.length - 5 }} playlists</span>
+                </div>
+              </div>
+            </div>
+          </section>
+          <div v-if="sections.length === 0" class="zm-empty">
+            Aucune catégorie YouTube disponible pour le moment.
+          </div>
+
+          <section class="zm-category-section" style="margin-top: 2rem;">
+            <div class="zm-section-header">
+              <h2 class="zm-section-title">
+                {{ activeTab === 'videos' ? 'Hits du moment (YouTube Music)' : 'Catalogue Musiques' }}
+              </h2>
+            </div>
+            <div class="zm-small-cards-grid">
+              <div
+                v-for="item in baseList"
+                :key="item.id"
+                class="zm-small-card"
+                @click="selectTrack(item)"
+              >
+                <div class="zm-small-card-art">
+                  <img v-if="item.artwork_url" :src="item.artwork_url" :alt="item.title" class="zm-art" />
+                  <div v-else class="zm-art zm-art-empty">💿</div>
+                  <div class="zm-small-play-badge">▶</div>
+                </div>
+                <div class="zm-small-card-title">{{ item.title }}</div>
+                <div class="zm-small-card-artist">{{ item.artist?.name ?? '' }}</div>
+              </div>
+            </div>
+          </section>
+        </div>
       </main>
     </div>
 
-    <footer class="zm-player-bar" data-testid="player-bar">
+    <footer class="zm-player-bar">
       <div class="zm-player-art">
-        <img v-if="currentTrack?.artwork_url" :src="currentTrack.artwork_url" :alt="currentTrack.title" class="zm-art" />
+        <img v-if="currentTrack?.artwork_url" :src="currentTrack.artwork_url" class="zm-art" />
         <div v-else class="zm-art zm-art-empty">🎵</div>
       </div>
-
       <div class="zm-player-info flex-1">
-        <div class="zm-player-title">{{ currentTrack?.title ?? t('music.public.no_track', 'Aucun titre') }}</div>
-        <div class="zm-player-artist">{{ currentTrack?.artist?.name ?? t('music.public.unknown_artist', 'Artiste inconnu') }}</div>
+        <div class="zm-player-title">{{ currentTrack?.title ?? 'Aucun titre' }}</div>
+        <div class="zm-player-artist">{{ currentTrack?.artist?.name ?? 'Artiste inconnu' }}</div>
         <div class="zm-player-progress-row">
-          <div class="zm-progress-track">
+          <div class="zm-progress-track" @click="seekTo">
             <div class="zm-progress-fill" :style="{ width: (currentTime / Math.max(duration, 1) * 100) + '%' }"></div>
-            <div class="zm-progress-thumb"></div>
           </div>
           <div class="zm-player-time">{{ formatTime(currentTime) }} / {{ formatTime(duration) }}</div>
         </div>
       </div>
-
       <div class="zm-player-actions">
-        <v-btn variant="text" icon size="small" class="zm-icon-btn">
-          <v-icon size="16" color="#9ca3af">mdi-shuffle</v-icon>
+        <v-btn variant="text" icon size="small" class="zm-icon-btn" :color="volume === 0 ? '#ef4444' : '#9ca3af'" @click="volume = volume === 0 ? 1 : 0" title="Muet">
+          <v-icon size="18">mdi-volume-mute</v-icon>
+        </v-btn>
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          :value="volume"
+          @input="volume = Number($event.target.value)"
+          class="zm-volume-slider"
+          aria-label="Volume"
+        />
+        <v-btn variant="text" icon size="small" class="zm-icon-btn" :color="isShuffled ? '#00d26a' : '#9ca3af'" @click="toggleShuffle" title="Lecture aléatoire">
+          <v-icon size="18">mdi-shuffle</v-icon>
+        </v-btn>
+        <v-btn variant="text" icon size="small" class="zm-icon-btn" color="#9ca3af" @click="prevTrack" title="Titre précédent">
+          <v-icon size="18">mdi-skip-previous</v-icon>
         </v-btn>
         <v-btn variant="text" icon size="small" class="zm-play-pause-btn" @click="togglePlay">
-          <v-icon size="20" :color="isPlaying ? '#00d26a' : '#9ca3af'">
+          <v-icon size="22" :color="isPlaying ? '#00d26a' : '#9ca3af'">
             {{ isPlaying ? 'mdi-pause' : 'mdi-play' }}
           </v-icon>
         </v-btn>
-        <v-btn variant="text" icon size="small" class="zm-icon-btn">
-          <v-icon size="16" color="#9ca3af">mdi-skip-next</v-icon>
+        <v-btn variant="text" icon size="small" class="zm-icon-btn" color="#9ca3af" @click="nextTrack" title="Titre suivant">
+          <v-icon size="18">mdi-skip-next</v-icon>
+        </v-btn>
+        <v-btn variant="text" icon size="small" class="zm-icon-btn" :color="isRepeating ? '#00d26a' : '#9ca3af'" @click="toggleRepeat" title="Répéter">
+          <v-icon size="18">mdi-repeat</v-icon>
         </v-btn>
         <v-btn
+          v-if="authStore.user"
           variant="text"
           icon
           size="small"
           :color="isFavorited(currentTrack) ? '#ef4444' : '#9ca3af'"
           class="zm-player-favorite"
           @click.stop="toggleFavorite(currentTrack)"
-          :aria-label="isFavorited(currentTrack) ? t('music.public.unfavorite', 'Retirer des favoris') : t('music.public.favorite', 'Ajouter aux favoris')"
         >
-          <v-icon size="16" :color="isFavorited(currentTrack) ? '#ef4444' : '#9ca3af'">mdi-heart</v-icon>
+          <v-icon size="18">mdi-heart</v-icon>
         </v-btn>
       </div>
     </footer>
@@ -334,24 +763,6 @@ onMounted(fetchTracks)
   flex-direction: column;
 }
 
-.zm-app a {
-  text-decoration: none;
-  color: inherit;
-}
-
-.zm-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border-width: 0;
-}
-
-/* Header */
 .zm-header {
   position: fixed;
   top: 0;
@@ -360,34 +771,24 @@ onMounted(fetchTracks)
   z-index: 50;
   border-bottom: 1px solid #e5e7eb;
   background: #ffffff;
-  min-height: 56px;
+  height: 64px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 0 1rem;
+  padding: 0 1.5rem;
 }
 
-.zm-header-left,
-.zm-header-center,
-.zm-header-right {
+.zm-header-left, .zm-header-center, .zm-header-right {
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-
-.zm-header-center {
-  flex: 1;
-  max-width: 520px;
-  margin-left: auto;
-  margin-right: auto;
-  justify-content: center;
+  gap: 12px;
 }
 
 .zm-brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   font-weight: 800;
   font-size: 1.125rem;
   color: #111827;
@@ -404,24 +805,45 @@ onMounted(fetchTracks)
   place-items: center;
   font-weight: 900;
   font-size: 0.875rem;
-  text-transform: uppercase;
-  letter-spacing: -0.02em;
 }
 
-.zm-brand-name {
-  color: #111827;
+.zm-brand-name { color: #111827; }
+.zm-brand-suffix { color: #00d26a; }
+
+.zm-nav-tabs {
+  display: flex;
+  gap: 4px;
+  margin-left: 1.5rem;
 }
 
-.zm-brand-suffix {
+.zm-nav-tab {
+  padding: 6px 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #4b5563;
+  border-radius: 6px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.zm-nav-tab:hover {
+  background: #f3f4f6;
+}
+
+.zm-nav-tab.active {
+  background: #e6f7ea;
   color: #00d26a;
 }
 
 .zm-search {
   width: 100%;
+  max-width: 420px;
   border: 1px solid #d1d5db;
   border-radius: 9999px;
   background: #ffffff;
-  padding: 4px 12px;
+  padding: 6px 16px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -433,146 +855,84 @@ onMounted(fetchTracks)
   outline: none;
   background: transparent;
   font-size: 0.875rem;
-  color: #111827;
 }
 
-.zm-btn-login {
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #6b7280;
-}
-
-.zm-btn-signup {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-/* Shell */
 .zm-shell {
-  padding-top: 56px;
-  height: 100dvh;
+  position: absolute;
+  top: 64px;
+  bottom: 64px;
+  left: 0;
+  right: 0;
   display: flex;
-  flex-direction: column;
   overflow: hidden;
-}
-
-.zm-body,
-.zm-content-wrapper {
-  display: flex;
-}
-
-.zm-content {
-  flex: 1;
-  overflow-y: auto;
   background: #ffffff;
-  padding: 1.5rem;
 }
 
-/* Sidebar */
 .zm-sidebar {
-  width: 260px;
+  width: 380px;
   border-right: 1px solid #e5e7eb;
   background: #ffffff;
-  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  padding: 1.5rem;
-  overflow-y: auto;
+  padding: 1rem;
+  height: 100%;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 
 .zm-sidebar-title {
   font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
   color: #6b7280;
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
+  flex-shrink: 0;
 }
 
 .zm-now-playing-card {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border-radius: 12px;
-  border: 1px solid transparent;
-  cursor: pointer;
-  margin-bottom: 1.5rem;
-}
-
-.zm-now-playing-card:hover {
-  background: #f9fafb;
-  border-color: #e5e7eb;
+  flex-direction: column;
+  padding: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #000000;
+  border: 1px solid #e5e7eb;
+  margin-bottom: 1rem;
+  flex-shrink: 0;
 }
 
 .zm-now-playing-art {
-  width: 64px;
-  height: 64px;
-  border-radius: 10px;
-  overflow: hidden;
-  flex-shrink: 0;
-  border: 1px solid #e5e7eb;
-  background: #f3f4f6;
-  display: grid;
-  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000000;
   position: relative;
+}
+
+.zm-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
 }
 
 .zm-art {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
 }
 
 .zm-art-empty {
-  font-size: 2rem;
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+  height: 100%;
   color: #9ca3af;
 }
 
-.zm-now-playing-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.zm-now-playing-title {
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: #111827;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.zm-now-playing-artist {
-  font-size: 0.75rem;
-  color: #6b7280;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.zm-now-playing-actions {
-  display: flex;
-  gap: 6px;
-}
-
-.zm-favorite,
-.zm-queue-favorite,
-.zm-player-favorite {
-  padding: 2px;
-}
-
-.zm-more {
-  padding: 4px;
-}
-
-/* Queue */
 .zm-queue {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   border-top: 1px solid #e5e7eb;
   padding-top: 1rem;
 }
@@ -580,27 +940,18 @@ onMounted(fetchTracks)
 .zm-queue-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.75rem;
-}
-
-.zm-queue-label {
   font-size: 0.75rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
   color: #6b7280;
-}
-
-.zm-queue-count {
-  font-size: 0.75rem;
-  color: #9ca3af;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  flex-shrink: 0;
 }
 
 .zm-queue-list {
-  max-height: 40vh;
+  flex: 1;
   overflow-y: auto;
-  padding-right: 4px;
+  max-height: none;
 }
 
 .zm-queue-item {
@@ -608,33 +959,22 @@ onMounted(fetchTracks)
   align-items: center;
   gap: 8px;
   padding: 6px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  cursor: pointer;
-}
-
-.zm-queue-item:hover,
-.zm-queue-item-active {
-  background: #e6f7ea;
-  border-color: #00d26a;
-}
-
-.zm-queue-rank {
-  width: 24px;
-  height: 24px;
   border-radius: 6px;
-  background: #e5e7eb;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #6b7280;
+  cursor: pointer;
+  margin-bottom: 4px;
 }
 
-.zm-queue-item-active .zm-queue-rank {
-  background: #00d26a;
-  color: #ffffff;
+.zm-queue-item:hover, .zm-queue-item-active {
+  background: #e6f7ea;
+}
+
+.zm-queue-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #e5e7eb;
 }
 
 .zm-queue-info {
@@ -643,257 +983,424 @@ onMounted(fetchTracks)
 }
 
 .zm-queue-title {
-  font-size: 0.875rem;
-  color: #111827;
+  font-size: 0.8125rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .zm-queue-artist {
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   color: #6b7280;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.zm-queue-duration {
-  font-size: 0.75rem;
-  color: #9ca3af;
-  white-space: nowrap;
+.zm-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem;
+  background: #fdfdfd;
 }
 
-/* Decades */
-.zm-decades-section {
-  margin-bottom: 1.5rem;
+.zm-section-header {
+  margin-bottom: 1rem;
 }
 
-.zm-decades-row {
-  margin: 0 !important;
+.zm-section-title {
+  font-size: 1.25rem;
+  font-weight: 700;
 }
 
-.zm-decade-card {
+/* Categories Grid (horizontal sections with "Voir plus") */
+.zm-section-cards {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 10px;
+  scrollbar-width: thin;
+  scroll-behavior: smooth;
+}
+
+.zm-section-cards::-webkit-scrollbar {
+  height: 6px;
+}
+
+.zm-section-cards::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 3px;
+}
+
+.zm-section-cards::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}
+
+.zm-category-card {
   position: relative;
-  height: 220px;
-  border-radius: 16px;
+  flex: 0 0 auto;
+  width: 210px;
+  height: 190px;
+  border-radius: 12px;
   overflow: hidden;
-  border: 1px solid #e5e7eb;
   cursor: pointer;
-  background: #ffffff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  transition: transform 0.2s, box-shadow 0.2s;
 }
 
-.zm-decade-card:hover {
+.zm-card-see-more {
+  position: relative;
+  flex: 0 0 auto;
+  width: 210px;
+  height: 190px;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #f3f4f6;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  transition: transform 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zm-card-see-more:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
-  border-color: #00d26a;
+  background: #e5e7eb;
 }
 
-.zm-decade-art {
+.zm-see-more-inner {
+  text-align: center;
+  color: #00d26a;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.zm-see-more-title { font-size: 0.875rem; }
+.zm-see-more-sub { font-size: 0.7rem; opacity: 0.85; }
+
+.zm-category-card {
+  position: relative;
+  height: 160px;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.zm-category-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+}
+
+.zm-category-art {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
   background-size: cover;
   background-position: center;
-  opacity: 0.6;
-  transition: opacity 0.3s;
+  opacity: 0.7;
 }
 
-.zm-decade-card:hover .zm-decade-art {
-  opacity: 0.85;
-}
-
-.zm-decade-overlay {
+.zm-category-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(17, 24, 39, 0.85), transparent);
+  background: linear-gradient(to top, rgba(17,24,39,0.85), transparent);
 }
 
-.zm-decade-content {
+.zm-category-content {
   position: absolute;
-  bottom: 1rem;
-  left: 1rem;
-  right: 2.5rem;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
   color: #ffffff;
 }
 
-.zm-decade-title {
-  font-size: 0.875rem;
+.zm-category-title {
+  font-size: 1rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 0.25rem;
-  line-height: 1.25;
+  margin-bottom: 2px;
 }
 
-.zm-decade-subtitle {
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  opacity: 0.95;
+.zm-category-subtitle {
+  font-size: 0.75rem;
+  opacity: 0.9;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.zm-decade-play {
+.zm-category-play {
   position: absolute;
-  bottom: 1rem;
-  right: 1rem;
-}
-
-.zm-decade-play-badge {
+  bottom: 12px;
+  right: 12px;
   width: 28px;
   height: 28px;
   border-radius: 50%;
+  background: #00d26a;
+  color: white;
   display: grid;
   place-items: center;
-  font-size: 0.875rem;
-  color: #ffffff;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  font-size: 0.75rem;
 }
 
-/* Top charts */
-.zm-top-charts-section {
-  margin-bottom: 2rem;
-}
-
-.zm-section-header {
+/* Playlist Detail View */
+.zm-playlist-detail {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1rem;
+  flex-direction: column;
+  gap: 2rem;
 }
 
-.zm-section-title {
-  font-size: 1.125rem;
-  font-weight: 700;
+.zm-playlist-header {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-end;
+  background: linear-gradient(to bottom, #f3f4f6, #ffffff);
+  padding: 2rem;
+  border-radius: 16px;
+  border: 1px solid #e5e7eb;
+}
+
+.zm-playlist-cover {
+  width: 200px;
+  height: 200px;
+  border-radius: 12px;
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+  flex-shrink: 0;
+}
+
+.zm-playlist-meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.zm-back-btn {
+  align-self: flex-start;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #00d26a;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  margin-bottom: 4px;
+}
+
+.zm-playlist-title {
+  font-size: 2rem;
+  font-weight: 800;
   color: #111827;
   margin: 0;
 }
 
-.zm-view-all {
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #00d26a;
+.zm-playlist-desc {
+  font-size: 0.9375rem;
+  color: #4b5563;
+  margin: 0;
 }
 
-.zm-albums-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.5rem;
-}
-
-@media (min-width: 640px) {
-  .zm-albums-grid { grid-template-columns: repeat(3, 1fr); }
-}
-@media (min-width: 768px) {
-  .zm-albums-grid { grid-template-columns: repeat(4, 1fr); }
-}
-@media (min-width: 1024px) {
-  .zm-albums-grid { grid-template-columns: repeat(6, 1fr); }
-}
-@media (min-width: 1280px) {
-  .zm-albums-grid { grid-template-columns: repeat(8, 1fr); }
-}
-
-.zm-album-card {
+.zm-playlist-stats {
+  font-size: 0.8125rem;
+  color: #6b7280;
   display: flex;
-  flex-direction: column;
+  gap: 8px;
   align-items: center;
-  gap: 6px;
-  cursor: pointer;
 }
 
-.zm-album-art {
-  width: 72px;
-  height: 72px;
+.zm-playlist-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.zm-play-all-btn {
+  font-weight: 700;
+  text-transform: none;
+}
+
+.zm-tracks-table {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
   border-radius: 12px;
   overflow: hidden;
-  flex-shrink: 0;
+}
+
+.zm-table-header {
+  display: grid;
+  grid-template-columns: 50px 1fr 200px 80px 80px;
+  padding: 12px 16px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #6b7280;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f9fafb;
+}
+
+.zm-table-row {
+  display: grid;
+  grid-template-columns: 50px 1fr 200px 80px 80px;
+  padding: 10px 16px;
+  align-items: center;
+  font-size: 0.875rem;
+  border-bottom: 1px solid #f3f4f6;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.zm-table-row:hover, .zm-table-row.active {
+  background: #e6f7ea;
+}
+
+.zm-table-row .col-num {
+  color: #6b7280;
+  font-size: 0.8125rem;
+}
+
+.zm-table-row .col-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zm-row-thumb {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.zm-table-row .col-artist {
+  color: #4b5563;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zm-table-row .col-duration {
+  color: #6b7280;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.zm-table-header .col-duration {
+  text-align: right;
+}
+
+.zm-table-row .col-action {
+  text-align: right;
+}
+
+/* Small Cards Grid */
+.zm-small-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.zm-small-card {
+  background: #ffffff;
   border: 1px solid #e5e7eb;
-  background: #f3f4f6;
+  border-radius: 12px;
+  padding: 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.zm-small-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  border-color: #00d26a;
+}
+
+.zm-small-card-art {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #e5e7eb;
   position: relative;
 }
 
-.zm-album-duration {
+.zm-small-play-badge {
   position: absolute;
-  bottom: 4px;
-  right: 4px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(4px);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  color: #111827;
+  bottom: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #00d26a;
+  color: white;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  opacity: 0;
+  transition: opacity 0.2s;
 }
 
-.zm-album-title {
-  font-size: 0.8125rem;
+.zm-small-card:hover .zm-small-play-badge {
+  opacity: 1;
+}
+
+.zm-small-card-title {
+  font-size: 0.875rem;
   font-weight: 600;
-  color: #111827;
-  text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  width: 100%;
 }
 
-.zm-album-artist {
-  font-size: 0.6875rem;
+.zm-small-card-artist {
+  font-size: 0.75rem;
   color: #6b7280;
-  text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  width: 100%;
 }
 
-/* Player bar */
 .zm-player-bar {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  z-index: 50;
-  height: 56px;
-  border-top: 1px solid #374151;
+  height: 64px;
   background: #111827;
-  color: #d1d5db;
+  color: #ffffff;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 12px;
-  flex-shrink: 0;
+  gap: 16px;
+  padding: 0 24px;
+  z-index: 50;
 }
 
 .zm-player-art {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
   overflow: hidden;
-  flex-shrink: 0;
-  border: 1px solid #374151;
   background: #374151;
-  display: grid;
-  place-items: center;
-}
-
-.zm-player-info {
-  flex: 1;
-  min-width: 0;
+  flex-shrink: 0;
 }
 
 .zm-player-title {
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: #f3f4f6;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -911,7 +1418,7 @@ onMounted(fetchTracks)
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .zm-progress-track {
@@ -919,52 +1426,39 @@ onMounted(fetchTracks)
   height: 4px;
   background: #374151;
   border-radius: 2px;
-  position: relative;
-  cursor: pointer;
 }
 
 .zm-progress-fill {
   height: 100%;
   background: #00d26a;
-  border-radius: 2px;
-}
-
-.zm-progress-thumb {
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 8px;
-  height: 8px;
-  background: #00d26a;
-  border-radius: 50%;
-  left: 0%;
+  transition: width 0.4s ease;
 }
 
 .zm-player-time {
   font-size: 0.6875rem;
-  font-family: ui-monospace, SFMono-Regular, monospace;
-  color: #6b7280;
-  white-space: nowrap;
-  min-width: 56px;
-  text-align: right;
+  color: #9ca3af;
+  min-width: 60px;
 }
 
 .zm-player-actions {
   display: flex;
-  gap: 6px;
+  gap: 12px;
+  align-items: center;
+}
+
+.zm-volume-slider {
+  width: 100px;
+  height: 4px;
+  accent-color: #00d26a;
+  cursor: pointer;
   flex-shrink: 0;
 }
 
-.zm-icon-btn {
-  padding: 4px;
-}
-
-.zm-play-pause-btn {
-  padding: 4px;
-}
-
-.zm-icon-btn .v-icon,
-.zm-play-pause-btn .v-icon {
-  line-height: 1;
+.zm-empty {
+  grid-column: 1 / -1;
+  padding: 2rem;
+  text-align: center;
+  color: #9ca3af;
+  font-size: 0.875rem;
 }
 </style>

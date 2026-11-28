@@ -153,6 +153,87 @@ final class YouTubeImportService
     }
 
     /**
+     * Fetch formatted video items for a YouTube playlist.
+     * Includes each video's duration in milliseconds so consumers can compute
+     * playlist totals without an extra request.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function fetchPlaylistVideos(string $playlistId): array
+    {
+        $videoIds = $this->fetchPlaylistVideoIds($playlistId);
+
+        if ($videoIds === []) {
+            return [];
+        }
+
+        $videos = $this->fetchVideos($videoIds);
+        $items = [];
+
+        foreach ($videoIds as $videoId) {
+            if (isset($videos[$videoId])) {
+                $video = $videos[$videoId];
+                $snippet = $video['snippet'] ?? [];
+                $contentDetails = $video['contentDetails'] ?? [];
+                $durationMs = isset($contentDetails['duration'])
+                    ? $this->parseIsoDuration((string) $contentDetails['duration'])
+                    : null;
+                $items[] = [
+                    'id' => $videoId,
+                    'title' => $snippet['title'] ?? 'Untitled',
+                    'artist' => ['name' => $snippet['channelTitle'] ?? 'Unknown Artist'],
+                    'artwork_url' => $snippet['thumbnails']['medium']['url'] ?? $snippet['thumbnails']['default']['url'] ?? null,
+                    'source_type' => 'youtube',
+                    'youtube_video_id' => $videoId,
+                    'duration_ms' => $durationMs,
+                ];
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * Search YouTube Music-style playlists using the Data API v3 search
+     * endpoint restricted to type=playlist. Returns dynamic categories keyed
+     * by playlist id so they never need to be hardcoded in the frontend.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function searchPlaylists(string $query = 'musique playlist', int $maxResults = 20): array
+    {
+        $response = $this->client()->get('https://www.googleapis.com/youtube/v3/search', [
+            'part' => 'snippet',
+            'q' => $query,
+            'type' => 'playlist',
+            'maxResults' => $maxResults,
+            'key' => $this->apiKey(),
+        ]);
+
+        if ($response->failed()) {
+            throw new RuntimeException('YouTube playlists search request failed: ' . $response->body());
+        }
+
+        $items = [];
+        foreach ($response->json('items', []) as $item) {
+            $playlistId = $item['id']['playlistId'] ?? null;
+            $snippet = $item['snippet'] ?? [];
+            if ($playlistId) {
+                $items[] = [
+                    'id' => $playlistId,
+                    'title' => $snippet['title'] ?? 'Playlist',
+                    'subtitle' => $snippet['channelTitle'] ?? 'YouTube Music',
+                    'description' => $snippet['description'] ?? '',
+                    'image' => $snippet['thumbnails']['medium']['url'] ?? $snippet['thumbnails']['default']['url'] ?? null,
+                    'playlistId' => $playlistId,
+                ];
+            }
+        }
+
+        return $items;
+    }
+
+    /**
      * Fetch every video id of a playlist, following pagination tokens.
      *
      * @return array<int, string>
@@ -211,6 +292,55 @@ final class YouTubeImportService
         $total = $hours * 3600 + $minutes * 60 + $seconds;
 
         return $total > 0 ? $total * 1000 : null;
+    }
+
+    /**
+     * Search YouTube videos using the YouTube Data API v3 search endpoint.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function searchVideos(string $query = 'music hits', int $maxResults = 20): array
+    {
+        $response = $this->client()->get('https://www.googleapis.com/youtube/v3/search', [
+            'part' => 'snippet',
+            'q' => $query,
+            'type' => 'video',
+            'videoCategoryId' => '10',
+            'maxResults' => $maxResults,
+            'key' => $this->apiKey(),
+        ]);
+
+        if ($response->failed()) {
+            $response = $this->client()->get('https://www.googleapis.com/youtube/v3/search', [
+                'part' => 'snippet',
+                'q' => $query,
+                'type' => 'video',
+                'maxResults' => $maxResults,
+                'key' => $this->apiKey(),
+            ]);
+
+            if ($response->failed()) {
+                throw new RuntimeException('YouTube search request failed: ' . $response->body());
+            }
+        }
+
+        $items = [];
+        foreach ($response->json('items', []) as $item) {
+            $videoId = $item['id']['videoId'] ?? null;
+            $snippet = $item['snippet'] ?? [];
+            if ($videoId) {
+                $items[] = [
+                    'id' => $videoId,
+                    'title' => $snippet['title'] ?? 'Untitled',
+                    'artist' => ['name' => $snippet['channelTitle'] ?? 'Unknown Artist'],
+                    'artwork_url' => $snippet['thumbnails']['medium']['url'] ?? $snippet['thumbnails']['default']['url'] ?? null,
+                    'source_type' => 'youtube',
+                    'youtube_video_id' => $videoId,
+                ];
+            }
+        }
+
+        return $items;
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Extensions\Music\Models\Album;
 use App\Extensions\Music\Models\Artist;
 use App\Extensions\Music\Models\Genre;
 use App\Extensions\Music\Models\Track;
+use App\Extensions\Music\Services\YouTubeImportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -166,5 +167,92 @@ final class PublicMusicController extends Controller
         $genres = Genre::query()->orderBy('name')->get();
 
         return response()->json(['data' => $genres]);
+    }
+
+    /**
+     * Search YouTube music videos using YouTube API key.
+     */
+    public function youtubeSearch(Request $request, YouTubeImportService $youtubeService): JsonResponse
+    {
+        $query = $request->input('q', 'music hits');
+        try {
+            $videos = $youtubeService->searchVideos(is_string($query) ? $query : 'music hits');
+            return response()->json(['data' => $videos]);
+        } catch (\Throwable $e) {
+            $tracks = Track::with(['artist'])
+                ->where('visibility', 'public')
+                ->limit(20)
+                ->get()
+                ->map(fn($t) => [
+                    'id' => $t->id,
+                    'title' => $t->title,
+                    'artist' => ['name' => $t->artist?->name ?? 'Unknown Artist'],
+                    'artwork_url' => $t->artwork_url ?? null,
+                    'source_type' => $t->source_type,
+                    'youtube_video_id' => $t->youtube_video_id,
+                ]);
+            return response()->json(['data' => $tracks]);
+        }
+    }
+
+    /**
+     * List dynamic YouTube Music playlists grouped into titled sections.
+     *
+     * Each section is fetched live from the YouTube Data API so the frontend
+     * never hardcodes category ids. Sections drive the home page (max 5 cards
+     * per section, plus a "Voir plus" card). Falls back to empty lists on
+     * failure so the view can still render.
+     */
+    public function playlists(Request $request, YouTubeImportService $youtubeService): JsonResponse
+    {
+        $configs = [
+            ['id' => 'hits-decennie', 'title' => 'Hits par décennie', 'query' => 'hits par décennie musique playlist'],
+            ['id' => 'top-charts', 'title' => 'Top Charts', 'query' => 'top charts musique hits playlist'],
+            ['id' => 'top-albums', 'title' => 'Top albums', 'query' => 'top albums musique playlist'],
+        ];
+
+        $sections = [];
+
+        foreach ($configs as $cfg) {
+            try {
+                $playlists = $youtubeService->searchPlaylists($cfg['query'], 20);
+            } catch (\Throwable $e) {
+                $playlists = [];
+            }
+
+            $sections[] = [
+                'id' => $cfg['id'],
+                'title' => $cfg['title'],
+                'playlists' => array_values($playlists),
+            ];
+        }
+
+        return response()->json(['data' => $sections]);
+    }
+
+    /**
+     * Fetch playlist videos from YouTube Music playlist ID.
+     */
+    public function playlistVideos(Request $request, YouTubeImportService $youtubeService): JsonResponse
+    {
+        $playlistId = $request->input('playlistId', 'RDCLAK5uy_ly6s4irLuZAcjEDwJmqcA_UtSipMyGgbQ');
+        try {
+            $videos = $youtubeService->fetchPlaylistVideos(is_string($playlistId) ? $playlistId : 'RDCLAK5uy_ly6s4irLuZAcjEDwJmqcA_UtSipMyGgbQ');
+            return response()->json(['data' => $videos]);
+        } catch (\Throwable $e) {
+            $tracks = Track::with(['artist'])
+                ->where('visibility', 'public')
+                ->limit(50)
+                ->get()
+                ->map(fn($t) => [
+                    'id' => $t->id,
+                    'title' => $t->title,
+                    'artist' => ['name' => $t->artist?->name ?? 'Unknown Artist'],
+                    'artwork_url' => $t->artwork_url ?? null,
+                    'source_type' => $t->source_type,
+                    'youtube_video_id' => $t->youtube_video_id,
+                ]);
+            return response()->json(['data' => $tracks]);
+        }
     }
 }
