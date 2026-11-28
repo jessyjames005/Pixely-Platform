@@ -393,9 +393,16 @@ function formatMs(ms: number | null | undefined): string {
   return `${m}:${sec.toString().padStart(2, '0')}`
 }
 
+function decodeHtml(text: string | null | undefined): string {
+  if (!text) return ''
+  const ta = document.createElement('textarea')
+  ta.innerHTML = text
+  return ta.value
+}
+
 async function openCategory(cat: CategoryItem): Promise<void> {
   selectedCategory.value = cat
-  let url = '/api/v1/public/music/youtube-search?q=' + encodeURIComponent(cat.searchQuery || cat.title)
+  let url = '/api/v1/public/music/youtube-search?q=' + encodeURIComponent(cat.searchQuery || decodeHtml(cat.title))
   if (cat.playlistId) {
     url = '/api/v1/public/music/playlist-videos?playlistId=' + cat.playlistId
   }
@@ -536,8 +543,8 @@ onUnmounted(() => {
                 <div v-else class="zm-art zm-art-empty">🎵</div>
               </div>
               <div class="zm-queue-info">
-                <div class="zm-queue-title">{{ item.title }}</div>
-                <div class="zm-queue-artist">{{ item.artist?.name ?? 'Inconnu' }}</div>
+                <div class="zm-queue-title">{{ decodeHtml(item.title) }}</div>
+                <div class="zm-queue-artist">{{ decodeHtml(item.artist?.name ?? 'Inconnu') }}</div>
               </div>
               <v-btn
                 variant="text"
@@ -561,8 +568,8 @@ onUnmounted(() => {
             <div class="zm-playlist-cover" :style="{ backgroundImage: `url('${selectedCategory.image}')` }"></div>
             <div class="zm-playlist-meta">
               <button class="zm-back-btn" @click="closeCategory">← Retour</button>
-              <h2 class="zm-playlist-title">{{ selectedCategory.title }}</h2>
-              <p class="zm-playlist-desc">{{ selectedCategory.description }}</p>
+              <h2 class="zm-playlist-title">{{ decodeHtml(selectedCategory.title) }}</h2>
+              <p class="zm-playlist-desc">{{ decodeHtml(selectedCategory.description) }}</p>
               <div class="zm-playlist-stats">
                 <span>{{ selectedCategoryTotal.count }} titres</span>
                 <span>•</span>
@@ -597,9 +604,9 @@ onUnmounted(() => {
               <span class="col-num">{{ idx + 1 }}</span>
               <span class="col-title">
                 <img v-if="track.artwork_url" :src="track.artwork_url" class="zm-row-thumb" />
-                {{ track.title }}
+                {{ decodeHtml(track.title) }}
               </span>
-              <span class="col-artist">{{ track.artist?.name ?? 'Inconnu' }}</span>
+              <span class="col-artist">{{ decodeHtml(track.artist?.name ?? 'Inconnu') }}</span>
               <span class="col-duration">{{ formatMs(track.duration_ms) }}</span>
               <span class="col-action" @click.stop>
                 <v-menu>
@@ -624,6 +631,7 @@ onUnmounted(() => {
 
         <!-- Home Categories & Grid View -->
         <div v-else>
+          <template v-if="activeTab === 'videos'">
           <section
             v-for="section in sections"
             :key="section.id"
@@ -642,8 +650,8 @@ onUnmounted(() => {
                 <div class="zm-category-art" :style="{ backgroundImage: `url('${cat.image}')` }"></div>
                 <div class="zm-category-overlay"></div>
                 <div class="zm-category-content">
-                  <div class="zm-category-title">{{ cat.title }}</div>
-                  <div class="zm-category-subtitle">{{ cat.subtitle }}</div>
+                  <div class="zm-category-title">{{ decodeHtml(cat.title) }}</div>
+                  <div class="zm-category-subtitle">{{ decodeHtml(cat.subtitle) }}</div>
                 </div>
                 <div class="zm-category-play">▶</div>
               </div>
@@ -663,11 +671,9 @@ onUnmounted(() => {
             Aucune catégorie YouTube disponible pour le moment.
           </div>
 
-          <section class="zm-category-section" style="margin-top: 2rem;">
+          <section v-if="activeTab === 'videos'" class="zm-category-section" style="margin-top: 2rem;">
             <div class="zm-section-header">
-              <h2 class="zm-section-title">
-                {{ activeTab === 'videos' ? 'Hits du moment (YouTube Music)' : 'Catalogue Musiques' }}
-              </h2>
+              <h2 class="zm-section-title">Hits du moment (YouTube Music)</h2>
             </div>
             <div class="zm-small-cards-grid">
               <div
@@ -677,15 +683,17 @@ onUnmounted(() => {
                 @click="selectTrack(item)"
               >
                 <div class="zm-small-card-art">
-                  <img v-if="item.artwork_url" :src="item.artwork_url" :alt="item.title" class="zm-art" />
+                  <img v-if="item.artwork_url" :src="item.artwork_url" :alt="decodeHtml(item.title)" class="zm-art" />
                   <div v-else class="zm-art zm-art-empty">💿</div>
                   <div class="zm-small-play-badge">▶</div>
                 </div>
-                <div class="zm-small-card-title">{{ item.title }}</div>
-                <div class="zm-small-card-artist">{{ item.artist?.name ?? '' }}</div>
+                <div class="zm-small-card-title">{{ decodeHtml(item.title) }}</div>
+                <div class="zm-small-card-artist">{{ decodeHtml(item.artist?.name ?? '') }}</div>
               </div>
             </div>
           </section>
+          </template>
+          <div v-if="activeTab !== 'videos'" class="zm-empty">Le catalogue Musiques arrive bientôt.</div>
         </div>
       </main>
     </div>
@@ -696,8 +704,8 @@ onUnmounted(() => {
         <div v-else class="zm-art zm-art-empty">🎵</div>
       </div>
       <div class="zm-player-info flex-1">
-        <div class="zm-player-title">{{ currentTrack?.title ?? 'Aucun titre' }}</div>
-        <div class="zm-player-artist">{{ currentTrack?.artist?.name ?? 'Artiste inconnu' }}</div>
+        <div class="zm-player-title">{{ decodeHtml(currentTrack?.title) || 'Aucun titre' }}</div>
+        <div class="zm-player-artist">{{ decodeHtml(currentTrack?.artist?.name) || 'Artiste inconnu' }}</div>
         <div class="zm-player-progress-row">
           <div class="zm-progress-track" @click="seekTo">
             <div class="zm-progress-fill" :style="{ width: (currentTime / Math.max(duration, 1) * 100) + '%' }"></div>
@@ -1233,7 +1241,8 @@ onUnmounted(() => {
 
 .zm-table-header {
   display: grid;
-  grid-template-columns: 50px 1fr 200px 80px 80px;
+  grid-template-columns: 40px 1fr 180px 90px 90px;
+  column-gap: 20px;
   padding: 12px 16px;
   font-size: 0.75rem;
   font-weight: 700;
@@ -1245,7 +1254,8 @@ onUnmounted(() => {
 
 .zm-table-row {
   display: grid;
-  grid-template-columns: 50px 1fr 200px 80px 80px;
+  grid-template-columns: 40px 1fr 180px 90px 90px;
+  column-gap: 20px;
   padding: 10px 16px;
   align-items: center;
   font-size: 0.875rem;
