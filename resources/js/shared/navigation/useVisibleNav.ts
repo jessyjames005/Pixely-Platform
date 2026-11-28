@@ -72,12 +72,22 @@ export function useVisibleNav(surface: Surface = 'admin') {
       .filter((item): item is NavItem => item !== null)
       .sort((left, right) => ((left.order ?? 1000) - (right.order ?? 1000)))
 
-    return [
-      ...navRegistry
-        .map((item) => filterItem(item, can, extensionEnabled, surface))
-        .filter((item): item is NavItem => item !== null),
-      ...extensionItems,
-    ]
+    return navRegistry
+      .map((item) => {
+        const filtered = filterItem(item, can, extensionEnabled, surface)
+        if (!filtered) return null
+        if (filtered.to === '/admin/extensions') {
+          return {
+            ...filtered,
+            children: [
+              ...(filtered.children ?? []),
+              ...extensionItems,
+            ],
+          }
+        }
+        return filtered
+      })
+      .filter((item): item is NavItem => item !== null)
   })
 
   return { visibleItems, isExtensionEnabled, filterItem }
