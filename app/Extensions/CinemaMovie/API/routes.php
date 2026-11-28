@@ -5,6 +5,7 @@
 declare(strict_types=1);
 
 use App\Extensions\CinemaMovie\Http\Controllers\Api\CinemaMovieController;
+use App\Extensions\CinemaMovie\Http\Controllers\Api\CinemaUserController;
 use App\Extensions\CinemaMovie\Http\Controllers\PublicMovieController;
 use Illuminate\Support\Facades\Route;
 use LaravelJsonApi\Laravel\Facades\JsonApiRoute;
@@ -67,6 +68,13 @@ JsonApiRoute::server('v1')->middleware('auth:sanctum')->resources(
             'store' => 'permission:cinema-movie.movies.manage',
             'update' => 'permission:cinema-movie.movies.manage',
             'destroy' => 'permission:cinema-movie.movies.delete',
+        ]);
+        $server->resource('cinema-users', CinemaUserController::class)->middleware([
+            'index' => 'permission:cinema-movie.users.view',
+            'show' => 'permission:cinema-movie.users.view',
+            'store' => 'permission:cinema-movie.users.manage',
+            'update' => 'permission:cinema-movie.users.manage',
+            'destroy' => 'permission:cinema-movie.users.delete',
         ]);
     },
 );

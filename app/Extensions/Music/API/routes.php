@@ -10,6 +10,7 @@
 declare(strict_types=1);
 
 use App\Extensions\Music\Http\Controllers\Api\MusicController;
+use App\Extensions\Music\Http\Controllers\Api\MusicUserController;
 use App\Extensions\Music\Http\Controllers\PublicMusicController;
 use Illuminate\Support\Facades\Route;
 use LaravelJsonApi\Laravel\Facades\JsonApiRoute;
@@ -63,6 +64,13 @@ JsonApiRoute::server('v1')->middleware('auth:sanctum')->resources(
             'store' => 'permission:music.genres.manage',
             'update' => 'permission:music.genres.manage',
             'destroy' => 'permission:music.genres.delete',
+        ]);
+        $server->resource('music-users', MusicUserController::class)->middleware([
+            'index' => 'permission:music.users.view',
+            'show' => 'permission:music.users.view',
+            'store' => 'permission:music.users.manage',
+            'update' => 'permission:music.users.manage',
+            'destroy' => 'permission:music.users.delete',
         ]);
     },
 );

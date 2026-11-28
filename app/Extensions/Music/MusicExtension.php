@@ -91,6 +91,9 @@ final class MusicExtension implements
             'music.genres.view',
             'music.genres.manage',
             'music.genres.delete',
+            'music.users.view',
+            'music.users.manage',
+            'music.users.delete',
         ];
     }
 
