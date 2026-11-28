@@ -492,7 +492,7 @@ onUnmounted(() => {
           variant="text"
           size="small"
           class="zm-btn-login"
-          @click="router.push({ name: 'login' })"
+          @click="router.push({ name: 'music.login' })"
         >
           Connexion
         </v-btn>
@@ -501,7 +501,7 @@ onUnmounted(() => {
           variant="tonal"
           size="small"
           class="zm-btn-signup"
-          @click="router.push({ name: 'login' })"
+          @click="router.push({ name: 'music.register' })"
         >
           S'inscrire
         </v-btn>

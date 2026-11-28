@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 use App\Extensions\Music\Http\Controllers\Api\MusicController;
 use App\Extensions\Music\Http\Controllers\Api\MusicUserController;
+use App\Extensions\Music\Http\Controllers\Api\MusicAuthController;
 use App\Extensions\Music\Http\Controllers\PublicMusicController;
 use Illuminate\Support\Facades\Route;
 use LaravelJsonApi\Laravel\Facades\JsonApiRoute;
@@ -20,6 +21,7 @@ use LaravelJsonApi\Laravel\Routing\ResourceRegistrar;
  * Public read-only endpoints with throttling and ID constraints.
  */
 Route::prefix('public/music')->middleware('throttle:120,1')->group(function (): void {
+    Route::post('/auth/register', [MusicAuthController::class, 'register']);
     Route::get('/tracks', [PublicMusicController::class, 'tracks']);
     Route::get('/tracks/{id}', [PublicMusicController::class, 'trackDetails'])->whereNumber('id');
     Route::get('/albums', [PublicMusicController::class, 'albums']);

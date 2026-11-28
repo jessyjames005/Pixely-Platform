@@ -21,7 +21,7 @@ async function handleRegister(): Promise<void> {
   loading.value = true
   errorMessage.value = ''
   try {
-    const res = await fetch('/api/v1/public/cinema/auth/register', {
+    const res = await fetch('/api/v1/public/cinema-movie/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({ name: name.value, email: email.value, password: password.value }),

@@ -119,6 +119,30 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: false, surface: 'public' as const },
   },
   {
+    path: "/music/login",
+    name: "music.login",
+    component: () => import('@extensions/music/views/MusicLoginView.vue'),
+    meta: { requiresAuth: false, surface: 'public' as const },
+  },
+  {
+    path: "/music/register",
+    name: "music.register",
+    component: () => import('@extensions/music/views/MusicRegisterView.vue'),
+    meta: { requiresAuth: false, surface: 'public' as const },
+  },
+  {
+    path: "/cinema-movie/login",
+    name: "cinema.login",
+    component: () => import('@extensions/cinema-movie/views/CinemaLoginView.vue'),
+    meta: { requiresAuth: false, surface: 'public' as const },
+  },
+  {
+    path: "/cinema-movie/register",
+    name: "cinema.register",
+    component: () => import('@extensions/cinema-movie/views/CinemaRegisterView.vue'),
+    meta: { requiresAuth: false, surface: 'public' as const },
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'public.page',
     component: PublicPageView,

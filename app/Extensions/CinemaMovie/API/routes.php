@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 use App\Extensions\CinemaMovie\Http\Controllers\Api\CinemaMovieController;
 use App\Extensions\CinemaMovie\Http\Controllers\Api\CinemaUserController;
+use App\Extensions\CinemaMovie\Http\Controllers\Api\CinemaAuthController;
 use App\Extensions\CinemaMovie\Http\Controllers\PublicMovieController;
 use Illuminate\Support\Facades\Route;
 use LaravelJsonApi\Laravel\Facades\JsonApiRoute;
@@ -19,6 +20,7 @@ use LaravelJsonApi\Laravel\Routing\ResourceRegistrar;
  * invalid input is rejected with a 404 instead of reaching the controller.
  */
 Route::prefix('public')->group(function (): void {
+    Route::post('/cinema-movie/auth/register', [CinemaAuthController::class, 'register']);
     Route::get('/movies/{slug}', [PublicMovieController::class, 'show']);
     Route::get('/trending-movies', [PublicMovieController::class, 'trending']);
 

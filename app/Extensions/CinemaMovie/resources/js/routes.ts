@@ -8,16 +8,6 @@ const routes: RouteRecordRaw[] = [
     component: () => import('./views/CinemaMovieView.vue'),
     meta: { requiresPermission: 'cinema-movie.movies.view' },
   },
-  {
-    path: 'cinema-movie/login',
-    name: 'cinema.login',
-    component: () => import('./views/CinemaLoginView.vue'),
-  },
-  {
-    path: 'cinema-movie/register',
-    name: 'cinema.register',
-    component: () => import('./views/CinemaRegisterView.vue'),
-  },
 ]
 
 export default routes
