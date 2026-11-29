@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('public/lyrics')->middleware('throttle:120,1')->group(function (): void {
     Route::get('/', [LyricsController::class, 'index']);
     Route::get('/suggestion', [LyricsController::class, 'suggestion']);
+    Route::get('/available', [LyricsController::class, 'available']);
 });
 
 // Admin / Authenticated endpoints
@@ -24,4 +25,5 @@ Route::middleware([
 ])->group(function () {
     Route::get('/lyrics', [LyricsController::class, 'index']);
     Route::get('/suggestion', [LyricsController::class, 'suggestion']);
+    Route::get('/available', [LyricsController::class, 'available']);
 });

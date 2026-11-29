@@ -10,7 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Handles Lyrica-compatible lyrics aggregation, sync, translation, romanization, and suggestions.
+ * Handles Lyrica-compatible lyrics aggregation, sync, translation, romanization, suggestions, and availability check.
  */
 #[Group('Lyrics', weight: 10)]
 final class LyricsController
@@ -60,5 +60,20 @@ final class LyricsController
             'status' => 'success',
             'data' => $suggestions,
         ]);
+    }
+
+    public function available(Request $request): JsonResponse
+    {
+        $artist = (string) $request->query('artist', '');
+        $title = (string) $request->query('song', $request->query('title', ''));
+
+        if ($artist === '' || $title === '') {
+            return response()->json(['available' => false]);
+        }
+
+        $result = $this->aggregator->fetch($artist, $title);
+        $available = ($result['data']['source'] ?? 'none') !== 'none';
+
+        return response()->json(['available' => $available]);
     }
 }
