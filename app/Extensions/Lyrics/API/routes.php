@@ -9,6 +9,14 @@ use Illuminate\Support\Facades\Route;
 /**
  * Lyrics extension API routes (Lyrica compatible).
  */
+
+// Public read-only endpoints (no auth required for public music players)
+Route::prefix('public/lyrics')->middleware('throttle:120,1')->group(function (): void {
+    Route::get('/', [LyricsController::class, 'index']);
+    Route::get('/suggestion', [LyricsController::class, 'suggestion']);
+});
+
+// Admin / Authenticated endpoints
 Route::middleware([
     EnsureJsonApiMediaType::class,
     'auth:sanctum',

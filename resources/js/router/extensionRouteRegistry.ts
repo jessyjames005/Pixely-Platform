@@ -19,6 +19,7 @@ export const extensionRouteLoaders: ExtensionRouteLoaders = {
   tuleap: () => import('@extensions/tuleap/routes'),
   'cinema-movie': () => import('@extensions/cinema-movie/routes'),
   music: () => import('@extensions/music/routes'),
+  lyrics: () => import('@extensions/lyrics/routes'),
 }
 
 /** Track exactly which named routes this registry adds to each router instance. */

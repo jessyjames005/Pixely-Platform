@@ -56,6 +56,11 @@ const expandedSectionId = ref<string | null>(null)
 let ytPlayer: any = null
 let progressTimer: number | null = null
 
+// Lyrics Modal State
+const lyricsModalOpen = ref(false)
+const lyricsLoading = ref(false)
+const lyricsData = ref<any>(null)
+
 const volume = ref(1)
 
 const baseList = computed(() => {
@@ -146,6 +151,27 @@ async function fetchSections(): Promise<void> {
     }
   } catch {
     sections.value = []
+  }
+}
+
+async function openLyrics(track: TrackItem): Promise<void> {
+  lyricsModalOpen.value = true
+  lyricsLoading.value = true
+  lyricsData.value = null
+  try {
+    const artist = track.artist?.name ?? 'Unknown Artist'
+    const title = track.title ?? 'Unknown Track'
+    const res = await fetch(`/api/v1/public/lyrics?artist=${encodeURIComponent(artist)}&song=${encodeURIComponent(title)}&timestamps=true`, {
+      headers: { 'Accept': 'application/vnd.api+json' }
+    })
+    if (res.ok) {
+      const json = await res.json()
+      lyricsData.value = json.data ?? json
+    }
+  } catch {
+    lyricsData.value = { lyrics: 'Erreur lors de la récupération des paroles.' }
+  } finally {
+    lyricsLoading.value = false
   }
 }
 
@@ -300,7 +326,6 @@ function selectTrack(track: TrackItem): void {
     const videoId = track.youtube_video_id ?? ''
     if (!videoId) return
     loadVideo(videoId)
-    // Start playback right after the video is loaded (user gesture driven).
     setTimeout(() => {
       try { ytPlayer?.playVideo() } catch { /* ignore */ }
     }, 300)
@@ -417,18 +442,15 @@ function closeCategory(): void {
   selectedCategory.value = null
 }
 
-// Limit each section to 5 cards unless the user expanded it ("Voir plus").
 function visiblePlaylists(section: SectionItem): CategoryItem[] {
   if (expandedSectionId.value === section.id) return section.playlists
   return section.playlists.slice(0, 5)
 }
 
-// Player lifecycle: destroy the YouTube player when no track is selected.
 watch(currentTrack, (track) => {
   if (!track?.youtube_video_id) destroyPlayer()
 })
 
-// Sync volume to the YouTube player.
 watch(volume, (v) => {
   if (ytPlayer) { try { ytPlayer.setVolume(v * 100) } catch { /* ignore */ } }
 })
@@ -550,9 +572,19 @@ onUnmounted(() => {
                 variant="text"
                 icon
                 size="x-small"
+                color="#00d26a"
+                @click.stop="openLyrics(item)"
+                title="Voir les paroles"
+              >
+                <v-icon size="14">mdi-text-box-outline</v-icon>
+              </v-btn>
+              <v-btn
+                variant="text"
+                icon
+                size="x-small"
                 color="#9ca3af"
                 @click.stop="removeFromQueue(item)"
-                title="Supprimer de la liste de lecture"
+                title="Supprimer de la liste"
               >
                 <v-icon size="14">mdi-close</v-icon>
               </v-btn>
@@ -586,7 +618,7 @@ onUnmounted(() => {
             </div>
           </div>
 
-            <div class="zm-tracks-table">
+          <div class="zm-tracks-table">
             <div class="zm-table-header">
               <span class="col-num">#</span>
               <span class="col-title">Titre</span>
@@ -609,6 +641,9 @@ onUnmounted(() => {
               <span class="col-artist">{{ decodeHtml(track.artist?.name ?? 'Inconnu') }}</span>
               <span class="col-duration">{{ formatMs(track.duration_ms) }}</span>
               <span class="col-action" @click.stop>
+                <v-btn size="small" variant="tonal" color="success" prepend-icon="mdi-text-box-outline" class="mr-2" @click="openLyrics(track)">
+                  Paroles
+                </v-btn>
                 <v-menu>
                   <template v-slot:activator="{ props }">
                     <v-btn v-bind="props" variant="text" icon size="small">
@@ -689,6 +724,11 @@ onUnmounted(() => {
                 </div>
                 <div class="zm-small-card-title">{{ decodeHtml(item.title) }}</div>
                 <div class="zm-small-card-artist">{{ decodeHtml(item.artist?.name ?? '') }}</div>
+                <div class="px-2 pb-2">
+                  <v-btn size="x-small" variant="tonal" color="success" block prepend-icon="mdi-text-box-outline" @click.stop="openLyrics(item)">
+                    Paroles
+                  </v-btn>
+                </div>
               </div>
             </div>
           </section>
@@ -697,6 +737,33 @@ onUnmounted(() => {
         </div>
       </main>
     </div>
+
+    <!-- Lyrics Modal -->
+    <v-dialog v-model="lyricsModalOpen" max-width="650">
+      <v-card class="pa-4">
+        <v-card-title class="d-flex align-center justify-space-between">
+          <span>Paroles — {{ lyricsData?.title || 'Chanson' }}</span>
+          <v-btn icon="mdi-close" variant="text" size="small" @click="lyricsModalOpen = false" />
+        </v-card-title>
+        <v-card-text style="max-height: 60vh; overflow-y: auto;">
+          <div v-if="lyricsLoading" class="text-center py-6">
+            <v-progress-circular indeterminate color="success" />
+            <p class="text-medium-emphasis mt-2">Recherche des paroles...</p>
+          </div>
+          <div v-else-if="lyricsData">
+            <div class="text-subtitle-2 text-medium-emphasis mb-2">Artiste : {{ lyricsData.artist }} | Source : {{ lyricsData.source }}</div>
+            <pre style="white-space: pre-wrap; font-family: inherit; font-size: 0.95rem; line-height: 1.6;">{{ lyricsData.lyrics }}</pre>
+          </div>
+          <div v-else class="text-center py-6 text-medium-emphasis">
+            Aucune parole disponible.
+          </div>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn color="success" variant="tonal" @click="lyricsModalOpen = false">Fermer</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
 
     <footer class="zm-player-bar">
       <div class="zm-player-art">
@@ -714,6 +781,9 @@ onUnmounted(() => {
         </div>
       </div>
       <div class="zm-player-actions">
+        <v-btn v-if="currentTrack" size="small" variant="tonal" color="success" prepend-icon="mdi-text-box-outline" @click="openLyrics(currentTrack)">
+          Paroles
+        </v-btn>
         <v-btn variant="text" icon size="small" class="zm-icon-btn" :color="volume === 0 ? '#ef4444' : '#9ca3af'" @click="volume = volume === 0 ? 1 : 0" title="Muet">
           <v-icon size="18">mdi-volume-mute</v-icon>
         </v-btn>
@@ -1241,7 +1311,7 @@ onUnmounted(() => {
 
 .zm-table-header {
   display: grid;
-  grid-template-columns: 40px 1fr 180px 90px 90px;
+  grid-template-columns: 40px 1fr 180px 90px 130px;
   column-gap: 20px;
   padding: 12px 16px;
   font-size: 0.75rem;
@@ -1254,7 +1324,7 @@ onUnmounted(() => {
 
 .zm-table-row {
   display: grid;
-  grid-template-columns: 40px 1fr 180px 90px 90px;
+  grid-template-columns: 40px 1fr 180px 90px 130px;
   column-gap: 20px;
   padding: 10px 16px;
   align-items: center;

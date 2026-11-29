@@ -40,5 +40,19 @@
         "version": "1.0.0",
         "class": "App\\Extensions\\CinemaMovie\\CinemaMovieExtension",
         "status": "enabled"
+    },
+    "music": {
+        "id": "music",
+        "name": "Music",
+        "version": "1.0.0",
+        "class": "App\\Extensions\\Music\\MusicExtension",
+        "status": "enabled"
+    },
+    "lyrics": {
+        "id": "lyrics",
+        "name": "Lyrics",
+        "version": "1.0.0",
+        "class": "App\\Extensions\\Lyrics\\LyricsExtension",
+        "status": "enabled"
     }
 }
