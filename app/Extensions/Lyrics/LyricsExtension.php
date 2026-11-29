@@ -18,14 +18,7 @@ use App\Core\Extensions\Permissions\ExtensionPermissionsInterface;
 use App\Core\Extensions\Translations\ExtensionTranslatableInterface;
 use App\Extensions\Lyrics\Providers\LyricsServiceProvider;
 
-final class LyricsExtension implements
-    ExtensionInterface,
-    ExtensionNavigationInterface,
-    ExtensionRoutesInterface,
-    ExtensionPermissionsInterface,
-    ExtensionSettingsInterface,
-    ExtensionConfigurableInterface,
-    ExtensionTranslatableInterface
+final class LyricsExtension implements ExtensionConfigurableInterface, ExtensionInterface, ExtensionNavigationInterface, ExtensionPermissionsInterface, ExtensionRoutesInterface, ExtensionSettingsInterface, ExtensionTranslatableInterface
 {
     public function manifest(): ExtensionManifest
     {

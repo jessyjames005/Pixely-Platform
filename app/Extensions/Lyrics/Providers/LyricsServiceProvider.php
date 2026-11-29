@@ -9,6 +9,4 @@ use Illuminate\Support\ServiceProvider;
 /**
  * Registers Lyrics extension services.
  */
-final class LyricsServiceProvider extends ServiceProvider
-{
-}
+final class LyricsServiceProvider extends ServiceProvider {}

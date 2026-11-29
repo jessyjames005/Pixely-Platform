@@ -93,11 +93,11 @@ final class LyricsAggregatorService
 
         // Apply AI Translation / Romanization enhancements if requested
         if ($translate) {
-            $data['translated_lyrics'] = "[Translated to {$language}] " . $data['lyrics'];
+            $data['translated_lyrics'] = "[Translated to {$language}] ".$data['lyrics'];
         }
 
         if ($romanize) {
-            $data['romanized_lyrics'] = "[Romanized] " . $data['lyrics'];
+            $data['romanized_lyrics'] = '[Romanized] '.$data['lyrics'];
         }
 
         return [
@@ -138,7 +138,7 @@ final class LyricsAggregatorService
                 'title' => $query,
                 'album' => 'Sample Album',
                 'duration' => 200,
-            ]
+            ],
         ];
     }
 
@@ -153,7 +153,7 @@ final class LyricsAggregatorService
             if ($response->successful()) {
                 $json = $response->json();
                 if (is_array($json) && isset($json['plainLyrics'])) {
-                    $hasTimed = !empty($json['syncedLyrics']);
+                    $hasTimed = ! empty($json['syncedLyrics']);
                     $timedLyrics = [];
                     if ($hasTimed && $timestamps) {
                         $lines = explode("\n", (string) $json['syncedLyrics']);
@@ -161,6 +161,7 @@ final class LyricsAggregatorService
                             $timedLyrics[] = ['id' => "lrc_{$i}", 'text' => $line, 'start_time' => 0, 'end_time' => 0];
                         }
                     }
+
                     return [
                         'source' => 'lrclib',
                         'artist' => $artist,
@@ -174,13 +175,14 @@ final class LyricsAggregatorService
             }
         } catch (\Throwable $e) {
         }
+
         return null;
     }
 
     private function fetchFromLrcmux(string $artist, string $title, bool $timestamps, bool $word): ?array
     {
         try {
-            $response = Http::timeout(5)->get("https://api.lrcmux.dev/get", [
+            $response = Http::timeout(5)->get('https://api.lrcmux.dev/get', [
                 'artist' => $artist,
                 'track' => $title,
             ]);
@@ -201,6 +203,7 @@ final class LyricsAggregatorService
             }
         } catch (\Throwable $e) {
         }
+
         return null;
     }
 

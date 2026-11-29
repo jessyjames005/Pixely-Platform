@@ -17,8 +17,7 @@ final class LyricsController
 {
     public function __construct(
         private readonly LyricsAggregatorService $aggregator,
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): JsonResponse
     {

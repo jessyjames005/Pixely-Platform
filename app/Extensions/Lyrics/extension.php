@@ -5,6 +5,7 @@
  */
 
 declare(strict_types=1);
+use App\Extensions\Lyrics\LyricsExtension;
 
 return [
     'id' => 'lyrics',
@@ -13,5 +14,5 @@ return [
     'minimum_kernel_version' => '1.0.0',
     'surfaces' => ['admin', 'api', 'public'],
     'requires' => ['files'],
-    'class' => App\Extensions\Lyrics\LyricsExtension::class,
+    'class' => LyricsExtension::class,
 ];
