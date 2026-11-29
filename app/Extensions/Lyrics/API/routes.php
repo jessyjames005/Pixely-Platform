@@ -7,7 +7,7 @@ use App\JsonApi\V1\Middleware\EnsureJsonApiMediaType;
 use Illuminate\Support\Facades\Route;
 
 /**
- * Lyrics extension API routes.
+ * Lyrics extension API routes (Lyrica compatible).
  */
 Route::middleware([
     EnsureJsonApiMediaType::class,
@@ -15,4 +15,5 @@ Route::middleware([
     'permission:lyrics.view',
 ])->group(function () {
     Route::get('/lyrics', [LyricsController::class, 'index']);
+    Route::get('/suggestion', [LyricsController::class, 'suggestion']);
 });

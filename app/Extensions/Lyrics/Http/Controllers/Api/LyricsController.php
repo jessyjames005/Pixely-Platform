@@ -10,7 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Handles Lyrics aggregation and multi-sync API requests.
+ * Handles Lyrica-compatible lyrics aggregation, sync, translation, romanization, and suggestions.
  */
 #[Group('Lyrics', weight: 10)]
 final class LyricsController
@@ -26,6 +26,9 @@ final class LyricsController
         $title = (string) $request->query('song', $request->query('title', ''));
         $timestamps = filter_var($request->query('timestamps', false), FILTER_VALIDATE_BOOLEAN);
         $word = filter_var($request->query('word', false), FILTER_VALIDATE_BOOLEAN);
+        $translate = filter_var($request->query('translate', false), FILTER_VALIDATE_BOOLEAN);
+        $romanize = filter_var($request->query('romanize', false), FILTER_VALIDATE_BOOLEAN);
+        $language = (string) $request->query('language', 'en');
 
         if ($artist === '' || $title === '') {
             return response()->json([
@@ -34,8 +37,28 @@ final class LyricsController
             ], 400);
         }
 
-        $result = $this->aggregator->fetch($artist, $title, $timestamps, $word);
+        $result = $this->aggregator->fetch($artist, $title, $timestamps, $word, $translate, $romanize, $language);
 
         return response()->json($result);
+    }
+
+    public function suggestion(Request $request): JsonResponse
+    {
+        $query = (string) $request->query('q', '');
+        $limit = (int) $request->query('limit', 5);
+
+        if ($query === '') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Query parameter q is required.',
+            ], 400);
+        }
+
+        $suggestions = $this->aggregator->suggest($query, $limit);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $suggestions,
+        ]);
     }
 }
