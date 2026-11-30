@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * CinemaMovie Extension Administration View with Movies, Genres, and Cinema Users management.
+ */
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useApi } from '@shared/composables/useApi'
 import { useConfirmDialog } from '@shared/composables/useConfirmDialog'
@@ -6,6 +9,7 @@ import { useNotify } from '@shared/composables/useNotify'
 import { translate as t } from '@shared/plugins/i18n'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { useCinemaMovieStore } from '../store/cinema-movie.store'
+import CinemaCatalogGrid from '../components/CinemaCatalogGrid.vue'
 import type { CinemaMovieItem, MovieStatus, PublicationStatus } from '../models/CinemaMovie'
 
 interface MovieForm {
@@ -23,6 +27,8 @@ interface MovieForm {
   backdropId: string | null
 }
 
+const activeTab = ref<'movies' | 'genres' | 'users'>('movies')
+
 const headers = [
   { title: t('cinema-movie.object.movie.title', 'Title'), key: 'title' },
   { title: t('cinema-movie.object.movie.release_date', 'Release date'), key: 'releaseDate' },
@@ -35,6 +41,26 @@ const genreHeaders = [
   { title: t('cinema-movie.object.genre.slug', 'Slug'), key: 'slug' },
   { title: '', key: 'actions', align: 'end' as const, sortable: false },
 ]
+
+const userHeaders = [
+  { title: 'Nom', key: 'name' },
+  { title: 'Email', key: 'email' },
+  { title: 'Rôle', key: 'role' },
+  { title: 'Statut', key: 'status' },
+  { title: 'Actions', key: 'actions', align: 'end' as const, sortable: false },
+]
+
+const cinemaUsers = ref<any[]>([])
+const usersLoading = ref(false)
+const userDialogOpen = ref(false)
+const editingUser = ref<any | null>(null)
+const userForm = reactive({
+  name: '',
+  email: '',
+  role: 'viewer',
+  status: 'active',
+})
+
 const productionStatuses: MovieStatus[] = [
   'rumored', 'planned', 'in_production', 'post_production', 'released', 'canceled',
 ]
@@ -89,7 +115,20 @@ function emptyForm(): MovieForm {
   }
 }
 
-onMounted(() => Promise.all([fetchItems(currentPage.value, perPage), fetchGenres(), fetchMediaFiles()]))
+async function fetchCinemaUsers(): Promise<void> {
+  usersLoading.value = true
+  try {
+    const res = await fetch('/api/v1/cinema-users', { headers: { 'Accept': 'application/vnd.api+json' } })
+    if (res.ok) {
+      const data = await res.json()
+      cinemaUsers.value = data.data ?? []
+    }
+  } finally {
+    usersLoading.value = false
+  }
+}
+
+onMounted(() => Promise.all([fetchItems(currentPage.value, perPage), fetchGenres(), fetchMediaFiles(), fetchCinemaUsers()]))
 
 function openCreateDialog(): void {
   editingMovie.value = null
@@ -218,6 +257,62 @@ async function removeGenre(genre: (typeof store.genres)[number]): Promise<void> 
   notify.success(t('cinema-movie.msg.genre_deleted', 'Genre deleted.'))
   await Promise.all([fetchGenres(), fetchItems(currentPage.value, perPage)])
 }
+
+function openCreateUserDialog(): void {
+  editingUser.value = null
+  userForm.name = ''
+  userForm.email = ''
+  userForm.role = 'viewer'
+  userForm.status = 'active'
+  userDialogOpen.value = true
+}
+
+function openEditUserDialog(user: any): void {
+  editingUser.value = user
+  userForm.name = user.attributes?.name || ''
+  userForm.email = user.attributes?.email || ''
+  userForm.role = user.attributes?.role || 'viewer'
+  userForm.status = user.attributes?.status || 'active'
+  userDialogOpen.value = true
+}
+
+async function saveCinemaUser(): Promise<void> {
+  const payload = {
+    data: {
+      type: 'cinema-users',
+      ...(editingUser.value ? { id: editingUser.value.id } : {}),
+      attributes: {
+        name: userForm.name,
+        email: userForm.email,
+        role: userForm.role,
+        status: userForm.status,
+      },
+    },
+  }
+  const url = editingUser.value ? `/api/v1/cinema-users/${editingUser.value.id}` : '/api/v1/cinema-users'
+  const method = editingUser.value ? 'PATCH' : 'POST'
+  const res = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/vnd.api+json', 'Accept': 'application/vnd.api+json' },
+    body: JSON.stringify(payload),
+  })
+  if (res.ok) {
+    notify.success('Utilisateur Cinema enregistré.')
+    userDialogOpen.value = false
+    await fetchCinemaUsers()
+  } else {
+    notify.error('Erreur lors de l\'enregistrement de l\'utilisateur Cinema.')
+  }
+}
+
+async function deleteCinemaUser(user: any): Promise<void> {
+  if (!await confirm({ title: 'Supprimer', message: `Supprimer ${user.attributes?.name} ?`, confirmText: 'Supprimer' })) return
+  const res = await fetch(`/api/v1/cinema-users/${user.id}`, { method: 'DELETE', headers: { 'Accept': 'application/vnd.api+json' } })
+  if (res.ok) {
+    notify.success('Utilisateur supprimé.')
+    await fetchCinemaUsers()
+  }
+}
 </script>
 
 <template>
@@ -227,7 +322,7 @@ async function removeGenre(genre: (typeof store.genres)[number]): Promise<void> 
         {{ t('cinema-movie.title.admin', 'Cinema movies') }}
       </h1>
       <v-btn
-        v-if="authStore.can('cinema-movie.movies.manage')"
+        v-if="authStore.can('cinema-movie.movies.manage') && activeTab === 'movies'"
         color="primary"
         prepend-icon="mdi-plus"
         @click="openCreateDialog"
@@ -236,101 +331,180 @@ async function removeGenre(genre: (typeof store.genres)[number]): Promise<void> 
       </v-btn>
     </div>
 
-    <v-card>
-      <v-card-title class="d-flex align-center justify-space-between">
-        {{ t('cinema-movie.title.movie_catalogue', 'Movie catalogue') }}
-        <v-btn
-          size="small"
-          variant="tonal"
-          :loading="loading"
-          @click="fetchItems(currentPage, perPage)"
-        >
-          {{ t('common.action.refresh', 'Refresh') }}
-        </v-btn>
-      </v-card-title>
+    <v-tabs v-model="activeTab" color="primary" class="mb-4">
+      <v-tab value="movies">Films ({{ store.items.length }})</v-tab>
+      <v-tab value="genres">Genres ({{ store.genres.length }})</v-tab>
+      <v-tab value="users">Utilisateurs Cinema ({{ cinemaUsers.length }})</v-tab>
+    </v-tabs>
 
-      <v-alert
-        v-if="error"
-        type="error"
-        density="compact"
-        class="mx-4"
-      >
-        {{ error.message }}
-      </v-alert>
-      <v-alert
-        v-if="deleteError"
-        type="error"
-        density="compact"
-        class="mx-4"
-      >
-        {{ deleteError.message }}
-      </v-alert>
-
-      <v-data-table
-        :headers="headers"
-        :items="store.items"
-        :loading="loading"
-        item-value="id"
-        :items-per-page="perPage"
-        hide-default-footer
-      >
-        <template #no-data>
-          <div class="py-8 text-center text-medium-emphasis">
-            {{ loading ? t('cinema-movie.state.loading', 'Loading movies…') : t('cinema-movie.state.empty', 'No movies yet.') }}
-          </div>
-        </template>
-        <template #item.title="{ item }">
-          {{ displayTitle(item) }}
-        </template>
-        <template #item.releaseDate="{ item }">
-          {{ item.releaseDate || '—' }}
-        </template>
-        <template #item.productionStatus="{ item }">
-          {{ t(`cinema-movie.object.movie.production_status.${item.productionStatus}`, item.productionStatus.replaceAll('_', ' ')) }}
-        </template>
-        <template #item.publicationStatus="{ item }">
-          <v-chip
+    <!-- Movies Tab -->
+    <div v-if="activeTab === 'movies'">
+      <v-card>
+        <v-card-title class="d-flex align-center justify-space-between">
+          {{ t('cinema-movie.title.movie_catalogue', 'Movie catalogue') }}
+          <v-btn
             size="small"
-            :color="item.publicationStatus === 'published' ? 'success' : undefined"
+            variant="tonal"
+            :loading="loading"
+            @click="fetchItems(currentPage, perPage)"
           >
-            {{ t(`cinema-movie.object.movie.publication_status.${item.publicationStatus}`, item.publicationStatus) }}
-          </v-chip>
-        </template>
-        <template #item.actions="{ item }">
+            {{ t('common.action.refresh', 'Refresh') }}
+          </v-btn>
+        </v-card-title>
+
+        <v-alert
+          v-if="error"
+          type="error"
+          density="compact"
+          class="mx-4"
+        >
+          {{ error.message }}
+        </v-alert>
+
+        <v-data-table
+          :headers="headers"
+          :items="store.items"
+          :loading="loading"
+          item-value="id"
+          :items-per-page="perPage"
+          hide-default-footer
+        >
+          <template #no-data>
+            <div class="py-8 text-center text-medium-emphasis">
+              {{ loading ? t('cinema-movie.state.loading', 'Loading movies…') : t('cinema-movie.state.empty', 'No movies yet.') }}
+            </div>
+          </template>
+          <template #item.title="{ item }">
+            {{ displayTitle(item) }}
+          </template>
+          <template #item.releaseDate="{ item }">
+            {{ item.releaseDate || '—' }}
+          </template>
+          <template #item.productionStatus="{ item }">
+            {{ t(`cinema-movie.object.movie.production_status.${item.productionStatus}`, item.productionStatus.replaceAll('_', ' ')) }}
+          </template>
+          <template #item.publicationStatus="{ item }">
+            <v-chip
+              size="small"
+              :color="item.publicationStatus === 'published' ? 'success' : undefined"
+            >
+              {{ t(`cinema-movie.object.movie.publication_status.${item.publicationStatus}`, item.publicationStatus) }}
+            </v-chip>
+          </template>
+          <template #item.actions="{ item }">
+            <v-btn
+              v-if="authStore.can('cinema-movie.movies.manage')"
+              icon="mdi-pencil"
+              size="small"
+              variant="text"
+              :aria-label="t('cinema-movie.action.edit_movie', 'Edit movie')"
+              @click="openEditDialog(item)"
+            />
+            <v-btn
+              v-if="authStore.can('cinema-movie.movies.delete')"
+              icon="mdi-delete"
+              size="small"
+              variant="text"
+              color="error"
+              :loading="deleting"
+              :aria-label="t('cinema-movie.action.delete_movie', 'Delete movie')"
+              @click="remove(item)"
+            />
+          </template>
+        </v-data-table>
+
+        <v-card-actions
+          v-if="store.meta && store.meta.last_page && store.meta.last_page > 1"
+          class="justify-center"
+        >
+          <v-pagination
+            :model-value="store.meta.current_page ?? currentPage"
+            :length="store.meta.last_page"
+            :disabled="loading"
+            @update:model-value="changePage"
+          />
+        </v-card-actions>
+      </v-card>
+    </div>
+
+    <!-- Genres Tab -->
+    <div v-if="activeTab === 'genres'">
+      <v-card>
+        <v-card-title
+          data-testid="cinema-movie-genres-heading"
+          class="d-flex align-center justify-space-between flex-wrap ga-3"
+        >
+          {{ t('cinema-movie.title.genres', 'Genres') }}
           <v-btn
             v-if="authStore.can('cinema-movie.movies.manage')"
-            icon="mdi-pencil"
             size="small"
-            variant="text"
-            :aria-label="t('cinema-movie.action.edit_movie', 'Edit movie')"
-            @click="openEditDialog(item)"
-          />
-          <v-btn
-            v-if="authStore.can('cinema-movie.movies.delete')"
-            icon="mdi-delete"
-            size="small"
-            variant="text"
-            color="error"
-            :loading="deleting"
-            :aria-label="t('cinema-movie.action.delete_movie', 'Delete movie')"
-            @click="remove(item)"
-          />
-        </template>
-      </v-data-table>
+            color="primary"
+            prepend-icon="mdi-plus"
+            @click="openCreateGenreDialog"
+          >
+            {{ t('cinema-movie.action.add_genre', 'Add genre') }}
+          </v-btn>
+        </v-card-title>
+        <v-data-table
+          :headers="genreHeaders"
+          :items="store.genres"
+          :loading="genresLoading"
+          item-value="id"
+          :items-per-page="100"
+          hide-default-footer
+        >
+          <template #no-data>
+            <div class="py-6 text-center text-medium-emphasis">
+              {{ genresLoading ? t('cinema-movie.state.loading_genres', 'Loading genres…') : t('cinema-movie.state.empty_genres', 'No genres yet.') }}
+            </div>
+          </template>
+          <template #item.name="{ item }">
+            {{ displayGenre(item) }}
+          </template>
+          <template #item.actions="{ item }">
+            <v-btn
+              v-if="authStore.can('cinema-movie.movies.manage')"
+              icon="mdi-pencil"
+              size="small"
+              variant="text"
+              @click="openEditGenreDialog(item)"
+            />
+            <v-btn
+              v-if="authStore.can('cinema-movie.movies.delete')"
+              icon="mdi-delete"
+              size="small"
+              variant="text"
+              color="error"
+              @click="removeGenre(item)"
+            />
+          </template>
+        </v-data-table>
+      </v-card>
+    </div>
 
-      <v-card-actions
-        v-if="store.meta && store.meta.last_page && store.meta.last_page > 1"
-        class="justify-center"
-      >
-        <v-pagination
-          :model-value="store.meta.current_page ?? currentPage"
-          :length="store.meta.last_page"
-          :disabled="loading"
-          @update:model-value="changePage"
-        />
-      </v-card-actions>
-    </v-card>
+    <!-- Users Tab (Cinema Users) -->
+    <div v-if="activeTab === 'users'">
+      <v-card>
+        <v-card-title class="d-flex align-center justify-space-between">
+          <span>Gestion des Utilisateurs Cinema</span>
+          <v-btn color="primary" size="small" prepend-icon="mdi-plus" @click="openCreateUserDialog">Ajouter un utilisateur</v-btn>
+        </v-card-title>
+        <v-data-table :headers="userHeaders" :items="cinemaUsers.map(u => ({ id: u.id, name: u.attributes?.name, email: u.attributes?.email, role: u.attributes?.role, status: u.attributes?.status }))" :loading="usersLoading">
+          <template #item.role="{ item }">
+            <v-chip size="small" color="primary" variant="tonal">{{ item.role }}</v-chip>
+          </template>
+          <template #item.status="{ item }">
+            <v-chip size="small" :color="item.status === 'active' ? 'success' : 'error'" variant="flat">{{ item.status }}</v-chip>
+          </template>
+          <template #item.actions="{ item }">
+            <v-btn icon="mdi-pencil" size="small" variant="text" @click="openEditUserDialog(cinemaUsers.find(u => u.id === item.id))" />
+            <v-btn icon="mdi-delete" size="small" variant="text" color="error" @click="deleteCinemaUser(item)" />
+          </template>
+        </v-data-table>
+      </v-card>
+    </div>
 
+    <!-- Movie Dialog -->
     <v-dialog
       v-model="dialogOpen"
       max-width="760"
@@ -390,35 +564,7 @@ async function removeGenre(genre: (typeof store.genres)[number]): Promise<void> 
               chips
               closable-chips
               :loading="genresLoading"
-              :error-messages="genresError?.message"
             />
-            <div class="d-sm-flex ga-3">
-              <v-select
-                v-model="form.posterId"
-                :items="store.mediaFiles"
-                item-title="original_name"
-                item-value="id"
-                clearable
-                :loading="mediaLoading"
-                :error-messages="mediaError?.message"
-                :label="t('cinema-movie.object.movie.poster', 'Poster image')"
-                :hint="t('cinema-movie.msg.media_files_hint', 'Select an image already uploaded in Files.')"
-                persistent-hint
-              />
-              <v-select
-                v-model="form.backdropId"
-                :items="store.mediaFiles"
-                item-title="original_name"
-                item-value="id"
-                clearable
-                :loading="mediaLoading"
-                :error-messages="mediaError?.message"
-                :label="t('cinema-movie.object.movie.backdrop', 'Backdrop image')"
-                persistent-hint
-                :hint="t('cinema-movie.msg.media_files_hint', 'Select an image already uploaded in Files.')"
-              />
-            </div>
-
             <v-divider class="my-4" />
             <div class="text-subtitle-1 mb-2">
               {{ t('cinema-movie.title.translations', 'Titles and descriptions') }}
@@ -426,8 +572,6 @@ async function removeGenre(genre: (typeof store.genres)[number]): Promise<void> 
             <v-text-field
               v-model="form.englishTitle"
               :label="t('cinema-movie.object.movie.english_title', 'English title')"
-              :hint="t('cinema-movie.msg.default_locale_required', 'An English title is required before publication.')"
-              persistent-hint
             />
             <v-textarea
               v-model="form.englishOverview"
@@ -445,151 +589,44 @@ async function removeGenre(genre: (typeof store.genres)[number]): Promise<void> 
               rows="2"
               auto-grow
             />
-
-            <v-alert
-              v-if="saveError"
-              type="error"
-              density="compact"
-              class="mt-3"
-            >
-              {{ saveError.message }}
-            </v-alert>
           </v-form>
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn
-            variant="text"
-            :disabled="saving"
-            @click="dialogOpen = false"
-          >
-            {{ t('common.action.cancel', 'Cancel') }}
-          </v-btn>
-          <v-btn
-            color="primary"
-            :loading="saving"
-            :disabled="!form.originalTitle.trim() || (form.publicationStatus === 'published' && !form.englishTitle.trim())"
-            @click="save"
-          >
-            {{ t('common.action.save', 'Save') }}
-          </v-btn>
+          <v-btn variant="text" :disabled="saving" @click="dialogOpen = false">Annuler</v-btn>
+          <v-btn color="primary" :loading="saving" @click="save">Enregistrer</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
 
-    <v-card class="mt-6">
-      <v-card-title
-        data-testid="cinema-movie-genres-heading"
-        class="d-flex align-center justify-space-between flex-wrap ga-3"
-      >
-        {{ t('cinema-movie.title.genres', 'Genres') }}
-        <v-btn
-          v-if="authStore.can('cinema-movie.movies.manage')"
-          size="small"
-          color="primary"
-          prepend-icon="mdi-plus"
-          @click="openCreateGenreDialog"
-        >
-          {{ t('cinema-movie.action.add_genre', 'Add genre') }}
-        </v-btn>
-      </v-card-title>
-      <v-alert
-        v-if="genresError"
-        type="error"
-        density="compact"
-        class="mx-4"
-      >
-        {{ genresError.message }}
-      </v-alert>
-      <v-alert
-        v-if="genreDeleteError"
-        type="error"
-        density="compact"
-        class="mx-4"
-      >
-        {{ genreDeleteError.message }}
-      </v-alert>
-      <v-data-table
-        :headers="genreHeaders"
-        :items="store.genres"
-        :loading="genresLoading"
-        item-value="id"
-        :items-per-page="100"
-        hide-default-footer
-      >
-        <template #no-data>
-          <div class="py-6 text-center text-medium-emphasis">
-            {{ genresLoading ? t('cinema-movie.state.loading_genres', 'Loading genres…') : t('cinema-movie.state.empty_genres', 'No genres yet.') }}
-          </div>
-        </template>
-        <template #item.name="{ item }">
-          {{ displayGenre(item) }}
-        </template>
-        <template #item.actions="{ item }">
-          <v-btn
-            v-if="authStore.can('cinema-movie.movies.manage')"
-            icon="mdi-pencil"
-            size="small"
-            variant="text"
-            :aria-label="t('cinema-movie.action.edit_genre', 'Edit genre')"
-            @click="openEditGenreDialog(item)"
-          />
-          <v-btn
-            v-if="authStore.can('cinema-movie.movies.delete')"
-            icon="mdi-delete"
-            size="small"
-            variant="text"
-            color="error"
-            :loading="deletingGenre"
-            :aria-label="t('cinema-movie.action.delete_genre', 'Delete genre')"
-            @click="removeGenre(item)"
-          />
-        </template>
-      </v-data-table>
-    </v-card>
-
-    <v-dialog
-      v-model="genreDialogOpen"
-      max-width="560"
-      persistent
-    >
-      <v-card :title="editingGenre ? t('cinema-movie.title.edit_genre', 'Edit genre') : t('cinema-movie.title.add_genre', 'Add genre')">
+    <!-- Genre Dialog -->
+    <v-dialog v-model="genreDialogOpen" max-width="560" persistent>
+      <v-card :title="editingGenre ? 'Modifier le genre' : 'Ajouter un genre'">
         <v-card-text>
-          <v-text-field
-            v-model="englishGenreName"
-            :label="t('cinema-movie.object.genre.english_name', 'English name')"
-            required
-          />
-          <v-text-field
-            v-model="frenchGenreName"
-            :label="t('cinema-movie.object.genre.french_name', 'French name')"
-          />
-          <v-alert
-            v-if="genreSaveError"
-            type="error"
-            density="compact"
-            class="mt-3"
-          >
-            {{ genreSaveError.message }}
-          </v-alert>
+          <v-text-field v-model="englishGenreName" label="Nom (Anglais)" required class="mb-3" />
+          <v-text-field v-model="frenchGenreName" label="Nom (Français)" />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn
-            variant="text"
-            :disabled="savingGenre"
-            @click="genreDialogOpen = false"
-          >
-            {{ t('common.action.cancel', 'Cancel') }}
-          </v-btn>
-          <v-btn
-            color="primary"
-            :loading="savingGenre"
-            :disabled="!englishGenreName.trim()"
-            @click="saveGenre"
-          >
-            {{ t('common.action.save', 'Save') }}
-          </v-btn>
+          <v-btn variant="text" @click="genreDialogOpen = false">Annuler</v-btn>
+          <v-btn color="primary" @click="saveGenre">Enregistrer</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- User Dialog -->
+    <v-dialog v-model="userDialogOpen" max-width="500">
+      <v-card :title="editingUser ? 'Modifier l\'utilisateur Cinema' : 'Ajouter un utilisateur Cinema'">
+        <v-card-text>
+          <v-text-field v-model="userForm.name" label="Nom" class="mb-3" />
+          <v-text-field v-model="userForm.email" label="Email" type="email" class="mb-3" />
+          <v-select v-model="userForm.role" :items="['viewer', 'critic', 'admin']" label="Rôle" class="mb-3" />
+          <v-select v-model="userForm.status" :items="['active', 'suspended']" label="Statut" />
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="userDialogOpen = false">Annuler</v-btn>
+          <v-btn color="primary" @click="saveCinemaUser">Enregistrer</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>

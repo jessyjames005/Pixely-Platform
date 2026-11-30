@@ -60,6 +60,9 @@ final class CinemaMovieExtension implements
             'cinema-movie.movies.view',
             'cinema-movie.movies.manage',
             'cinema-movie.movies.delete',
+            'cinema-movie.users.view',
+            'cinema-movie.users.manage',
+            'cinema-movie.users.delete',
         ];
     }
 

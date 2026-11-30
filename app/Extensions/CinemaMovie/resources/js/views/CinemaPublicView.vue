@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { useApi } from '@shared/composables/useApi'
 import { translate as t } from '@shared/plugins/i18n'
 import { useCinemaMovieStore } from '../store/cinema-movie.store'
 
+const router = useRouter()
 const store = useCinemaMovieStore()
 const { loading, execute: fetchPublished } = useApi(store.fetchPublishedMovies ?? store.fetchItems)
 const screenings = ref<any[]>([])
@@ -16,18 +18,22 @@ onMounted(async () => {
 
 <template>
   <section class="pa-4">
-    <div class="d-flex align-center justify-space-between mb-6">
+    <div class="d-flex align-center justify-space-between mb-6 flex-wrap ga-3">
       <h1 class="text-h4 font-weight-bold">
         {{ t('cinema-movie.public.title', 'Public Cinema & Screening Agenda') }}
       </h1>
-      <v-text-field
-        v-model="selectedDate"
-        type="date"
-        density="compact"
-        hide-details
-        style="max-width: 220px;"
-        :label="t('cinema-movie.public.filter_date', 'Screening date')"
-      />
+      <div class="d-flex align-center ga-3">
+        <v-text-field
+          v-model="selectedDate"
+          type="date"
+          density="compact"
+          hide-details
+          style="max-width: 220px;"
+          :label="t('cinema-movie.public.filter_date', 'Screening date')"
+        />
+        <v-btn variant="text" size="small" @click="router.push({ name: 'cinema.login' })">Connexion</v-btn>
+        <v-btn color="primary" variant="tonal" size="small" @click="router.push({ name: 'cinema.register' })">S'inscrire</v-btn>
+      </div>
     </div>
 
     <v-row>

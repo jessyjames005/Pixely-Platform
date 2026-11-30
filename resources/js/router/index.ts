@@ -103,7 +103,43 @@ const routes: RouteRecordRaw[] = [
   {
     path: "/",
     name: "public.home",
+    redirect: { name: "pixely-movies.home" },
+    meta: { requiresAuth: false, surface: 'public' as const },
+  },
+  {
+    path: "/pixely-movies",
+    name: "pixely-movies.home",
     component: PublicPageView,
+    meta: { requiresAuth: false, surface: 'public' as const },
+  },
+  {
+    path: "/pixely-music",
+    name: "pixely-music.home",
+    component: () => import('@extensions/music/views/MusicPublicView.vue'),
+    meta: { requiresAuth: false, surface: 'public' as const },
+  },
+  {
+    path: "/music/login",
+    name: "music.login",
+    component: () => import('@extensions/music/views/MusicLoginView.vue'),
+    meta: { requiresAuth: false, surface: 'public' as const },
+  },
+  {
+    path: "/music/register",
+    name: "music.register",
+    component: () => import('@extensions/music/views/MusicRegisterView.vue'),
+    meta: { requiresAuth: false, surface: 'public' as const },
+  },
+  {
+    path: "/cinema-movie/login",
+    name: "cinema.login",
+    component: () => import('@extensions/cinema-movie/views/CinemaLoginView.vue'),
+    meta: { requiresAuth: false, surface: 'public' as const },
+  },
+  {
+    path: "/cinema-movie/register",
+    name: "cinema.register",
+    component: () => import('@extensions/cinema-movie/views/CinemaRegisterView.vue'),
     meta: { requiresAuth: false, surface: 'public' as const },
   },
   {

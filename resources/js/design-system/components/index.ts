@@ -7,6 +7,7 @@ export { default as PixelyCard } from './PixelyCard.vue'
 export { default as PixelyStatCard } from './PixelyStatCard.vue'
 export { default as PixelyPasswordField } from './PixelyPasswordField.vue'
 export { default as PixelyEmptyState } from './PixelyEmptyState.vue'
+export { default as PixelyIllustrationState } from './PixelyIllustrationState.vue'
 export { default as PixelyPageHeader } from './PixelyPageHeader.vue'
 export { default as PixelyCodeBlock } from './PixelyCodeBlock.vue'
 

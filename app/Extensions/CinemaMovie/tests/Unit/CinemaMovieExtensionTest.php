@@ -22,6 +22,9 @@ it('declares its movie permissions and translations to the platform', function (
         'cinema-movie.movies.view',
         'cinema-movie.movies.manage',
         'cinema-movie.movies.delete',
+        'cinema-movie.users.view',
+        'cinema-movie.users.manage',
+        'cinema-movie.users.delete',
     ])
         ->and($extension)->toBeInstanceOf(ExtensionTranslatableInterface::class);
 });

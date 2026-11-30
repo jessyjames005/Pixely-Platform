@@ -1,4 +1,4 @@
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { useExtensionsStore } from '@core/extensions/store/extensions.store'
 import { decodeJsonApiId } from '@shared/types/api'
@@ -54,10 +54,18 @@ export function useVisibleNav(surface: Surface = 'admin') {
   const authStore = useAuthStore()
   const extensionsStore = useExtensionsStore()
 
-  onMounted(() => {
-    if (authStore.user && !extensionsStore.navigationLoaded) {
-      extensionsStore.fetchNavigation(false, authStore.user.id).catch(() => undefined)
+  const loadNav = () => {
+    if (!extensionsStore.navigationLoaded) {
+      extensionsStore.fetchNavigation(false, authStore.user?.id).catch(() => undefined)
     }
+  }
+
+  onMounted(() => {
+    loadNav()
+  })
+
+  watch(() => authStore.user, () => {
+    loadNav()
   })
 
   const can = (permission: string): boolean => authStore.can(permission)
@@ -72,12 +80,22 @@ export function useVisibleNav(surface: Surface = 'admin') {
       .filter((item): item is NavItem => item !== null)
       .sort((left, right) => ((left.order ?? 1000) - (right.order ?? 1000)))
 
-    return [
-      ...navRegistry
-        .map((item) => filterItem(item, can, extensionEnabled, surface))
-        .filter((item): item is NavItem => item !== null),
-      ...extensionItems,
-    ]
+    return navRegistry
+      .map((item) => {
+        const filtered = filterItem(item, can, extensionEnabled, surface)
+        if (!filtered) return null
+        if (filtered.to === '/admin/extensions') {
+          return {
+            ...filtered,
+            children: [
+              ...(filtered.children ?? []),
+              ...extensionItems,
+            ],
+          }
+        }
+        return filtered
+      })
+      .filter((item): item is NavItem => item !== null)
   })
 
   return { visibleItems, isExtensionEnabled, filterItem }
