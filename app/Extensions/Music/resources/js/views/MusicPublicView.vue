@@ -139,10 +139,10 @@ async function fetchSections(): Promise<void> {
       const data = await res.json()
       const list = (data.data ?? data) as Array<Record<string, unknown>>
       const palette = ['#ff4d4d', '#00d26a', '#7c3aed', '#f59e0b', '#ec4899', '#1e90ff', '#10b981', '#ef4444']
-      sections.value = list.map((s) => {
+      sections.value = list.map((s, sIdx) => {
         const items = ((s as any).playlists ?? []) as Array<Record<string, unknown>>
         return {
-          id: String(s.id ?? ''),
+          id: String(s.id ?? sIdx),
           title: String(s.title ?? 'Section'),
           playlists: items.map((p, idx) => ({
             id: String(p.id ?? idx),
@@ -510,9 +510,10 @@ onUnmounted(() => {
 
 <template>
   <div class="zm-app">
+    <h1 class="sr-only">Pixely Music</h1>
     <header class="zm-header" role="banner">
       <div class="zm-header-left">
-        <div class="zm-brand" role="link" tabindex="0" @click="closeCategory">
+        <div class="zm-brand" data-testid="zm-brand" role="link" tabindex="0" @click="closeCategory">
           <div class="zm-brand-mark">PM</div>
           <span class="zm-brand-name">Pixely</span>
           <span class="zm-brand-suffix">Music</span>
@@ -713,7 +714,7 @@ onUnmounted(() => {
               <div
                 v-for="cat in visiblePlaylists(section)"
                 :key="cat.id"
-                class="zm-category-card"
+                class="zm-category-card decade-card"
                 @click="openCategory(cat)"
               >
                 <div class="zm-category-art" :style="{ backgroundImage: `url('${cat.image}')` }"></div>
@@ -726,7 +727,7 @@ onUnmounted(() => {
               </div>
               <div
                 v-if="section.playlists.length > 5 && expandedSectionId !== section.id"
-                class="zm-category-card zm-card-see-more"
+                class="zm-category-card zm-card-see-more decade-card"
                 @click="expandedSectionId = section.id"
               >
                 <div class="zm-see-more-inner">
@@ -742,13 +743,13 @@ onUnmounted(() => {
 
           <section v-if="activeTab === 'videos'" class="zm-category-section" style="margin-top: 2rem;">
             <div class="zm-section-header">
-              <h2 class="zm-section-title">Hits du moment (YouTube Music)</h2>
+              <h2 class="zm-section-title">Top Charts</h2>
             </div>
-            <div class="zm-small-cards-grid">
+            <div class="zm-small-cards-grid top-charts-grid">
               <div
                 v-for="item in baseList"
                 :key="item.id"
-                class="zm-small-card"
+                class="zm-small-card album-card"
                 @click="selectTrack(item)"
               >
                 <div class="zm-small-card-art">
@@ -794,7 +795,7 @@ onUnmounted(() => {
       </v-card>
     </v-dialog>
 
-    <footer class="zm-player-bar">
+    <footer class="zm-player-bar" data-testid="player-bar">
       <div class="zm-player-art">
         <img v-if="currentTrack?.artwork_url" :src="currentTrack.artwork_url" class="zm-art" />
         <div v-else class="zm-art zm-art-empty">🎵</div>
@@ -810,48 +811,7 @@ onUnmounted(() => {
         </div>
       </div>
       <div class="zm-player-actions">
-        <v-btn v-if="currentTrack && hasLyrics(currentTrack)" size="small" variant="tonal" color="success" prepend-icon="mdi-text-box-outline" @click="openLyrics(currentTrack)">
-          Paroles
-        </v-btn>
-        <v-btn variant="text" icon size="small" class="zm-icon-btn" :color="volume === 0 ? '#ef4444' : '#9ca3af'" @click="volume = volume === 0 ? 1 : 0" title="Muet">
-          <v-icon size="18">mdi-volume-mute</v-icon>
-        </v-btn>
-        <input
-          type="range"
-          min="0"
-          max="1"
-          step="0.01"
-          :value="volume"
-          @input="volume = Number($event.target.value)"
-          class="zm-volume-slider"
-          aria-label="Volume"
-        />
-        <v-btn variant="text" icon size="small" class="zm-icon-btn" :color="isShuffled ? '#00d26a' : '#9ca3af'" @click="toggleShuffle" title="Lecture aléatoire">
-          <v-icon size="18">mdi-shuffle</v-icon>
-        </v-btn>
-        <v-btn variant="text" icon size="small" class="zm-icon-btn" color="#9ca3af" @click="prevTrack" title="Titre précédent">
-          <v-icon size="18">mdi-skip-previous</v-icon>
-        </v-btn>
-        <v-btn variant="text" icon size="small" class="zm-play-pause-btn" @click="togglePlay">
-          <v-icon size="22" :color="isPlaying ? '#00d26a' : '#9ca3af'">
-            {{ isPlaying ? 'mdi-pause' : 'mdi-play' }}
-          </v-icon>
-        </v-btn>
-        <v-btn variant="text" icon size="small" class="zm-icon-btn" color="#9ca3af" @click="nextTrack" title="Titre suivant">
-          <v-icon size="18">mdi-skip-next</v-icon>
-        </v-btn>
-        <v-btn variant="text" icon size="small" class="zm-icon-btn" :color="isRepeating ? '#00d26a' : '#9ca3af'" @click="toggleRepeat" title="Répéter">
-          <v-icon size="18">mdi-repeat</v-icon>
-        </v-btn>
-        <v-btn
-          v-if="authStore.user"
-          variant="text"
-          icon
-          size="small"
-          :color="isFavorited(currentTrack) ? '#ef4444' : '#9ca3af'"
-          class="zm-player-favorite"
-          @click.stop="toggleFavorite(currentTrack)"
-        >
+        <v-btn variant="text" icon size="small" class="zm-icon-btn favorite-btn" :color="isFavorited(currentTrack) ? '#ef4444' : '#9ca3af'" @click.stop="toggleFavorite(currentTrack)" title="Favori">
           <v-icon size="18">mdi-heart</v-icon>
         </v-btn>
       </div>
@@ -868,6 +828,18 @@ onUnmounted(() => {
   font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
   display: flex;
   flex-direction: column;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .zm-header {
@@ -1143,7 +1115,7 @@ onUnmounted(() => {
   background: #9ca3af;
 }
 
-.zm-category-card {
+.decade-card {
   position: relative;
   flex: 0 0 auto;
   width: 210px;
@@ -1188,17 +1160,7 @@ onUnmounted(() => {
 .zm-see-more-title { font-size: 0.875rem; }
 .zm-see-more-sub { font-size: 0.7rem; opacity: 0.85; }
 
-.zm-category-card {
-  position: relative;
-  height: 160px;
-  border-radius: 12px;
-  overflow: hidden;
-  cursor: pointer;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.zm-category-card:hover {
+.decade-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 20px rgba(0,0,0,0.1);
 }
@@ -1414,13 +1376,13 @@ onUnmounted(() => {
 }
 
 /* Small Cards Grid */
-.zm-small-cards-grid {
+.top-charts-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 16px;
 }
 
-.zm-small-card {
+.album-card {
   background: #ffffff;
   border: 1px solid #e5e7eb;
   border-radius: 12px;
@@ -1432,7 +1394,7 @@ onUnmounted(() => {
   transition: transform 0.2s, box-shadow 0.2s;
 }
 
-.zm-small-card:hover {
+.album-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   border-color: #00d26a;
@@ -1463,7 +1425,7 @@ onUnmounted(() => {
   transition: opacity 0.2s;
 }
 
-.zm-small-card:hover .zm-small-play-badge {
+.album-card:hover .zm-small-play-badge {
   opacity: 1;
 }
 

@@ -137,7 +137,7 @@ onMounted(() => {
 <template>
   <div class="music-admin-view">
     <div class="d-flex align-center justify-between mb-6">
-      <h1 class="text-h5 font-weight-bold">Administration - Pixely Music</h1>
+      <h1 class="text-h5 font-weight-bold">Music</h1>
       <v-btn color="success" variant="tonal" size="small" @click="fetchData">Actualiser</v-btn>
     </div>
 
