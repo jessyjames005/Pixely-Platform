@@ -211,49 +211,31 @@ final class LyricsAggregatorService
         return null;
     }
 
-    /**
-     * @return ?array<string, mixed>
-     */
     private function fetchFromGenius(string $artist, string $title)
     {
         return null;
     }
 
-    /**
-     * @return ?array<string, mixed>
-     */
     private function fetchFromYouTubeMusic(string $artist, string $title, bool $timestamps)
     {
         return null;
     }
 
-    /**
-     * @return ?array<string, mixed>
-     */
     private function fetchFromNetEase(string $artist, string $title, bool $timestamps)
     {
         return null;
     }
 
-    /**
-     * @return ?array<string, mixed>
-     */
     private function fetchFromMegalobiz(string $artist, string $title, bool $timestamps)
     {
         return null;
     }
 
-    /**
-     * @return ?array<string, mixed>
-     */
     private function fetchFromMusixmatch(string $artist, string $title, bool $timestamps)
     {
         return null;
     }
 
-    /**
-     * @return ?array<string, mixed>
-     */
     private function fetchFromAppleMusic(string $artist, string $title, bool $timestamps, bool $word)
     {
         return null;
