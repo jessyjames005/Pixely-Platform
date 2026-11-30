@@ -23,6 +23,7 @@ uses(TestCase::class);
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
+    Config::set('services.youtube.key', 'test-youtube-api-key');
     if (! \Illuminate\Support\Facades\Schema::hasTable('files')) {
         app(\App\Core\Extensions\Database\ExtensionMigrationRunner::class)->migrate('files');
     }

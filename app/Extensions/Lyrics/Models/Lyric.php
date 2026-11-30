@@ -10,6 +10,17 @@ namespace App\Extensions\Lyrics\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property int $id
+ * @property string $artist
+ * @property string $title
+ * @property string $source
+ * @property bool $has_timestamps
+ * @property string $sync_level
+ * @property string $lyrics
+ * @property ?array<int, array<string, mixed>> $timed_lyrics
+ * @property string $language
+ */
 final class Lyric extends Model
 {
     protected $table = 'lyrics_items';

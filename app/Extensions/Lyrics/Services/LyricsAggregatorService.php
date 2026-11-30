@@ -30,7 +30,7 @@ final class LyricsAggregatorService
         bool $romanize = false,
         string $language = 'en'
     ): array {
-        // Check database cache
+        /** @var ?Lyric $cached */
         $cached = Lyric::where('artist', 'like', $artist)
             ->where('title', 'like', $title)
             ->first();
@@ -94,7 +94,7 @@ final class LyricsAggregatorService
 
         // Apply AI Translation / Romanization enhancements if requested
         if ($translate) {
-            $data['translated_lyrics'] = "[Translated to {$language}] " . $data['lyrics'];
+            $data['translated_lyrics'] = '[Translated to ' . $language . '] ' . $data['lyrics'];
         }
 
         if ($romanize) {
@@ -143,6 +143,9 @@ final class LyricsAggregatorService
         ];
     }
 
+    /**
+     * @return ?array<string, mixed>
+     */
     private function fetchFromLrclib(string $artist, string $title, bool $timestamps): ?array
     {
         try {
@@ -154,7 +157,7 @@ final class LyricsAggregatorService
             if ($response->successful()) {
                 $json = $response->json();
                 if (is_array($json) && isset($json['plainLyrics'])) {
-                    $hasTimed = ! empty($json['syncedLyrics']);
+                    $hasTimed = !empty($json['syncedLyrics']);
                     $timedLyrics = [];
                     if ($hasTimed && $timestamps) {
                         $lines = explode("\n", (string) $json['syncedLyrics']);
@@ -162,7 +165,6 @@ final class LyricsAggregatorService
                             $timedLyrics[] = ['id' => "lrc_{$i}", 'text' => $line, 'start_time' => 0, 'end_time' => 0];
                         }
                     }
-
                     return [
                         'source' => 'lrclib',
                         'artist' => $artist,
@@ -176,10 +178,12 @@ final class LyricsAggregatorService
             }
         } catch (\Throwable $e) {
         }
-
         return null;
     }
 
+    /**
+     * @return ?array<string, mixed>
+     */
     private function fetchFromLrcmux(string $artist, string $title, bool $timestamps, bool $word): ?array
     {
         try {
@@ -204,36 +208,53 @@ final class LyricsAggregatorService
             }
         } catch (\Throwable $e) {
         }
-
         return null;
     }
 
-    private function fetchFromGenius(string $artist, string $title): ?array
+    /**
+     * @return ?array<string, mixed>
+     */
+    private function fetchFromGenius(string $artist, string $title)
     {
         return null;
     }
 
-    private function fetchFromYouTubeMusic(string $artist, string $title, bool $timestamps): ?array
+    /**
+     * @return ?array<string, mixed>
+     */
+    private function fetchFromYouTubeMusic(string $artist, string $title, bool $timestamps)
     {
         return null;
     }
 
-    private function fetchFromNetEase(string $artist, string $title, bool $timestamps): ?array
+    /**
+     * @return ?array<string, mixed>
+     */
+    private function fetchFromNetEase(string $artist, string $title, bool $timestamps)
     {
         return null;
     }
 
-    private function fetchFromMegalobiz(string $artist, string $title, bool $timestamps): ?array
+    /**
+     * @return ?array<string, mixed>
+     */
+    private function fetchFromMegalobiz(string $artist, string $title, bool $timestamps)
     {
         return null;
     }
 
-    private function fetchFromMusixmatch(string $artist, string $title, bool $timestamps): ?array
+    /**
+     * @return ?array<string, mixed>
+     */
+    private function fetchFromMusixmatch(string $artist, string $title, bool $timestamps)
     {
         return null;
     }
 
-    private function fetchFromAppleMusic(string $artist, string $title, bool $timestamps, bool $word): ?array
+    /**
+     * @return ?array<string, mixed>
+     */
+    private function fetchFromAppleMusic(string $artist, string $title, bool $timestamps, bool $word)
     {
         return null;
     }

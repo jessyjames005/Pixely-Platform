@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * Lyrics API controller.
+ */
+
 declare(strict_types=1);
 
 namespace App\Extensions\Lyrics\Http\Controllers\Api;
@@ -15,10 +19,17 @@ use Illuminate\Http\Request;
 #[Group('Lyrics', weight: 10)]
 final class LyricsController
 {
+    /**
+     * Create a new controller instance.
+     */
     public function __construct(
         private readonly LyricsAggregatorService $aggregator,
-    ) {}
+    ) {
+    }
 
+    /**
+     * Get lyrics for an artist and track.
+     */
     public function index(Request $request): JsonResponse
     {
         $artist = (string) $request->query('artist', '');
@@ -36,11 +47,22 @@ final class LyricsController
             ], 400);
         }
 
-        $result = $this->aggregator->fetch($artist, $title, $timestamps, $word, $translate, $romanize, $language);
+        $result = $this->aggregator->fetch(
+            $artist,
+            $title,
+            $timestamps,
+            $word,
+            $translate,
+            $romanize,
+            $language
+        );
 
         return response()->json($result);
     }
 
+    /**
+     * Get song suggestions.
+     */
     public function suggestion(Request $request): JsonResponse
     {
         $query = (string) $request->query('q', '');
@@ -61,6 +83,9 @@ final class LyricsController
         ]);
     }
 
+    /**
+     * Check if lyrics are available.
+     */
     public function available(Request $request): JsonResponse
     {
         $artist = (string) $request->query('artist', '');

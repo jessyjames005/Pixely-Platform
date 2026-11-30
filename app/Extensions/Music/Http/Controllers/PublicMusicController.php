@@ -186,7 +186,7 @@ final class PublicMusicController extends Controller
                 ->map(fn($t) => [
                     'id' => $t->id,
                     'title' => $t->title,
-                    'artist' => ['name' => $t->artist?->name ?? 'Unknown Artist'],
+                    'artist' => ['name' => $t->artist->name ?? 'Unknown Artist'],
                     'artwork_url' => $t->artwork_url ?? null,
                     'source_type' => $t->source_type,
                     'youtube_video_id' => $t->youtube_video_id,
@@ -247,7 +247,7 @@ final class PublicMusicController extends Controller
                 ->map(fn($t) => [
                     'id' => $t->id,
                     'title' => $t->title,
-                    'artist' => ['name' => $t->artist?->name ?? 'Unknown Artist'],
+                    'artist' => ['name' => $t->artist->name ?? 'Unknown Artist'],
                     'artwork_url' => $t->artwork_url ?? null,
                     'source_type' => $t->source_type,
                     'youtube_video_id' => $t->youtube_video_id,

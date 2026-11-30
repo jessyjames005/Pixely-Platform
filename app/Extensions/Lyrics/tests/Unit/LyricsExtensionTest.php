@@ -8,8 +8,8 @@ declare(strict_types=1);
 
 use App\Extensions\Lyrics\LyricsExtension;
 
-it('declares the lyrics extension manifest correctly', function () {
-    $manifest = (new LyricsExtension)->manifest();
+it('declares the lyrics extension manifest correctly', function (): void {
+    $manifest = (new LyricsExtension())->manifest();
 
     expect($manifest->id)->toBe('lyrics')
         ->and($manifest->name)->toBe('Lyrics')

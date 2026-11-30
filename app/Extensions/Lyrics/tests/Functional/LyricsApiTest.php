@@ -24,16 +24,19 @@ beforeEach(function (): void {
         app(ExtensionMigrationRunner::class)->migrate('lyrics');
     }
 
-    $extension = new LyricsExtension;
+    $extension = new LyricsExtension();
     app(ExtensionPermissionSynchronizer::class)->sync($extension);
 });
 
 it('returns availability and lyrics successfully via public api', function (): void {
-    $this->getJson('/api/v1/public/lyrics/available?artist=Coldplay&song=Yellow')
+    /** @var TestCase $testCase */
+    $testCase = $this;
+
+    $testCase->getJson('/api/v1/public/lyrics/available?artist=Coldplay&song=Yellow')
         ->assertOk()
         ->assertJsonStructure(['available']);
 
-    $this->getJson('/api/v1/public/lyrics?artist=Coldplay&song=Yellow')
+    $testCase->getJson('/api/v1/public/lyrics?artist=Coldplay&song=Yellow')
         ->assertOk()
         ->assertJsonStructure(['status', 'data']);
 });
