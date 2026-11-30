@@ -5,6 +5,7 @@ import { BasePage } from './BasePage.pom'
 export class CinemaMoviePage extends BasePage {
   readonly pageHeading: Locator
   readonly catalogueHeading: Locator
+  readonly genresTab: Locator
   readonly genresHeading: Locator
   readonly addMovieButton: Locator
   readonly addGenreButton: Locator
@@ -16,6 +17,9 @@ export class CinemaMoviePage extends BasePage {
     super(page)
     this.pageHeading = page.getByRole('heading', { name: /Cinema movies|Films/ })
     this.catalogueHeading = page.getByText(/Movie catalogue|Catalogue des films/, { exact: true })
+    // The administration screen is tabbed (Movies / Genres / Users): genre
+    // content only exists once the Genres tab is selected.
+    this.genresTab = page.getByRole('tab', { name: /Genres/ })
     this.genresHeading = page.getByTestId('cinema-movie-genres-heading')
     this.addMovieButton = page.getByRole('button', { name: /Add movie|Ajouter un film/ })
     this.addGenreButton = page.getByRole('button', { name: /Add genre|Ajouter un genre/ })
@@ -32,6 +36,12 @@ export class CinemaMoviePage extends BasePage {
 
   async goto(): Promise<void> {
     await this.open('/admin/cinema-movie')
+  }
+
+  /** Selects the Genres tab and waits for its heading. */
+  async openGenresTab(): Promise<void> {
+    await this.genresTab.click()
+    await this.genresHeading.waitFor({ state: 'visible' })
   }
 
   /** Returns the table row containing the supplied movie title. */

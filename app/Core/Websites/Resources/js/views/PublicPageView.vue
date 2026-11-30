@@ -16,29 +16,25 @@ import TmdbMovieWizard from '@extensions/cinema-movie/components/TmdbMovieWizard
 
 const route = useRoute()
 const slug = computed(() => {
+  // "/pixely-movies" is a dedicated route without a catch-all parameter.
+  if (route.name === 'pixely-movies.home') return 'pixely-movies'
   const value = route.params.pathMatch
   if (Array.isArray(value)) return value.join('/')
   return typeof value === 'string' && value !== '' ? value : 'home'
 })
 
-// Normalised path used to detect Pixely Movies routes (with or without the
-// /pixely-movies prefix, and the legacy home "/").
-const cinemaPath = computed(() => {
-  const value = slug.value
-  if (value === 'home') return 'pixely-movies'
-  if (value === 'pixely-movies' || value.startsWith('pixely-movies/')) return value
-  return value
-})
+// "/" redirects to /pixely-movies in the router; "/home" stays the website's
+// own CMS home page and is no longer treated as a Pixely Movies route.
 
-const isCinemaHome = computed(() => cinemaPath.value === 'pixely-movies')
-const isCinemaPeople = computed(() => cinemaPath.value === 'pixely-movies/people')
-const isCinemaPerson = computed(() => cinemaPath.value.startsWith('pixely-movies/person/'))
-const isCinemaMovie = computed(() => cinemaPath.value.startsWith('pixely-movies/movie/'))
+const isCinemaHome = computed(() => slug.value === 'pixely-movies')
+const isCinemaPeople = computed(() => slug.value === 'pixely-movies/people')
+const isCinemaPerson = computed(() => slug.value.startsWith('pixely-movies/person/'))
+const isCinemaMovie = computed(() => slug.value.startsWith('pixely-movies/movie/'))
 
 // Extract the TMDB movie id from a /pixely-movies/movie/{id} path.
 const tmdbMovieId = computed(() => {
   if (!isCinemaMovie.value) return ''
-  return cinemaPath.value.replace('pixely-movies/movie/', '').split('/')[0] ?? ''
+  return slug.value.replace('pixely-movies/movie/', '').split('/')[0] ?? ''
 })
 
 const isCinemaRoute = computed(() =>
@@ -79,7 +75,10 @@ watch(page, (value) => {
 <template>
   <div class="public-page-wrapper">
     <!-- Pixely Movies Header with Wizard trigger -->
-    <TmdbNavbar @open-wizard="wizardOpen = true" />
+    <TmdbNavbar
+      v-if="isCinemaRoute"
+      @open-wizard="wizardOpen = true"
+    />
 
     <!-- Movie Addition 5-Step Wizard Modal -->
     <TmdbMovieWizard

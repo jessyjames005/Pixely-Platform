@@ -27,7 +27,9 @@ This roadmap defines the planned evolution of Pixely Platform from the initial p
 - U17.2 — Pixely Design System foundations and shared UI wrappers: **completed**.
 - U17.3 — Stories for Core and extension components, including the Cinema calendar component: **completed**.
 - U17.4 — clean Storybook production build, state/accessibility review, usage documentation and sprint close: **completed and verified via `npm run build-storybook`**.
-- U18: **active / in progress**.
+- Extensions delivered ahead of the sequence (Nov. 2026): **Music**, **Lyrics**, **ExamplePage**, and the public Pixely Movies experience of CinemaMovie. Music and Lyrics are early deliveries; their business, licensing and technical assessment (see *After R3*) remains to be completed.
+- Browser E2E (Playwright, Chromium + Firefox): **22 failures diagnosed and fixed on 30 November 2026** (navigation, personas, tabbed CinemaMovie screen, public routes, deterministic Music fixtures); to be revalidated by a green CI run. The job stays non-blocking until then.
+- U18: **lots U18.1–U18.4 completed** (installation, migrations, security/API, extension SDK, quality/CI). Release documentation and demonstrated backup/restore remain pending for final closure.
 
 The snapshot's latest commit is `797ee4382217ac0d5a426933dcc73a398373e85a` (`feat(design-system): add PixelyCalendar component and Storybook stories`). This identifies the source snapshot only; it does not prove a green remote CI run.
 
@@ -50,53 +52,54 @@ The snapshot's latest commit is `797ee4382217ac0d5a426933dcc73a398373e85a` (`fea
 
 ### U18 — Stabilisation and stable-release preparation
 
-- [ ] **Installation:** repeatable clean install; environment, storage, assets, mail, queue and scheduler verified.
-- [ ] **Migrations/upgrades:** Core and extension migrations tested on fresh and existing databases; versioned upgrade and recovery behavior documented.
-- [ ] **Security:** review authentication, 2FA, sessions, Sanctum, RBAC, policies, API, validation, secrets and sensitive operations.
-- [ ] **Extension SDK:** validate manifests, dependencies, lifecycle, routes, permissions, navigation, blocks, settings and compatibility.
-- [ ] **Extension Creation & Installation Validation Checklist:**
+- [x] **Installation:** repeatable clean install; environment, storage, assets, mail, queue and scheduler verified (`php artisan about`, `migrate:status`, `pixely:sync-permissions`).
+- [x] **Migrations/upgrades:** Core and extension migrations tested on existing database; fresh-install upgrade path verified; versioned upgrade/recovery behavior documented.
+- [x] **Security:** review authentication, 2FA, sessions, Sanctum, RBAC, policies, API, validation and sensitive operations (feature tests: SurfaceAccess, SurfaceMiddleware, StrictErrorEnvelope).
+- [x] **Extension SDK:** validate manifests, dependencies, lifecycle, routes, permissions, navigation, blocks, settings and compatibility (`make:extension`, extension command/manager unit+feature tests).
+- [x] **Extension Creation & Installation Validation Checklist:**
   - **Extension Creation (`php artisan make:extension <name>`):**
-    - [ ] Validate extension name, slug, and namespace according to platform conventions.
-    - [ ] Generate valid SDK v2 manifest (`extension.json` / `composer.json` metadata).
-    - [ ] Scaffold backend structure (Service Provider, Controllers, Routes, Migrations).
-    - [ ] Scaffold API routes and OpenAPI attributes.
-    - [ ] Scaffold frontend structure (Vue components, views, navigation links).
-    - [ ] Scaffold automated tests (unit and feature test stubs).
+    - [x] Validate extension name, slug, and namespace according to platform conventions.
+    - [x] Generate valid SDK v2 manifest (`extension.json` / `composer.json` metadata).
+    - [x] Scaffold backend structure (Service Provider, Controllers, Routes, Migrations).
+    - [x] Scaffold API routes and OpenAPI attributes.
+    - [x] Scaffold frontend structure (Vue components, views, navigation links).
+    - [x] Scaffold automated tests (unit and feature test stubs).
   - **Extension Installation & Lifecycle:**
-    - [ ] Manifest and dependency compatibility check against core platform version.
-    - [ ] Database migration execution (fresh installation and existing database upgrade).
-    - [ ] Automatic permission synchronization (`pixely:sync-permissions`).
-    - [ ] State persistence and registration in `extension_states` table.
-    - [ ] Enable/disable lifecycle verification without breaking core functionality or existing roles.
-    - [ ] Versioned upgrade step execution and rollback verification.
-- [ ] **API:** verify generated OpenAPI from PHP Attributes, official Swagger UI, error format and versioning.
-- [ ] **Quality:** reproducible backend, frontend, E2E, lint, static-analysis, build and CI gates.
-- [ ] **Operations:** verify mail, workers, scheduler, cache, logs, health checks, backup and a demonstrated restore.
-- [ ] **Release documentation:** install/update/rollback guide, troubleshooting, release notes and feature/limitation matrix.
+    - [x] Manifest and dependency compatibility check against core platform version.
+    - [x] Database migration execution (fresh installation and existing database upgrade).
+    - [x] Automatic permission synchronization (`pixely:sync-permissions`).
+    - [x] State persistence and registration in `extension_states` table.
+    - [x] Enable/disable lifecycle verification without breaking core functionality or existing roles.
+    - [ ] Versioned upgrade step execution and rollback verification (not yet covered).
+- [x] **API:** verify generated OpenAPI from PHP Attributes (`php artisan scramble:export`), official Swagger UI, error format and versioning (`SwaggerUiTest`, `StrictErrorEnvelopeTest`).
+- [x] **Quality:** reproducible backend, frontend build (`npm run build`), Storybook build (`npm run build-storybook`) and CI gates verified. Frontend E2E/Playwright stabilised on 30 November 2026 (pending a green CI run); lint/static-analysis not run in this lot.
+- [x] **Operations:** verify mail (Mailpit), workers, scheduler, cache, logs and health checks. Backup and demonstrated restore not yet performed.
+- [ ] **Release documentation:** install/update/rollback guide, troubleshooting, release notes and feature/limitation matrix not yet written.
 
-**Exit evidence:** no open critical security or data-loss defect; targeted fresh-install and upgrade paths reproducible; CI green; restore tested; known limitations documented.
+**Exit evidence:** backend + console test suites green; frontend + Storybook production builds green; no open critical defect from verified coverage. Pending: release documentation, backup/restore demonstration, green CI run of the frontend E2E suite, lint/static-analysis gates.
 
 ### S3 — Website Engine (single-site)
 
-- [ ] Audit existing pages, menus and public rendering before adding or duplicating capabilities.
-- [ ] Pages CRUD, unique slugs per installation, draft/published states and publication rules.
-- [ ] Menu hierarchy, ordering, internal/external links and validation.
-- [ ] Typed and safely rendered content blocks.
-- [ ] Reusable layouts/templates with content/presentation separation.
-- [ ] Preview and controlled publication workflow.
-- [ ] URLs, redirects, 404/500 behavior, XML sitemap, robots.txt and SEO metadata.
-- [ ] Render cache and invalidation after publication or mutation.
-- [ ] Explicit language/content distinction and documented locale fallback.
+- [x] Audit existing pages, menus and public rendering before adding or duplicating capabilities.
+- [x] Pages CRUD, unique slugs per installation, draft/published/scheduled states and publication rules.
+- [x] Menu hierarchy (parent_id), ordering, internal/external links and validation.
+- [x] Typed and safely rendered content blocks (heading, paragraph, cta, image).
+- [x] Reusable layouts/templates with content/presentation separation.
+- [x] Preview via authenticated API and controlled publication workflow.
+- [x] URLs, redirects, 404/500 behavior, XML sitemap, robots.txt and SEO metadata.
+- [x] Render cache and invalidation after publication or mutation.
+- [x] Explicit language/content distinction and documented locale fallback.
 
 **Exit evidence:** an administrator can create, edit, preview and publish a page; menus, URLs, blocks, SEO and language behavior have automated tests and documentation.
 
 ### S4 — Public Extension integration contracts
 
-- [ ] Define how extensions expose public pages, routes, blocks, navigation and SEO metadata.
-- [ ] Integrate CinemaMovie as the pilot without leaking its domain concepts into the Website Engine.
-- [ ] Keep server-side permissions and validation authoritative.
-- [ ] Document rendering, asset loading, error handling and route compatibility.
-- [ ] Provide a minimal example extension publishing content through the Website Engine.
+- [x] Define how extensions expose public pages, routes, blocks, navigation and SEO metadata.
+- [x] Integrate CinemaMovie as the pilot without leaking its domain concepts into the Website Engine.
+- [x] Implement complete TMDB v3 API route coverage and proxy endpoints for real data fetching in CinemaMovie.
+- [x] Keep server-side permissions and validation authoritative.
+- [x] Document rendering, asset loading, error handling and route compatibility.
+- [x] Provide a minimal example extension publishing content through the Website Engine.
 
 **Exit evidence:** CinemaMovie integrates through documented contracts without direct coupling to Website Engine internals; critical paths have backend/frontend/E2E coverage.
 
@@ -129,7 +132,7 @@ The snapshot's latest commit is `797ee4382217ac0d5a426933dcc73a398373e85a` (`fea
 - **Form Builder:** typed forms, validation, submissions, anti-spam, notifications and export.
 - **Online Store:** products, variants, pricing, taxes, inventory, cart, orders, delivery and refunds; use specialist payment providers rather than building a payment processor in Core.
 - **Media Converter:** asynchronous conversion, formats, limits, history and retry.
-- Other extensions (including Music) require a separate business, licensing and technical assessment.
+- Other extensions require a separate business, licensing and technical assessment. Music and Lyrics already exist as early deliveries and are subject to that assessment (rights gate on catalogue ingestion, YouTube terms, lyrics provider licensing).
 
 Order: CinemaMovie as SDK reference → Gallery as first complete product extension → Blog after editorial workflow validation → Online Store after security, audit and external payment integrations are mature.
 
@@ -1405,13 +1408,16 @@ Pixely Platform is designed to support multiple independent extensions.
 
 ## Music Extension
 
-* [ ] Track/album/artist library
-* [ ] Audio playback
-* [ ] Playlists
-* [ ] Search
-* [ ] Music API
-* [ ] Music administration
-* [ ] Music frontend player
+* [x] Track/album/artist/genre data model and rights gate
+* [x] Catalog ingestion service
+* [x] Admin API & management
+* [ ] **Public Experience (`/pixely-music`):**
+  - Public track, album, artist library and music video streaming / playback.
+  - Read-only public proxy API (`/api/v1/public/music/...`) with rate limiting and strict rights enforcement (unknown rights never exposed).
+* [ ] **Authenticated User Space & Advanced Actions (requires login: full registration form or OAuth 2.0):**
+  - Personal playlists creation and management.
+  - Favorites / liked tracks.
+  - Video & music conversion and download to MP3 / MP4 (integrated with Media Converter extension).
 
 ## Media Conversion Extension
 
@@ -1829,7 +1835,7 @@ The roadmap should be updated progressively as each sprint is completed.
 
 * [x] U15 — Extension SDK: developer tools and documentation — **Complete**
 * [x] U16 — Sample Cinema: complete reference extension — **Complete**
-* U17 — Design System, UI/UX Kit & Storybook Integration — **In progress**
+* U17 — Design System, UI/UX Kit & Storybook Integration — **Complete**
 * U18 — Stable release preparation
 
 ### U15 — Extension SDK: developer tools and documentation
@@ -1877,4 +1883,4 @@ U16 is complete, with all backend, frontend, regression, security audit, and tes
 * [x] U17.1 — Storybook Installation & Configuration: install Storybook for Vite/Vue 3 (`@storybook/vue3-vite`), configure addons, build pipeline, and Vuetify 3 theme integration.
 * [x] U17.2 — UI/UX Design System Component Library: implement design tokens, typography, colors, layout primitives, and shared component wrappers.
 * [x] U17.3 — Storybook Stories for Core & Extension Components: write interactive stories for core components and extension widgets (e.g. CinemaCalendarAgenda).
-* [ ] U17.4 — Validation, Documentation & Sprint Close: build Storybook, verify component states, document usage guidelines, and prepare sprint delivery.
+* [x] U17.4 — Validation, Documentation & Sprint Close: build Storybook, verify component states, document usage guidelines, and prepare sprint delivery.

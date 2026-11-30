@@ -40,10 +40,14 @@ test.describe('Administration navigation', () => {
     await expect(dashboard.manageExtensionsLink).toHaveAttribute('href', '/admin/extensions')
   })
 
-  test('lists runtime extension entries as top-level items', async ({ page }) => {
+  test('lists runtime extension entries under the Extensions group', async ({ page }) => {
     // Extension navigation comes from GET /api/v1/extensions/navigation (SDK v2)
-    // and is appended after the core entries, not nested under "Extensions".
+    // and is nested under the core "Extensions" group, after "Manage extensions".
     const dashboard = new AdminDashboardPage(page)
+    await expect(dashboard.galleryLink).toBeHidden()
+
+    await dashboard.openExtensionsMenu()
+    await expect(dashboard.manageExtensionsLink).toBeVisible()
     await expect(dashboard.galleryLink).toBeVisible()
     await expect(dashboard.galleryLink).toHaveAttribute('href', '/admin/gallery')
   })

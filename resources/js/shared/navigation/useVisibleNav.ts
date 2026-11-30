@@ -50,6 +50,30 @@ export function filterItem(
   return item
 }
 
+const EXTENSIONS_GROUP_PATH = '/admin/extensions'
+
+/**
+ * Nests the runtime extension entries under the core "Extensions" group.
+ *
+ * The group's own permission (`system.extensions.view`) only guards the
+ * lifecycle screen ("Manage extensions"), not the extension entries that are
+ * already filtered by their own permission. Filtering the group as a whole
+ * would hide every extension entry from users who may use an extension but
+ * not manage extensions (for example the editor role and Gallery).
+ */
+export function withExtensionItems(
+  group: NavItem,
+  extensionItems: NavItem[],
+  can: (permission: string) => boolean,
+  extensionEnabled: (id: string) => boolean,
+  currentSurface: Surface = 'admin',
+): NavItem | null {
+  const own = filterItem({ ...group, permission: undefined }, can, extensionEnabled, currentSurface)
+  const children = [...(own?.children ?? []), ...extensionItems]
+
+  return children.length > 0 ? { ...group, children } : null
+}
+
 export function useVisibleNav(surface: Surface = 'admin') {
   const authStore = useAuthStore()
   const extensionsStore = useExtensionsStore()
@@ -82,18 +106,10 @@ export function useVisibleNav(surface: Surface = 'admin') {
 
     return navRegistry
       .map((item) => {
-        const filtered = filterItem(item, can, extensionEnabled, surface)
-        if (!filtered) return null
-        if (filtered.to === '/admin/extensions') {
-          return {
-            ...filtered,
-            children: [
-              ...(filtered.children ?? []),
-              ...extensionItems,
-            ],
-          }
+        if (item.to === EXTENSIONS_GROUP_PATH) {
+          return withExtensionItems(item, extensionItems, can, extensionEnabled, surface)
         }
-        return filtered
+        return filterItem(item, can, extensionEnabled, surface)
       })
       .filter((item): item is NavItem => item !== null)
   })

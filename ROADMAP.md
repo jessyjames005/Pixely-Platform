@@ -25,6 +25,8 @@ This roadmap defines the planned evolution of Pixely Platform from the initial p
 - U17.2 — Pixely Design System foundations and shared UI wrappers: **completed**.
 - U17.3 — Stories for Core and extension components, including the Cinema calendar component: **completed**.
 - U17.4 — clean Storybook production build, state/accessibility review, usage documentation and sprint close: **completed and verified via `npm run build-storybook`**.
+- Extensions delivered ahead of the sequence (Nov. 2026): **Music**, **Lyrics**, **ExamplePage**, and the public Pixely Movies experience of CinemaMovie. Music and Lyrics are early deliveries; their business, licensing and technical assessment (see *After R3*) remains to be completed.
+- Browser E2E (Playwright, Chromium + Firefox): **22 failures diagnosed and fixed on 30 November 2026** (navigation, personas, tabbed CinemaMovie screen, public routes, deterministic Music fixtures); to be revalidated by a green CI run. The job stays non-blocking until then.
 - U18: **lots U18.1–U18.4 completed** (installation, migrations, security/API, extension SDK, quality/CI). Release documentation and demonstrated backup/restore remain pending for final closure.
 
 The snapshot's latest commit is `797ee4382217ac0d5a426933dcc73a398373e85a` (`feat(design-system): add PixelyCalendar component and Storybook stories`). This identifies the source snapshot only; it does not prove a green remote CI run.
@@ -68,11 +70,11 @@ The snapshot's latest commit is `797ee4382217ac0d5a426933dcc73a398373e85a` (`fea
     - [x] Enable/disable lifecycle verification without breaking core functionality or existing roles.
     - [ ] Versioned upgrade step execution and rollback verification (not yet covered).
 - [x] **API:** verify generated OpenAPI from PHP Attributes (`php artisan scramble:export`), official Swagger UI, error format and versioning (`SwaggerUiTest`, `StrictErrorEnvelopeTest`).
-- [x] **Quality:** reproducible backend, frontend build (`npm run build`), Storybook build (`npm run build-storybook`) and CI gates verified. Frontend E2E/Playwright not run in this lot; lint/static-analysis not run.
+- [x] **Quality:** reproducible backend, frontend build (`npm run build`), Storybook build (`npm run build-storybook`) and CI gates verified. Frontend E2E/Playwright stabilised on 30 November 2026 (pending a green CI run); lint/static-analysis not run in this lot.
 - [x] **Operations:** verify mail (Mailpit), workers, scheduler, cache, logs and health checks. Backup and demonstrated restore not yet performed.
 - [ ] **Release documentation:** install/update/rollback guide, troubleshooting, release notes and feature/limitation matrix not yet written.
 
-**Exit evidence:** backend + console test suites green; frontend + Storybook production builds green; no open critical defect from verified coverage. Pending: release documentation, backup/restore demonstration, frontend E2E, lint/static-analysis gates.
+**Exit evidence:** backend + console test suites green; frontend + Storybook production builds green; no open critical defect from verified coverage. Pending: release documentation, backup/restore demonstration, green CI run of the frontend E2E suite, lint/static-analysis gates.
 
 ### S3 — Website Engine (single-site)
 
@@ -128,7 +130,7 @@ The snapshot's latest commit is `797ee4382217ac0d5a426933dcc73a398373e85a` (`fea
 - **Form Builder:** typed forms, validation, submissions, anti-spam, notifications and export.
 - **Online Store:** products, variants, pricing, taxes, inventory, cart, orders, delivery and refunds; use specialist payment providers rather than building a payment processor in Core.
 - **Media Converter:** asynchronous conversion, formats, limits, history and retry.
-- Other extensions (including Music) require a separate business, licensing and technical assessment.
+- Other extensions require a separate business, licensing and technical assessment. Music and Lyrics already exist as early deliveries and are subject to that assessment (rights gate on catalogue ingestion, YouTube terms, lyrics provider licensing).
 
 Order: CinemaMovie as SDK reference → Gallery as first complete product extension → Blog after editorial workflow validation → Online Store after security, audit and external payment integrations are mature.
 
