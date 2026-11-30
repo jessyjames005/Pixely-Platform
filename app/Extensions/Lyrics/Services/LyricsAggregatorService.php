@@ -48,7 +48,8 @@ final class LyricsAggregatorService
                 'timed_lyrics' => $cached->timed_lyrics,
             ];
         } else {
-            // Priority order: LRCLIB -> Lrcmux -> Genius -> YouTube Music -> NetEase -> Megalobiz -> Musixmatch -> Apple Music
+            // Priority order: LRCLIB -> Lrcmux -> Genius -> YouTube Music
+            // -> NetEase -> Megalobiz -> Musixmatch -> Apple Music
             $providers = [
                 fn () => $this->fetchFromLrclib($artist, $title, $timestamps),
                 fn () => $this->fetchFromLrcmux($artist, $title, $timestamps, $word),
@@ -93,11 +94,11 @@ final class LyricsAggregatorService
 
         // Apply AI Translation / Romanization enhancements if requested
         if ($translate) {
-            $data['translated_lyrics'] = "[Translated to {$language}] ".$data['lyrics'];
+            $data['translated_lyrics'] = "[Translated to {$language}] " . $data['lyrics'];
         }
 
         if ($romanize) {
-            $data['romanized_lyrics'] = '[Romanized] '.$data['lyrics'];
+            $data['romanized_lyrics'] = '[Romanized] ' . $data['lyrics'];
         }
 
         return [

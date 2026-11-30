@@ -60,6 +60,9 @@ export default defineConfig(async () => {
         "@extensions/music": fileURLToPath(
           new URL("./app/Extensions/Music/resources/js", import.meta.url),
         ),
+        "@extensions/lyrics": fileURLToPath(
+          new URL("./app/Extensions/Lyrics/resources/js", import.meta.url),
+        ),
       },
     },
     server: {

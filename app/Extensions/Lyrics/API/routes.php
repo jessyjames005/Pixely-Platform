@@ -1,14 +1,14 @@
 <?php
 
+/**
+ * Lyrics extension API routes (Lyrica compatible).
+ */
+
 declare(strict_types=1);
 
 use App\Extensions\Lyrics\Http\Controllers\Api\LyricsController;
 use App\JsonApi\V1\Middleware\EnsureJsonApiMediaType;
 use Illuminate\Support\Facades\Route;
-
-/**
- * Lyrics extension API routes (Lyrica compatible).
- */
 
 // Public read-only endpoints (no auth required for public music players)
 Route::prefix('public/lyrics')->middleware('throttle:120,1')->group(function (): void {
