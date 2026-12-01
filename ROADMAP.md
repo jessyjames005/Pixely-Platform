@@ -3,8 +3,8 @@
 This roadmap defines the planned evolution of Pixely Platform from the initial platform foundation to a stable, extensible platform with a complete administration interface, developer tooling and multiple example extensions.
 
 
-> **Current planning baseline — Planning Global V4.0 (17 November 2026).**  
-> This V4 section is the authoritative execution sequence and supersedes older proposed sprint orders and future-capability checklists wherever they conflict. Historical milestone checklists below are retained for traceability; they are not a second active backlog. Implementation status is based on the supplied repository snapshot (`797ee43`) and must be revalidated against CI before a release is declared.
+> **Current planning baseline — Planning Global V4.0 (refreshed 2 December 2026).**
+> The V4 execution sequence below is authoritative and supersedes older sprint orders and future-capability checklists wherever they conflict. Historical checklists remain for traceability, not as a second active backlog. The committed baseline is `e5f452406707c92309fa18df7fe64dd4091174c0` (`feat(admin): add P2 admin shell navigation`); P3.1 work is in progress in the working tree and is not part of that commit.
 
 ## Current product and architecture baseline
 
@@ -16,9 +16,62 @@ This roadmap defines the planned evolution of Pixely Platform from the initial p
 - **Website Engine:** shared pages, menus, blocks, templates/layouts, preview, publication, URLs, redirects and SEO.
 - **Extensions:** domain capabilities remain independently owned and integrated through explicit SDK contracts.
 - **Frontend:** Vue 3, TypeScript and Vuetify with Pixely tokens, Material Design 3 principles and Storybook.
-- **OpenAPI:** PHP Attributes are the source of truth; `zircote/swagger-php` generates `docs/api/openapi.yml`; Swagger UI is the official UI. Never maintain the generated YAML manually.
+- **OpenAPI:** Dedoc Scramble generates the API specification from the application routes/controllers (`php artisan scramble:export`); the generated `docs/api/openapi.json` is not edited manually. Swagger UI is the official UI.
 
-## Verified starting point (repository snapshot)
+## Current implementation inventory and delivery status
+
+The repository currently contains the following platform areas. Presence in the tree does not imply that every area is production-ready; maturity, test coverage, release gates, and deferred work are recorded below and in the relevant workstream sections.
+
+### Core platform
+
+- **Core namespaces present:** `AdminSearch` (P3.1 work in progress), `Api`, `Auth`, `Contracts`, `Extensions`, `Facades`, `Kernel`, `Providers`, `Registry`, `Roles`, `Settings`, `Surface`, `Tooling`, `Translations`, `Updates`, `Users`, `Versioning`, and `Websites`.
+- **Identity and access:** authentication, user/profile management, roles and permissions, session/surface authorization, and localization/settings.
+- **Extension runtime:** SDK v2 contracts and capabilities, discovery and lifecycle, extension state, migrations/upgrades, configuration, permissions, and administration.
+- **Distribution and operations:** signed extension Registry, package discovery, controlled installation/update flows, update history, tooling, and diagnostics.
+- **Website Engine:** single-site pages, menus/navigation, blocks, publication/preview, URLs, SEO, and public rendering.
+- **Shared API and UI foundations:** API/error/query infrastructure, OpenAPI/Swagger UI, Design System, Storybook, and the P2 Admin Shell.
+- **AdminSearch:** P3.1 API/provider implementation is in progress; it is not yet a completed or released feature.
+
+### Extensions present in the repository
+
+`CinemaMovie`, `ExamplePage`, `Files`, `Gallery`, `Lyrics`, `Music`, `Translations`, and `Tuleap`.
+
+These extensions are at different maturity levels. CinemaMovie is the SDK reference implementation; Files, Gallery, Translations, and Tuleap provide delivered platform capabilities; Music and Lyrics are early deliveries subject to the product, reliability, and rights gates below. `ExamplePage` demonstrates the public Website Engine integration contract.
+
+### Current work and remaining release gates
+
+| Workstream | Current status |
+|---|---|
+| P2 Admin Shell | Delivered and committed: server-filtered navigation, breadcrumbs, command palette, protected admin routes, and allowlisted extension routes. |
+| P3 Global administration search | **In progress — P3.1** API/provider contract and Core providers are in the working tree; focused backend tests and PHP style checks pass. Full lot validation is pending. P3.2 extension providers, P3.3 palette results, and P3.4 documentation/regression close remain. |
+| U18 stable-release preparation | U18.1–U18.4 implementation is recorded as complete; release documentation, demonstrated backup/restore, a green browser E2E run, and clean lint/static-analysis gates remain release work. |
+| S3 Website Engine / S4 public extension contracts | Delivered; see the V4 sequence and corresponding sections. |
+| S5–S11 Gallery and R1 | Upcoming after the stabilisation/release gates. |
+| S12–S14 R2 interaction and moderation | Planned after R1. |
+| S15–S18 R3 photo editing | Planned after R2 and a product/technical study. |
+| After R3 | Blog, Form Builder, Online Store, Media Converter, and other extensions require the sequencing and domain assessments described below. |
+| Music and Lyrics productisation | Deferred until the platform stabilisation gate and the explicit licensing/reliability assessment; not the active sprint. |
+
+P2 validation evidence: the backend suite passed with 756 tests (1 warning, 1 skipped), and frontend Vitest passed with 77 tests across 13 files. The repository-wide PHPStan and TypeScript checks still report pre-existing errors; ESLint reports warnings, and the dedicated E2E stack was unavailable. These are known quality/release debt, not evidence that the full CI suite is green. P3 work must not introduce new failures in the changed areas.
+
+### P3 — Global administration search (in progress)
+
+**Goal:** extend the P2 Ctrl/Cmd+K navigation palette into a permission-aware search across administration resources from Core and enabled extensions.
+
+P2 currently searches visible navigation destinations only. P3 adds resource results through explicit search providers; Core must not inspect arbitrary database tables or infer searchable fields. Each provider owns its searchable fields, authorization checks and destination. Settings search may expose setting names and descriptions, but never secret values or configuration contents.
+
+#### Lots
+
+- **P3.1 — Search API and provider contract (implementation present; validation pending):** authenticated `/api/v1/admin/search`, bounded results, explicit provider registration, and Core providers for users, roles, settings, extensions, Website Engine pages and menus. Focused feature tests pass (8 tests, 47 assertions) and targeted PHP_CodeSniffer passes. The full CI suite has not been run for this lot, so P3.1 is not closed and P3.2 remains blocked by the lot gate.
+- **P3.2 — Extension search providers (planned):** inventory enabled extensions and add explicit providers for every in-scope searchable administration resource, including permission checks and safe result summaries. A resource is not searchable until its provider is implemented and tested.
+- **P3.3 — Command palette integration (planned):** query the API from the existing Ctrl/Cmd+K palette; group results by domain, support keyboard navigation and display loading, empty and error states accessibly.
+- **P3.4 — Documentation and sprint close (planned):** document provider authoring and API behavior; add focused backend/frontend tests and validate authorization, sensitive-data exclusion, result limits and navigation.
+
+**Acceptance criteria:** the resource inventory is explicit and covers the agreed Core administration resources and searchable resources in each enabled extension; every included resource has a provider; results are limited to resources the current user may view; sensitive setting values are never returned; the palette handles keyboard interaction and loading, empty and error states without hiding failures.
+
+**Dependencies:** P3.2 and P3.3 depend on the P3.1 contract. P3.4 follows all implementation lots. The user approved this scope and lot sequence; P3 proceeds one lot at a time, with validation before starting the next lot.
+
+## Verified starting point
 
 - U16 — CinemaMovie reference extension: **complete in the roadmap and represented by the delivered code/test infrastructure**.
 - U17.1 — Storybook installation and Vite/Vue/Vuetify integration: **completed**.
@@ -27,9 +80,9 @@ This roadmap defines the planned evolution of Pixely Platform from the initial p
 - U17.4 — clean Storybook production build, state/accessibility review, usage documentation and sprint close: **completed and verified via `npm run build-storybook`**.
 - Extensions delivered ahead of the sequence (Nov. 2026): **Music**, **Lyrics**, **ExamplePage**, and the public Pixely Movies experience of CinemaMovie. Music and Lyrics are early deliveries; their business, licensing and technical assessment (see *After R3*) remains to be completed.
 - Browser E2E (Playwright, Chromium + Firefox): **22 failures diagnosed and fixed on 30 November 2026** (navigation, personas, tabbed CinemaMovie screen, public routes, deterministic Music fixtures); to be revalidated by a green CI run. The job stays non-blocking until then.
-- U18: **lots U18.1–U18.4 completed** (installation, migrations, security/API, extension SDK, quality/CI). Release documentation and demonstrated backup/restore remain pending for final closure.
+- U18: **implementation lots U18.1–U18.4 are recorded complete**, but the release close remains open: release documentation, demonstrated backup/restore, a green browser E2E run, and clean lint/static-analysis gates are still pending.
 
-The snapshot's latest commit is `797ee4382217ac0d5a426933dcc73a398373e85a` (`feat(design-system): add PixelyCalendar component and Storybook stories`). This identifies the source snapshot only; it does not prove a green remote CI run.
+The current committed baseline is `e5f452406707c92309fa18df7fe64dd4091174c0` (`feat(admin): add P2 admin shell navigation`). This identifies the local baseline only; it does not prove a green remote CI run.
 
 ## V4 execution sequence
 
@@ -70,7 +123,7 @@ The snapshot's latest commit is `797ee4382217ac0d5a426933dcc73a398373e85a` (`fea
     - [x] Enable/disable lifecycle verification without breaking core functionality or existing roles.
     - [ ] Versioned upgrade step execution and rollback verification (not yet covered).
 - [x] **API:** verify generated OpenAPI from PHP Attributes (`php artisan scramble:export`), official Swagger UI, error format and versioning (`SwaggerUiTest`, `StrictErrorEnvelopeTest`).
-- [x] **Quality:** reproducible backend, frontend build (`npm run build`), Storybook build (`npm run build-storybook`) and CI gates verified. Frontend E2E/Playwright stabilised on 30 November 2026 (pending a green CI run); lint/static-analysis not run in this lot.
+- [x] **Builds:** reproducible backend, frontend (`npm run build`) and Storybook (`npm run build-storybook`) builds were verified. The full quality gate is not green: the backend suite passed with 756 tests (1 warning, 1 skipped), frontend Vitest passed with 77 tests across 13 files, while PHPStan and `vue-tsc` report existing repository errors and ESLint reports warnings. Frontend E2E/Playwright was not run because the dedicated stack was unavailable; a green E2E CI run remains pending.
 - [x] **Operations:** verify mail (Mailpit), workers, scheduler, cache, logs and health checks. Backup and demonstrated restore not yet performed.
 - [ ] **Release documentation:** install/update/rollback guide, troubleshooting, release notes and feature/limitation matrix not yet written.
 
@@ -1526,7 +1579,7 @@ Reviewed as visual/UX references for the future Pixely Design System (not to be 
 
 ---
 
-# Future Extensions
+# Historical Future Extensions — reassessed by the V4 sequence above
 
 Pixely Platform is designed to support multiple independent extensions.
 
@@ -1659,7 +1712,9 @@ Implements the Translation Management UI already specified under Administration 
 
 ---
 
-# Long-Term Platform Goals
+# Long-Term Platform Goals — unprioritized backlog
+
+> These goals are directional and are not active sprint commitments. The ordered V4 sequence and current work table above take precedence.
 
 ### Extension Ecosystem
 
@@ -1746,7 +1801,9 @@ Implements the Translation Management UI already specified under Administration 
 
 ---
 
-# Current Execution Order
+# Archived Execution Order — October 2026 snapshot (superseded by V4)
+
+> Historical traceability only. Do not use this sequence to determine current priorities; use the V4 execution sequence and current work table above.
 
 DONE (out of the original sequence)
  │
@@ -1798,7 +1855,9 @@ Sample Cinema Extension + frontend training
  ▼
 Gallery Administration (visual, albums, tags, search, EXIF)
 
-# Current Progress
+# Archived Progress Snapshot — October 2026 (superseded by V4)
+
+> Historical implementation snapshot only. Its feature descriptions and next-development focus predate CinemaMovie, Music/Lyrics, U18, Storybook, and the P2 Admin Shell.
 
 The Pixely Platform currently has a functional extension foundation with:
 
@@ -1923,7 +1982,7 @@ The roadmap should be updated progressively as each sprint is completed.
 * [x] Add unit tests for command construction and failure handling
 * [ ] Integrate Composer/npm operations, lockfile snapshots/recovery, and cross-container orchestration (future U6 scope; deferred)
 
-## U6 — Unified Update Command and History (in progress)
+## U6 — Unified Update Command and History (historical status: partially delivered; remaining scope deferred)
 
 ### U6.1 — Read-only extension discovery and history
 
