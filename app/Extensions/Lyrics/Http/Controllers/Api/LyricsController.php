@@ -32,6 +32,22 @@ final class LyricsController
      */
     public function index(Request $request): JsonResponse
     {
+        return $this->fetchResponse($request, false);
+    }
+
+    /**
+     * Get public lyrics, subject to the configured provider allowlist.
+     */
+    public function publicIndex(Request $request): JsonResponse
+    {
+        return $this->fetchResponse($request, true);
+    }
+
+    /**
+     * Get lyrics for an artist and track.
+     */
+    private function fetchResponse(Request $request, bool $public): JsonResponse
+    {
         $artist = (string) $request->query('artist', '');
         $title = (string) $request->query('song', $request->query('title', ''));
         $timestamps = filter_var($request->query('timestamps', false), FILTER_VALIDATE_BOOLEAN);
@@ -54,16 +70,33 @@ final class LyricsController
             $word,
             $translate,
             $romanize,
-            $language
+            $language,
+            $public,
         );
 
-        return response()->json($result);
+        return $this->lyricsResponse($result);
     }
 
     /**
      * Get song suggestions.
      */
     public function suggestion(Request $request): JsonResponse
+    {
+        return $this->suggestionResponse($request, false);
+    }
+
+    /**
+     * Get public song suggestions, subject to the configured provider allowlist.
+     */
+    public function publicSuggestion(Request $request): JsonResponse
+    {
+        return $this->suggestionResponse($request, true);
+    }
+
+    /**
+     * Search for song suggestions.
+     */
+    private function suggestionResponse(Request $request, bool $public): JsonResponse
     {
         $query = (string) $request->query('q', '');
         $limit = (int) $request->query('limit', 5);
@@ -75,18 +108,35 @@ final class LyricsController
             ], 400);
         }
 
-        $suggestions = $this->aggregator->suggest($query, $limit);
+        $result = $this->aggregator->suggest($query, $limit, $public);
 
-        return response()->json([
-            'status' => 'success',
-            'data' => $suggestions,
-        ]);
+        if ($result['status'] === 'unavailable') {
+            return $this->unavailableResponse($result);
+        }
+
+        return response()->json($result);
     }
 
     /**
      * Check if lyrics are available.
      */
     public function available(Request $request): JsonResponse
+    {
+        return $this->availabilityResponse($request, false);
+    }
+
+    /**
+     * Check public lyric availability without disclosing unapproved content.
+     */
+    public function publicAvailable(Request $request): JsonResponse
+    {
+        return $this->availabilityResponse($request, true);
+    }
+
+    /**
+     * Check whether lyrics are available for the requested song.
+     */
+    private function availabilityResponse(Request $request, bool $public): JsonResponse
     {
         $artist = (string) $request->query('artist', '');
         $title = (string) $request->query('song', $request->query('title', ''));
@@ -95,9 +145,43 @@ final class LyricsController
             return response()->json(['available' => false]);
         }
 
-        $result = $this->aggregator->fetch($artist, $title);
-        $available = ($result['data']['source'] ?? 'none') !== 'none';
+        $result = $this->aggregator->fetch($artist, $title, public: $public);
+        if ($result['status'] === 'unavailable') {
+            return $this->unavailableResponse($result);
+        }
 
-        return response()->json(['available' => $available]);
+        return response()->json(['available' => $result['status'] === 'success']);
+    }
+
+    /**
+     * Preserve the successful lyrics payload and give no-match a distinct outcome.
+     *
+     * @param array<string, mixed> $result
+     */
+    private function lyricsResponse(array $result): JsonResponse
+    {
+        if ($result['status'] === 'unavailable') {
+            return $this->unavailableResponse($result);
+        }
+
+        return response()->json($result);
+    }
+
+    /**
+     * @param array<string, mixed> $result
+     */
+    private function unavailableResponse(array $result): JsonResponse
+    {
+        $code = (string) ($result['code'] ?? 'LYRICS_PROVIDER_UNAVAILABLE');
+        $message = $code === 'NO_PUBLIC_LYRICS_PROVIDER_APPROVED'
+            ? 'No lyrics provider is enabled for public display.'
+            : 'The lyrics provider is temporarily unavailable.';
+
+        return response()->json([
+            'status' => 'error',
+            'code' => $code,
+            'message' => $message,
+            'details' => ['provider' => $result['provider'] ?? null],
+        ], $code === 'NO_PUBLIC_LYRICS_PROVIDER_APPROVED' ? 403 : 503);
     }
 }

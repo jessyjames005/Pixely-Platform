@@ -42,6 +42,242 @@ test.describe('Pixely Music public page', () => {
     await mockMusicCatalogue(page)
   })
 
+  // Provider failures must be announced globally instead of appearing as valid empty results.
+  test('shows a global notice when no public lyrics provider is approved', async ({ page }) => {
+    await page.route(/\/api\/v1\/public\/lyrics\/available/, (route) => route.fulfill({
+      status: 403,
+      contentType: 'application/json',
+      body: JSON.stringify({ code: 'NO_PUBLIC_LYRICS_PROVIDER_APPROVED' }),
+    }))
+
+    const music = new MusicPublicPage(page)
+    await music.goto()
+
+    await expect(page.getByTestId('music-provider-notice')).toContainText(/rights-approved provider|fournisseur autorisé/i)
+  })
+
+  test('shows a global notice when the public lyrics provider is unavailable', async ({ page }) => {
+    await page.route(/\/api\/v1\/public\/lyrics\/available/, (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ available: true }),
+    }))
+    await page.route(/\/api\/v1\/public\/lyrics\?/, (route) => route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({ code: 'LYRICS_PROVIDER_UNAVAILABLE' }),
+    }))
+
+    const music = new MusicPublicPage(page)
+    await music.goto()
+    const firstQueueItem = page.locator('.zm-queue-item').first()
+    await firstQueueItem.locator('button').first().click()
+    await page.getByText('Paroles', { exact: true }).click()
+
+    await expect(page.getByTestId('music-provider-notice')).toContainText(/temporarily unavailable|temporairement indisponibles/i)
+  })
+
+  test('keeps the Lyrics notice visible when YouTube also fails', async ({ page }) => {
+    await page.route(/\/api\/v1\/public\/lyrics\/available/, (route) => route.fulfill({
+      status: 403,
+      contentType: 'application/json',
+      body: JSON.stringify({ code: 'NO_PUBLIC_LYRICS_PROVIDER_APPROVED' }),
+    }))
+    await page.route(/\/api\/v1\/public\/music\/youtube-search/, (route) => route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({ code: 'YOUTUBE_PROVIDER_UNAVAILABLE' }),
+    }))
+
+    const music = new MusicPublicPage(page)
+    await music.goto()
+    await page.locator('input[type="search"]').fill('fixture search')
+    await page.locator('input[type="search"]').press('Enter')
+
+    await expect(page.getByTestId('music-provider-notice')).toContainText(/rights-approved provider|fournisseur autorisé/i)
+  })
+
+  // The later successful lookup proves a Lyrics notice clears on provider recovery.
+  test('clears a recovered Lyrics notice after a successful availability check', async ({ page }) => {
+    const initialTrackTitles = new Set<string>()
+    let lyricsProviderRecovered = false
+
+    await page.route(/\/api\/v1\/public\/lyrics\/available/, (route) => {
+      const requestUrl = new URL(route.request().url())
+      const song = requestUrl.searchParams.get('song') ?? ''
+      initialTrackTitles.add(song)
+      if (lyricsProviderRecovered) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ available: false }),
+        })
+      }
+
+      return route.fulfill({
+        status: 403,
+        contentType: 'application/json',
+        body: JSON.stringify({ code: 'NO_PUBLIC_LYRICS_PROVIDER_APPROVED' }),
+      })
+    })
+    await page.route(/\/api\/v1\/public\/music\/youtube-search/, (route) => {
+      lyricsProviderRecovered = true
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          data: [{
+            ...TOP_CHARTS[0],
+            id: 'recovery-track',
+            title: 'Recovery track',
+          }],
+        }),
+      })
+    })
+
+    const music = new MusicPublicPage(page)
+    await music.goto()
+    await expect(page.getByTestId('music-provider-notice')).toContainText(/rights-approved provider|fournisseur autorisé/i)
+    await expect.poll(() => initialTrackTitles.size).toBeGreaterThanOrEqual(TOP_CHARTS.length)
+
+    await page.locator('input[type="search"]').fill('recovery')
+    await page.locator('input[type="search"]').press('Enter')
+
+    await expect(page.getByText('Recovery track', { exact: true })).toBeVisible()
+    await expect(page.getByTestId('music-provider-notice')).toHaveCount(0)
+  })
+
+  test('does not present a failed default playlist as a successful empty result', async ({ page }) => {
+    await page.route(/\/api\/v1\/public\/music\/playlist-videos/, (route) => route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({ code: 'YOUTUBE_PROVIDER_UNAVAILABLE' }),
+    }))
+
+    const music = new MusicPublicPage(page)
+    await music.goto()
+
+    await expect(page.getByTestId('music-provider-notice')).toContainText(/YouTube/i)
+    await expect(music.topChartsCards).toHaveCount(0)
+  })
+
+  test('does not present failed playlist loading as an empty category list', async ({ page }) => {
+    await page.route(/\/api\/v1\/public\/music\/playlists/, (route) => route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({ code: 'YOUTUBE_PROVIDER_UNAVAILABLE' }),
+    }))
+
+    const music = new MusicPublicPage(page)
+    await music.goto()
+
+    await expect(page.getByTestId('music-provider-notice')).toContainText(/YouTube/i)
+    await expect(music.decadeCards).toHaveCount(0)
+    await expect(page.getByText('Aucune catégorie YouTube disponible pour le moment.')).toHaveCount(0)
+  })
+
+  test('shows the provider notice when YouTube search fails instead of keeping old results', async ({ page }) => {
+    await page.route(/\/api\/v1\/public\/music\/youtube-search/, (route) => route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({ code: 'YOUTUBE_PROVIDER_UNAVAILABLE' }),
+    }))
+
+    const music = new MusicPublicPage(page)
+    await music.goto()
+    await expect(music.topChartsCards).toHaveCount(TOP_CHARTS.length)
+
+    await page.locator('input[type="search"]').fill('fixture search')
+    await page.locator('input[type="search"]').press('Enter')
+
+    await expect(page.getByTestId('music-provider-notice')).toContainText(/YouTube/i)
+    await expect(music.topChartsCards).toHaveCount(0)
+  })
+
+  test('shows a playlist-specific failure when a category cannot be loaded', async ({ page }) => {
+    await page.route(/\/api\/v1\/public\/music\/playlist-videos\?playlistId=PL-decade-0$/, (route) => route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({ code: 'YOUTUBE_PROVIDER_UNAVAILABLE' }),
+    }))
+
+    const music = new MusicPublicPage(page)
+    await music.goto()
+    await music.decadeCards.first().click()
+
+    await expect(page.getByTestId('music-provider-notice')).toContainText(/YouTube/i)
+    await expect(page.getByText(/playlist could not be loaded|playlist ne peut pas être chargée/i)).toBeVisible()
+  })
+
+  // Hold the first response so a completed newer request can prove stale success is ignored.
+  test('ignores stale category success when a newer category request completed', async ({ page }) => {
+    let releaseStaleResponse!: () => void
+    const staleResponseGate = new Promise<void>((resolve) => {
+      releaseStaleResponse = resolve
+    })
+    let categoryRequestCount = 0
+
+    await page.route(/\/api\/v1\/public\/music\/playlist-videos\?playlistId=PL-decade-0$/, async (route) => {
+      categoryRequestCount += 1
+      if (categoryRequestCount === 1) {
+        await staleResponseGate
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: [{ ...TOP_CHARTS[0], title: 'Stale category result' }] }),
+        })
+        return
+      }
+
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: [{ ...TOP_CHARTS[0], title: 'Fresh category result' }] }),
+      })
+    })
+
+    const music = new MusicPublicPage(page)
+    await music.goto()
+    await music.decadeCards.first().click()
+    await expect.poll(() => categoryRequestCount).toBe(1)
+    await page.locator('.zm-back-btn').click()
+    await music.decadeCards.first().click()
+    await expect(page.getByText('Fresh category result', { exact: true })).toBeVisible()
+
+    const staleResponse = page.waitForResponse((response) =>
+      response.url().includes('playlistId=PL-decade-0') && response.status() === 200,
+    )
+    releaseStaleResponse()
+    await staleResponse
+    await page.evaluate(() => new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    }))
+
+    await expect(page.getByText('Fresh category result', { exact: true })).toBeVisible()
+    await expect(page.getByText('Stale category result', { exact: true })).toHaveCount(0)
+  })
+
+  test('presents a successful lyrics no-match as an explicit empty state', async ({ page }) => {
+    await page.route(/\/api\/v1\/public\/lyrics\/available/, (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ available: true }),
+    }))
+    await page.route(/\/api\/v1\/public\/lyrics\?/, (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ status: 'no_match', data: null }),
+    }))
+
+    const music = new MusicPublicPage(page)
+    await music.goto()
+    const firstQueueItem = page.locator('.zm-queue-item').first()
+    await firstQueueItem.locator('button').first().click()
+    await page.getByText('Paroles', { exact: true }).click()
+
+    await expect(page.getByRole('status')).toContainText(/No lyrics were found|Aucune parole n’a été trouvée/i)
+  })
+
   test('loads the music public surface with ZeffyrMusic branding', async ({ page }) => {
     const music = new MusicPublicPage(page)
     await music.goto()

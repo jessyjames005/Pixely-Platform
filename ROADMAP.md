@@ -134,6 +134,163 @@ The snapshot's latest commit is `797ee4382217ac0d5a426933dcc73a398373e85a` (`fea
 
 Order: CinemaMovie as SDK reference → Gallery as first complete product extension → Blog after editorial workflow validation → Online Store after security, audit and external payment integrations are mature.
 
+### Music & Lyrics — productisation (existing extensions; planned after the platform stabilisation gate)
+
+**Scope and ownership verified in this repository snapshot**
+
+- `app/Extensions/Music` already owns the internal catalogue (`Track`, `Artist`, `Album`, `Genre`), catalogue ingestion, YouTube references, public music pages and a rights/visibility gate. Extend this extension rather than creating a second music catalogue.
+- `app/Extensions/Lyrics` already owns lyrics retrieval, the provider aggregation service, lyrics storage and the Lyrics API. Its current provider orchestration is implemented in `LyricsAggregatorService`; this is the natural home for provider adapters, lyrics versions, transcription, lyric translation, review and synchronization.
+- `app/Extensions/Translations` manages interface/content translation strings for extensions. It is **not** the destination for song-lyric translations; those must remain attached to a specific original lyrics version in `Lyrics`.
+- `app/Extensions/Files` is the existing file-storage capability. Music/Lyrics should use its supported storage contracts where appropriate, not create a parallel general-purpose file manager.
+- No separate Charts, Karaoke, AI or MusicMetadata extension is justified at this stage. Keep these capabilities in Music/Lyrics until a later domain boundary is demonstrated.
+
+**Guardrails before implementation**
+
+- Audit the existing Music and Lyrics migrations, APIs, frontend routes, tests and provider terms before changing schemas or duplicating features.
+- Keep YouTube playback through the official embedded player. Never extract/download YouTube audio for transcription. Transcription must use user-supplied audio or another source for which processing rights are established.
+- Treat copyright/licensing as a publication gate, separate from technical validation. A provider response or AI-generated transcript does not itself grant reproduction, translation, synchronization, export or redistribution rights.
+- Preserve the existing Music ingestion rights gate (`unknown` rights must not become public). Add explicit per-action rights decisions for lyrics and derived versions.
+- Use Laravel queues/jobs for costly or long-running AI, import and synchronization work; apply quotas, retries, idempotency, caching where provider terms permit, and cost monitoring.
+- Keep original lyrics immutable when corrected, translated or synchronized. Every derived version must reference its source version and retain provenance.
+
+#### MU/LX0 — Audit and stabilise the delivered Music/Lyrics foundations (P0)
+
+- [ ] Inventory current Music and Lyrics routes, migrations, models, services, frontend pages, permissions and tests; map each existing capability to this roadmap before implementation.
+- [ ] Audit every configured lyrics provider (LRCLIB, Lrcmux, Genius, YouTube Music, NetEase, Megalobiz, Musixmatch, Apple Music): official access method, terms, rate limits, attribution, storage/cache rules and permitted display/use. Disable any source whose access or reuse is not compliant.
+- [ ] Replace silent provider failures and fabricated fallback suggestions/results with explicit empty/error states, structured logs and observable provider outcomes.
+- [ ] Add provider contract tests, timeouts, retry/backoff, per-provider health/circuit-breaker behavior and deterministic test fixtures.
+- [ ] Verify Music's source/rights/visibility rules for upload, local-file and YouTube-reference ingestion; ensure no code path treats a YouTube reference as an authorized audio file.
+- [ ] Document supported provider capabilities (plain lyrics, line-timed lyrics, word-timed lyrics, metadata, languages) and a deterministic selection/quality policy.
+
+**Exit evidence:** provider inventory and rights review documented; no fabricated data in production paths; Music/Lyrics regression tests green; provider failures are visible and isolated.
+
+#### MU1 — Provider adapters and reliable catalogue matching (P0)
+
+**Owner:** `Lyrics` for lyrics-provider contracts/adapters/orchestration; `Music` for canonical track identity and metadata.
+
+- [ ] Introduce a `LyricsProviderInterface` (search, fetch, capabilities, attribution/provenance) and one adapter per approved provider; remove provider-specific HTTP logic from the aggregator.
+- [ ] Keep a provider manager/aggregator in `Lyrics` with configurable priority, fallback, per-provider enablement and normalized results.
+- [ ] Match provider results to the canonical `Music` track using available identifiers (ISRC where available), artist/title normalization, duration and album metadata; never rely on title alone when ambiguity exists.
+- [ ] Store external provider IDs and provenance without making external IDs the platform's primary keys.
+- [ ] Distinguish plain, line-synchronized and word-synchronized results; preserve raw provider payload only where provider terms allow it.
+- [ ] Add duplicate detection and an explicit ambiguous-match outcome rather than attaching uncertain lyrics to the wrong track.
+
+**Exit evidence:** adapters can be enabled/disabled independently; provider contract tests pass; ambiguous matches are not silently published; one canonical Music track can retain multiple permitted provider references.
+
+#### MU2 — Canonical catalogue and metadata completion (P0/P1)
+
+**Owner:** `Music` (extend existing catalogue; do not create another catalogue extension).
+
+- [ ] Audit existing `Track`, `Artist`, `Album` and `Genre` fields and ingestion constraints before adding fields.
+- [ ] Add normalized external references and identifiers (ISRC, UPC/EAN and provider IDs) with uniqueness scoped to identifier type/source.
+- [ ] Enrich metadata where licensed/available: original release date/year, album release date, reissue date, duration, genre, label, country and featured artists.
+- [ ] Keep original track release, album release, reissue and video publication dates distinct; YouTube publication date must never be treated as the original release date.
+- [ ] Add provenance, confidence and source timestamps to imported metadata; define conflict resolution and manual override rules.
+- [ ] Ensure metadata imports are idempotent and do not overwrite verified/manual values without an explicit policy.
+
+**Exit evidence:** stable internal track/artist/album IDs; deduplication tests; provenance for imported fields; no date conflation.
+
+#### LX1 — Lyrics versions, segments and rights model (P1)
+
+**Owner:** `Lyrics`, with track identity and audio-source rights referenced from `Music`.
+
+- [ ] Evolve the current single-record lyrics storage into versioned lyrics records linked to a canonical Music track.
+- [ ] Store language, source/provider, source reference, author/editor, creation time, status, version number and synchronization level.
+- [ ] Store lyric segments separately, with stable ordering and timestamps in integer milliseconds; support plain text, line-level timing and future word-level timing.
+- [ ] Define workflow statuses (candidate, draft, needs review, approved, published, disputed, removed) independently from legal rights statuses.
+- [ ] Add per-version rights/provenance and allowed actions (display, translate, synchronize, export, share); block publication/actions unless explicitly permitted.
+- [ ] Preserve edit history and allow rollback without overwriting the original provider/AI candidate.
+
+**Exit evidence:** multiple language/source/editor versions can coexist for one track; rights checks are enforced server-side; version and audit tests pass.
+
+#### LX2 — AI transcription and language detection (P1; only after MU1 and rights gate)
+
+**Owner:** `Lyrics` for workflow/transcription; `Music` for authorized source selection and track association.
+
+- [ ] Define eligible audio sources: user upload or an independently authorized audio asset only. Do not use YouTube extraction.
+- [ ] Add an asynchronous transcription job pipeline (Laravel Queue/Redis where configured), progress/status tracking, cancellation, retry and idempotency.
+- [ ] Prepare authorized audio with FFmpeg (format, duration, size and resource limits); isolate temporary files and clean them up.
+- [ ] Integrate a replaceable speech-to-text provider behind a service contract; evaluate model quality, supported languages, file limits, retention/privacy and cost before selecting a production model.
+- [ ] Detect language per segment where possible and support multilingual tracks; store confidence as an estimate, not a guarantee.
+- [ ] Save output as an unpublished candidate with provenance; require human review and rights approval before publication.
+- [ ] Add quotas, cost ceilings, rate limits, failure handling and metrics (success rate, latency, cost per minute/track).
+
+**Exit evidence:** end-to-end job tests on authorized fixtures; no public auto-publication; retry/cost controls and cleanup verified.
+
+#### LX3 — Lyrics translation (P1; after LX1)
+
+**Owner:** `Lyrics` (not the platform `Translations` extension).
+
+- [ ] Add a translation service/provider contract and asynchronous translation job.
+- [ ] Link every translation to an exact source lyrics version, source language and target language; never overwrite the original.
+- [ ] Support an initial EN/FR/ES language set, then expand based on demand and provider quality.
+- [ ] Provide clearly labelled faithful translation and optional singable adaptation modes; identify AI-generated/unreviewed content.
+- [ ] Preserve segment/line alignment where available and record model/provider, prompt/config version and review status.
+- [ ] Enforce separate rights permission for translation and publication; allow human correction and version history.
+
+**Exit evidence:** translation cannot detach from its source version; original remains unchanged; language, rights and review states are tested.
+
+#### LX4 — Manual correction and moderation workflow (P1; after LX1)
+
+**Owner:** `Lyrics`.
+
+- [ ] Build an editor for line add/remove/reorder, text correction, verse/chorus/repetition grouping, speaker labels and timestamps.
+- [ ] Show source text and edited version side by side; preserve immutable source and full edit history.
+- [ ] Add review/approval permissions, reviewer identity, dispute/report flow and audit trail.
+- [ ] Distinguish voice diarization (separating voices) from real-person identification; do not infer a singer's identity from audio alone. Use verified track metadata or human confirmation for named performers.
+- [ ] Provide preview against the associated authorized player/audio source.
+
+**Exit evidence:** editor permissions and revision history tested; reviewers can approve/reject; original candidate remains recoverable.
+
+#### LX5 — Synchronization (P1 line-level; P2 word-level)
+
+**Owner:** `Lyrics`; player time integration is consumed by `Music`.
+
+- [ ] Implement line-level synchronization first, using integer millisecond timestamps and LRC import/export where rights permit.
+- [ ] Support manual offset adjustment, line editing, active-line highlighting and automatic scroll.
+- [ ] Define a normalized internal segment format; add import/export adapters for LRC, SRT and VTT only where appropriate and licensed.
+- [ ] Add word-level alignment as a later increment, with confidence and manual correction; do not block line-level delivery on word timing.
+- [ ] Test drift, seeks, pause/resume, variable playback rate and missing/overlapping timestamps.
+
+**Exit evidence:** deterministic synchronization tests and accessible player behavior; LRC round-trip tests; word-level remains explicitly optional.
+
+#### MU3 — Player and karaoke experience (P2; after LX5 line-level)
+
+**Owner:** `Music` for player/public experience; `Lyrics` exposes approved timed lyrics through a stable contract/API.
+
+- [ ] Integrate the official YouTube IFrame player for YouTube tracks and the platform player only for audio sources the platform is allowed to serve.
+- [ ] Add a dedicated karaoke view with synchronized lyrics, active-line highlighting, full-screen mode, text-size controls and language selection.
+- [ ] Add line-by-line mode first; word-by-word mode only when reliable word timestamps exist.
+- [ ] Support duet/speaker labels when reviewed metadata exists; avoid claiming real-world singer identification from diarization.
+- [ ] Add playlists/favorites for karaoke only after core playback and rights rules are stable.
+- [ ] Defer instrumental extraction, voice recording and performance sharing until separate rights, privacy, security and moderation assessments are complete.
+
+**Exit evidence:** player/lyrics synchronization works across supported sources; public API exposes only approved content; responsive/accessibility/E2E tests pass.
+
+#### MU4 — France charts, album charts and historical timeline (P2; separate from lyrics delivery)
+
+**Owner:** `Music` (charts are music-domain data; no new extension initially).
+
+- [ ] Audit Apple Music/Shazam and other candidate chart sources for official API availability, territory coverage, historical depth, attribution and snapshot-retention rights.
+- [ ] Implement chart imports as asynchronous, idempotent jobs with source, territory, chart type, period/date and import timestamp.
+- [ ] Store immutable dated chart snapshots and entries; never overwrite previous rankings when a new chart arrives.
+- [ ] Add Top France tracks, daily/weekly views, position movement, new entries and exits only where the source provides comparable periods.
+- [ ] Add Top Albums France/international and filters by year, decade and genre where source data supports them.
+- [ ] Build a decade/year timeline (1970s onward) only from documented historical chart sources; do not fabricate historical rankings from current popularity.
+- [ ] Keep chart ranking methodology and source visible to users; distinguish source ranking from in-app popularity.
+
+**Exit evidence:** repeatable imports; historical snapshots immutable; chart values traceable to licensed sources; no invented historical positions.
+
+#### MU5 — Observability, security and release readiness (cross-cutting; required for each lot)
+
+- [ ] Add structured logs and metrics for provider availability, match confidence, transcription/translation jobs, queue latency, failures, retries and AI cost.
+- [ ] Add API authorization, rate limits, upload validation, file-size/duration limits, temporary-file cleanup and secret management tests.
+- [ ] Add unit, feature, provider-contract, frontend and Playwright E2E tests for critical user journeys.
+- [ ] Document provider/API credentials, operational controls, data retention, rights workflow, user notices and incident/removal process.
+- [ ] Record benchmark data and quality thresholds before enabling expensive AI jobs broadly.
+
+**Delivery order:** MU/LX0 → MU1 → MU2 + LX1 → LX2 → LX3 + LX4 → LX5 → MU3 → MU4. MU5 is continuous and is an exit requirement for every lot. The order is dependency-driven, not a calendar commitment.
+
 ### Pre-V1.0 — Release candidate
 
 Freeze the commercial V1.0 scope before candidate preparation. Require installation/upgrade/rollback validation, security review, UX acceptance, compatibility matrix, operational readiness, support process and complete administrator/developer/API documentation. Not every planned extension is a V1.0 requirement.

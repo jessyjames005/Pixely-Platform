@@ -34,6 +34,9 @@ interface SectionItem {
   playlists: CategoryItem[]
 }
 
+type ProviderNotice = 'lyrics_not_approved' | 'lyrics_unavailable' | 'youtube_unavailable'
+type LyricsProviderNotice = Exclude<ProviderNotice, 'youtube_unavailable'>
+
 const router = useRouter()
 const authStore = useAuthStore()
 const engagementStore = useEngagementStore()
@@ -53,6 +56,17 @@ const duration = ref(180)
 const searchQuery = ref('')
 const sections = ref<SectionItem[]>([])
 const expandedSectionId = ref<string | null>(null)
+// Separate provider state preserves the other notice when one provider recovers or fails.
+const lyricsProviderNotice = ref<LyricsProviderNotice | null>(null)
+const youtubeProviderUnavailable = ref(false)
+const providerNotice = computed<ProviderNotice | null>(() =>
+  lyricsProviderNotice.value ?? (youtubeProviderUnavailable.value ? 'youtube_unavailable' : null),
+)
+const searchLoading = ref(false)
+const categoryLoading = ref(false)
+const categoryLoadFailed = ref(false)
+let categoryRequestId = 0
+let searchRequestId = 0
 let ytPlayer: any = null
 let progressTimer: number | null = null
 
@@ -60,9 +74,55 @@ let progressTimer: number | null = null
 const lyricsModalOpen = ref(false)
 const lyricsLoading = ref(false)
 const lyricsData = ref<any>(null)
+const lyricsNoMatch = ref(false)
+const lyricsRequestFailed = ref(false)
+const lyricsRequestFailureNotice = ref<'lyrics_not_approved' | 'lyrics_unavailable' | null>(null)
 const lyricsAvailability = reactive<Record<string, boolean>>({})
 
 const volume = ref(1)
+
+// Keep provider failures in one page-level notice instead of repeating them in each track menu.
+const providerNoticeText = computed(() => {
+  if (providerNotice.value === 'lyrics_not_approved') {
+    return t(
+      'music.music.msg.public_lyrics_not_approved',
+      'Public lyrics are unavailable because no rights-approved provider is configured.',
+    )
+  }
+  if (providerNotice.value === 'lyrics_unavailable') {
+    return t(
+      'music.music.msg.public_lyrics_provider_unavailable',
+      'Public lyrics are temporarily unavailable. Please try again later.',
+    )
+  }
+  if (providerNotice.value === 'youtube_unavailable') {
+    return t(
+      'music.music.msg.youtube_provider_unavailable',
+      'YouTube Music content is temporarily unavailable. Please try again later.',
+    )
+  }
+  return ''
+})
+
+function markLyricsProviderFailure(status: number, code?: string): 'lyrics_not_approved' | 'lyrics_unavailable' {
+  const notice = status === 403 || code === 'NO_PUBLIC_LYRICS_PROVIDER_APPROVED'
+    ? 'lyrics_not_approved'
+    : 'lyrics_unavailable'
+  lyricsProviderNotice.value = notice
+  return notice
+}
+
+function clearLyricsProviderNotice(): void {
+  lyricsProviderNotice.value = null
+}
+
+function markYouTubeProviderFailure(): void {
+  youtubeProviderUnavailable.value = true
+}
+
+function clearYouTubeProviderNotice(): void {
+  youtubeProviderUnavailable.value = false
+}
 
 const baseList = computed(() => {
   if (selectedCategory.value && selectedCategory.value.tracks) {
@@ -96,6 +156,8 @@ const favoritedTrackIds = computed(() => new Set(
 
 async function fetchData(): Promise<void> {
   loading.value = true
+  videos.value = []
+  sections.value = []
   try {
     await Promise.all([loadTracks(), loadDefaultPlaylist(), fetchSections()])
     if (authStore.user) {
@@ -118,46 +180,62 @@ async function loadTracks(): Promise<void> {
 }
 
 async function loadDefaultPlaylist(): Promise<void> {
-  const res = await fetch('/api/v1/public/music/playlist-videos?playlistId=RDCLAK5uy_ly6s4irLuZAcjEDwJmqcA_UtSipMyGgbQ')
-  if (res.ok) {
+  try {
+    const res = await fetch('/api/v1/public/music/playlist-videos?playlistId=RDCLAK5uy_ly6s4irLuZAcjEDwJmqcA_UtSipMyGgbQ')
+    if (!res.ok) {
+      videos.value = []
+      markYouTubeProviderFailure()
+      return
+    }
+
     const data = await res.json()
     const items = (data.data ?? data) as TrackItem[]
     videos.value = items
+    clearYouTubeProviderNotice()
     for (const t of items) {
       checkLyricsAvailability(t)
     }
     if (!currentTrack.value && items.length) {
       selectTrack(items[0])
     }
+  } catch {
+    videos.value = []
+    markYouTubeProviderFailure()
   }
 }
 
 async function fetchSections(): Promise<void> {
+  sections.value = []
   try {
     const res = await fetch('/api/v1/public/music/playlists')
-    if (res.ok) {
-      const data = await res.json()
-      const list = (data.data ?? data) as Array<Record<string, unknown>>
-      const palette = ['#ff4d4d', '#00d26a', '#7c3aed', '#f59e0b', '#ec4899', '#1e90ff', '#10b981', '#ef4444']
-      sections.value = list.map((s, sIdx) => {
-        const items = ((s as any).playlists ?? []) as Array<Record<string, unknown>>
-        return {
-          id: String(s.id ?? sIdx),
-          title: String(s.title ?? 'Section'),
-          playlists: items.map((p, idx) => ({
-            id: String(p.id ?? idx),
-            title: String(p.title ?? 'Playlist'),
-            subtitle: String(p.subtitle ?? 'YouTube Music'),
-            description: String(p.description ?? ''),
-            color: palette[idx % palette.length],
-            image: String(p.image ?? ''),
-            playlistId: String(p.playlistId ?? p.id ?? ''),
-          })),
-        } as SectionItem
-      })
+    if (!res.ok) {
+      markYouTubeProviderFailure()
+      return
     }
+
+    const data = await res.json()
+    const list = (data.data ?? data) as Array<Record<string, unknown>>
+    const palette = ['#ff4d4d', '#00d26a', '#7c3aed', '#f59e0b', '#ec4899', '#1e90ff', '#10b981', '#ef4444']
+    sections.value = list.map((s, sIdx) => {
+      const items = ((s as any).playlists ?? []) as Array<Record<string, unknown>>
+      return {
+        id: String(s.id ?? sIdx),
+        title: String(s.title ?? 'Section'),
+        playlists: items.map((p, idx) => ({
+          id: String(p.id ?? idx),
+          title: String(p.title ?? 'Playlist'),
+          subtitle: String(p.subtitle ?? 'YouTube Music'),
+          description: String(p.description ?? ''),
+          color: palette[idx % palette.length],
+          image: String(p.image ?? ''),
+          playlistId: String(p.playlistId ?? p.id ?? ''),
+        })),
+      } as SectionItem
+    })
+    clearYouTubeProviderNotice()
   } catch {
     sections.value = []
+    markYouTubeProviderFailure()
   }
 }
 
@@ -170,14 +248,23 @@ async function checkLyricsAvailability(track: TrackItem): Promise<void> {
     const res = await fetch(`/api/v1/public/lyrics/available?artist=${encodeURIComponent(artist)}&song=${encodeURIComponent(title)}`, {
       headers: { 'Accept': 'application/vnd.api+json' }
     })
-    if (res.ok) {
-      const json = await res.json()
-      lyricsAvailability[key] = Boolean(json.available)
-    } else {
+    const json = await res.json().catch(() => ({})) as { available?: unknown; code?: string }
+    if (!res.ok) {
       lyricsAvailability[key] = false
+      markLyricsProviderFailure(res.status, json.code)
+      return
     }
+
+    if (typeof json.available !== 'boolean') {
+      lyricsAvailability[key] = false
+      markLyricsProviderFailure(503)
+      return
+    }
+    lyricsAvailability[key] = json.available
+    clearLyricsProviderNotice()
   } catch {
     lyricsAvailability[key] = false
+    markLyricsProviderFailure(503)
   }
 }
 
@@ -189,18 +276,32 @@ async function openLyrics(track: TrackItem): Promise<void> {
   lyricsModalOpen.value = true
   lyricsLoading.value = true
   lyricsData.value = null
+  lyricsNoMatch.value = false
+  lyricsRequestFailed.value = false
+  lyricsRequestFailureNotice.value = null
   try {
     const artist = track.artist?.name ?? 'Unknown Artist'
     const title = track.title ?? 'Unknown Track'
     const res = await fetch(`/api/v1/public/lyrics?artist=${encodeURIComponent(artist)}&song=${encodeURIComponent(title)}&timestamps=true`, {
       headers: { 'Accept': 'application/vnd.api+json' }
     })
-    if (res.ok) {
-      const json = await res.json()
-      lyricsData.value = json.data ?? json
+    const json = await res.json().catch(() => ({})) as { status?: string; data?: any; code?: string }
+    if (!res.ok) {
+      lyricsRequestFailed.value = true
+      lyricsRequestFailureNotice.value = markLyricsProviderFailure(res.status, json.code)
+      return
     }
+
+    clearLyricsProviderNotice()
+    if (json.status === 'no_match') {
+      lyricsNoMatch.value = true
+      lyricsAvailability[String(track.id)] = false
+      return
+    }
+    lyricsData.value = json.data ?? json
   } catch {
-    lyricsData.value = { lyrics: 'Erreur lors de la récupération des paroles.' }
+    lyricsRequestFailed.value = true
+    lyricsRequestFailureNotice.value = markLyricsProviderFailure(503)
   } finally {
     lyricsLoading.value = false
   }
@@ -309,17 +410,37 @@ async function searchYouTube(): Promise<void> {
     await fetchData()
     return
   }
-  const res = await fetch('/api/v1/public/music/youtube-search?q=' + encodeURIComponent(searchQuery.value))
-  if (res.ok) {
+
+  const targetList = activeTab.value === 'videos' ? videos : tracks
+  const requestId = ++searchRequestId
+  targetList.value = []
+  searchLoading.value = true
+  try {
+    const res = await fetch('/api/v1/public/music/youtube-search?q=' + encodeURIComponent(searchQuery.value))
+    if (!res.ok) {
+      if (requestId === searchRequestId) {
+        markYouTubeProviderFailure()
+      }
+      return
+    }
+
     const data = await res.json()
     const items = (data.data ?? data) as TrackItem[]
+    // A slow response from an earlier query must not replace the current results.
+    if (requestId !== searchRequestId) return
+    clearYouTubeProviderNotice()
     for (const t of items) {
       checkLyricsAvailability(t)
     }
-    if (activeTab.value === 'videos') {
-      videos.value = items
-    } else {
-      tracks.value = items
+    targetList.value = items
+  } catch {
+    if (requestId === searchRequestId) {
+      targetList.value = []
+      markYouTubeProviderFailure()
+    }
+  } finally {
+    if (requestId === searchRequestId) {
+      searchLoading.value = false
     }
   }
 }
@@ -462,21 +583,49 @@ function decodeHtml(text: string | null | undefined): string {
 
 async function openCategory(cat: CategoryItem): Promise<void> {
   selectedCategory.value = cat
+  const requestId = ++categoryRequestId
+  categoryLoading.value = true
+  categoryLoadFailed.value = false
+  cat.tracks = []
   let url = '/api/v1/public/music/youtube-search?q=' + encodeURIComponent(cat.searchQuery || decodeHtml(cat.title))
   if (cat.playlistId) {
     url = '/api/v1/public/music/playlist-videos?playlistId=' + cat.playlistId
   }
-  const res = await fetch(url)
-  if (res.ok) {
+
+  try {
+    const res = await fetch(url)
+    if (!res.ok) {
+      if (requestId === categoryRequestId) {
+        categoryLoadFailed.value = true
+        markYouTubeProviderFailure()
+      }
+      return
+    }
+
     const data = await res.json()
+    if (requestId !== categoryRequestId) return
     cat.tracks = (data.data ?? data) as TrackItem[]
+    clearYouTubeProviderNotice()
     for (const t of (cat.tracks ?? [])) {
       checkLyricsAvailability(t)
+    }
+  } catch {
+    if (requestId === categoryRequestId) {
+      cat.tracks = []
+      categoryLoadFailed.value = true
+      markYouTubeProviderFailure()
+    }
+  } finally {
+    if (requestId === categoryRequestId) {
+      categoryLoading.value = false
     }
   }
 }
 
 function closeCategory(): void {
+  categoryRequestId += 1
+  categoryLoading.value = false
+  categoryLoadFailed.value = false
   selectedCategory.value = null
 }
 
@@ -629,6 +778,16 @@ onUnmounted(() => {
       </aside>
 
       <main class="zm-content">
+        <v-alert
+          v-if="providerNotice"
+          type="warning"
+          variant="tonal"
+          class="mb-4"
+          data-testid="music-provider-notice"
+        >
+          {{ providerNoticeText }}
+        </v-alert>
+
         <!-- Category Detail View (Playlist View) -->
         <div v-if="selectedCategory" class="zm-playlist-detail">
           <div class="zm-playlist-header">
@@ -653,7 +812,16 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <div class="zm-tracks-table">
+          <div v-if="categoryLoading" class="zm-empty" role="status">
+            {{ t('music.music.msg.youtube_playlist_loading', 'Loading playlist…') }}
+          </div>
+          <div v-else-if="categoryLoadFailed" class="zm-empty" role="alert">
+            {{ t('music.music.msg.youtube_playlist_unavailable', 'This playlist could not be loaded right now.') }}
+          </div>
+          <div v-else-if="!selectedCategory.tracks?.length" class="zm-empty">
+            {{ t('music.music.msg.youtube_playlist_empty', 'This playlist has no tracks.') }}
+          </div>
+          <div v-else class="zm-tracks-table">
             <div class="zm-table-header">
               <span class="col-num">#</span>
               <span class="col-title">Titre</span>
@@ -737,13 +905,16 @@ onUnmounted(() => {
               </div>
             </div>
           </section>
-          <div v-if="sections.length === 0" class="zm-empty">
+          <div v-if="sections.length === 0 && providerNotice !== 'youtube_unavailable'" class="zm-empty">
             Aucune catégorie YouTube disponible pour le moment.
           </div>
 
           <section v-if="activeTab === 'videos'" class="zm-category-section" style="margin-top: 2rem;">
             <div class="zm-section-header">
               <h2 class="zm-section-title">Top Charts</h2>
+            </div>
+            <div v-if="searchLoading" class="zm-empty" role="status">
+              {{ t('music.music.msg.youtube_search_loading', 'Searching YouTube Music…') }}
             </div>
             <div class="zm-small-cards-grid top-charts-grid">
               <div
@@ -783,6 +954,14 @@ onUnmounted(() => {
           <div v-else-if="lyricsData">
             <div class="text-subtitle-2 text-medium-emphasis mb-2">Artiste : {{ lyricsData.artist }} | Source : {{ lyricsData.source }}</div>
             <pre style="white-space: pre-wrap; font-family: inherit; font-size: 0.95rem; line-height: 1.6;">{{ lyricsData.lyrics }}</pre>
+          </div>
+          <div v-else-if="lyricsNoMatch" class="text-center py-6 text-medium-emphasis" role="status">
+            {{ t('music.music.msg.public_lyrics_no_match', 'No lyrics were found for this track.') }}
+          </div>
+          <div v-else-if="lyricsRequestFailed" class="text-center py-6 text-medium-emphasis" role="alert">
+            {{ lyricsRequestFailureNotice === 'lyrics_not_approved'
+              ? t('music.music.msg.public_lyrics_not_approved', 'Public lyrics are unavailable because no rights-approved provider is configured.')
+              : t('music.music.msg.public_lyrics_provider_unavailable', 'Public lyrics are temporarily unavailable. Please try again later.') }}
           </div>
           <div v-else class="text-center py-6 text-medium-emphasis">
             Aucune parole disponible.
