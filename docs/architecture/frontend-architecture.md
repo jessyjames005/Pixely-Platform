@@ -121,14 +121,21 @@ if (appElement) {
 
 Core owns the application router and declares the authentication, admin, and
 public route table in `resources/js/router/index.ts`. It currently includes
-some extension views directly. Extensions may also declare route modules in
-their own `resources/js/routes.ts` files.
+Core routes plus the Core route shell. Extension route modules are kept in
+their own `resources/js/routes.ts` files and registered dynamically.
 
 `resources/js/router/extensionRouteRegistry.ts` contains a static loader
-allowlist and a tested route synchronization helper. The helper is not
-currently called by application code, so runtime extension-route registration
-is not yet active. Wiring it into the router is future work; API data must
-never provide import paths, and backend authorization remains authoritative.
+allowlist and a tested route synchronization helper. The helper is called by
+the live router guard. Before
+a direct `/admin/...` extension URL is resolved, the router loads the
+permission-filtered `/api/v1/extensions/navigation` payload and synchronizes
+only extension IDs present in that payload. API data never provides executable
+import paths: only the static allowlist may load an extension route module.
+
+The `/admin` parent is named `admin.layout`, stale/disabled/not-visible routes
+are removed, loader failures are reported, and Core routes remain registered.
+Server APIs and route `meta.requiresPermission` remain authorization boundaries;
+navigation and route metadata are not authorization substitutes.
 
 ```text
 /login                 → LoginView (@core/auth)             (public)
@@ -136,13 +143,30 @@ never provide import paths, and backend authorization remains authoritative.
   ├── ''               → DashboardView (@shared)
   ├── 'users'           → UsersView (@core/users)
   ├── 'roles'           → RolesView (@core/roles)
-  └── extension routes → currently declared through Core routing
+  └── extension routes → static allowlist + server-filtered navigation
 ```
 
 A global navigation guard (`router.beforeEach`) checks the current session
 via the Auth Pinia store before entering protected routes. Client-side route
 metadata improves navigation UX but does not replace server-side
 authentication or authorization.
+
+## Admin Shell Navigation
+
+The shared `AdminLayout` provides breadcrumbs derived from visible navigation
+and an accessible global command palette. Ctrl+K or Cmd+K and the header Search
+affordance open the palette. Palette results are leaves from the already
+permission-filtered, enabled navigation only; navigation groups are not
+destinations or commands. Pages outside the sidebar, such as My Profile, use a
+safe current-page breadcrumb fallback rather than inventing an unsafe group link.
+
+The palette is intentionally limited to visible navigation destinations.
+Resource search, a notification inbox, and a site switcher are deferred.
+This installation is single-site, so no site selector is part of the shell.
+Runtime extension entries are visible in the Admin drawer and command palette only
+when their `extensionId` is present in the static bundled-route allowlist. Core
+navigation entries without an `extensionId` keep their existing permission and
+surface filtering and are not affected by this route-bundling restriction.
 
 ---
 

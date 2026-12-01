@@ -3,17 +3,20 @@
 // avatar, profile link, logout) + content area. Also where the user's
 // theme/density preferences are applied, since this is the one place
 // every admin screen mounts through.
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useTheme, useDisplay } from 'vuetify'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AdminNav from '../components/AdminNav.vue'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { useProfileStore } from '@core/users/store/profile.store'
 import { useSettingsStore } from '@core/settings/store/settings.store'
 import { useI18nStore } from '@shared/store/i18n.store'
 import { translate as t } from '@shared/plugins/i18n'
+import { useVisibleNav } from '@shared/navigation/useVisibleNav'
+import { deriveBreadcrumbs, searchCommandDestinations } from '@shared/navigation/navigationShell'
 
 const router = useRouter()
+const route = useRoute()
 const authStore = useAuthStore()
 const profileStore = useProfileStore()
 const settingsStore = useSettingsStore()
@@ -22,6 +25,50 @@ const theme = useTheme()
 const NAV_RAIL_KEY = 'pixely.nav.rail'
 const drawer = ref<boolean | null>(null)
 const collapsed = ref(localStorage.getItem(NAV_RAIL_KEY) === 'true')
+const commandPaletteOpen = ref(false)
+const commandQuery = ref('')
+const { visibleItems } = useVisibleNav()
+
+const breadcrumbs = computed(() => {
+  const fallbackTitle = typeof route.meta.breadcrumbTitle === 'string'
+    ? t(route.meta.breadcrumbTitle, t('core.nav.title.admin_page', 'Admin page'))
+    : route.name === 'admin.profile'
+      ? t('core.profile.action.my_profile', 'My Profile')
+      : t('core.nav.title.admin_page', 'Admin page')
+  return deriveBreadcrumbs(
+    visibleItems.value,
+    route.path,
+    fallbackTitle,
+    t('core.nav.title.administration', 'Administration'),
+    t('core.nav.title.admin_page', 'Admin page'),
+  )
+})
+
+const commandDestinations = computed(() =>
+  searchCommandDestinations(visibleItems.value, commandQuery.value),
+)
+
+function openCommandPalette(): void {
+  commandQuery.value = ''
+  commandPaletteOpen.value = true
+}
+
+function closeCommandPalette(): void {
+  commandPaletteOpen.value = false
+}
+
+async function openDestination(to: string): Promise<void> {
+  closeCommandPalette()
+  await router.push(to)
+}
+
+function handleCommandShortcut(event: KeyboardEvent): void {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === 'k') {
+    event.preventDefault()
+    openCommandPalette()
+  }
+  if (event.key === 'Escape' && commandPaletteOpen.value) closeCommandPalette()
+}
 
 const { smAndUp } = useDisplay()
 
@@ -61,6 +108,7 @@ prefersDark?.addEventListener('change', () => {
 })
 
 onMounted(async () => {
+  window.addEventListener('keydown', handleCommandShortcut)
   if (!profileStore.profile) {
     profileStore.fetchProfile().catch(() => undefined)
   }
@@ -73,6 +121,10 @@ onMounted(async () => {
       i18nStore.setLocale(preferredLocale).catch(() => undefined)
     }
   }
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleCommandShortcut)
 })
 
 async function handleLogout(): Promise<void> {
@@ -149,8 +201,56 @@ async function switchLocale(locale: string): Promise<void> {
       >
         <v-icon icon="mdi-menu" />
       </v-btn>
-      <v-app-bar-title>Pixely Platform</v-app-bar-title>
+      <v-app-bar-title>
+        <nav
+          class="d-flex align-center ga-1"
+          :aria-label="t('core.nav.title.breadcrumb', 'Breadcrumb')"
+        >
+          <template
+            v-for="(crumb, index) in breadcrumbs"
+            :key="`${crumb.label}-${index}`"
+          >
+            <v-icon
+              v-if="index > 0"
+              icon="mdi-chevron-right"
+              size="16"
+              aria-hidden="true"
+            />
+            <v-btn
+              v-if="crumb.to"
+              :to="crumb.to"
+              variant="text"
+              size="small"
+              class="text-none px-1"
+            >
+              {{ crumb.label }}
+            </v-btn>
+            <span
+              v-else
+              class="text-medium-emphasis"
+              :aria-current="index === breadcrumbs.length - 1 ? 'page' : undefined"
+            >
+              {{ crumb.label }}
+            </span>
+          </template>
+        </nav>
+      </v-app-bar-title>
       <v-spacer />
+
+      <v-btn
+        variant="text"
+        class="text-none mr-1"
+        :title="t('core.nav.action.open_command_palette', 'Open command palette')"
+        :aria-label="t('core.nav.action.open_command_palette', 'Open command palette')"
+        @click="openCommandPalette"
+      >
+        <v-icon
+          icon="mdi-magnify"
+          class="mr-1"
+        />
+        <span class="d-none d-sm-inline">{{ t('core.common.action.search', 'Search') }}</span>
+        <kbd class="ml-2 d-none d-md-inline">Ctrl/⌘ K</kbd>
+      </v-btn>
 
       <v-btn
         icon
@@ -233,6 +333,50 @@ async function switchLocale(locale: string): Promise<void> {
         </v-list>
       </v-menu>
     </v-app-bar>
+
+    <v-dialog
+      v-model="commandPaletteOpen"
+      max-width="640"
+      :aria-label="t('core.nav.title.command_palette', 'Navigation command palette')"
+      @click:outside="closeCommandPalette"
+    >
+      <v-card>
+        <v-card-text>
+          <v-text-field
+            v-model="commandQuery"
+            density="comfortable"
+            prepend-inner-icon="mdi-magnify"
+            :label="t('core.common.action.search', 'Search')"
+            :aria-label="t('core.common.action.search', 'Search')"
+            autofocus
+            clearable
+            hide-details
+            @keydown.enter="commandDestinations[0] && openDestination(commandDestinations[0].to)"
+          />
+        </v-card-text>
+
+        <v-list
+          v-if="commandDestinations.length"
+          density="comfortable"
+          :aria-label="t('core.nav.title.navigation_destinations', 'Navigation destinations')"
+        >
+          <v-list-item
+            v-for="destination in commandDestinations"
+            :key="destination.to"
+            :prepend-icon="destination.icon"
+            :title="destination.label"
+            :subtitle="destination.to"
+            @click="openDestination(destination.to)"
+          />
+        </v-list>
+        <v-card-text
+          v-else
+          class="text-medium-emphasis"
+        >
+          {{ t('core.nav.msg.empty_search_results', 'No visible navigation destinations match this search.') }}
+        </v-card-text>
+      </v-card>
+    </v-dialog>
 
     <v-main>
       <v-container fluid>

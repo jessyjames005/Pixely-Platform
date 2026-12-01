@@ -13,28 +13,22 @@ import UsersView from "@core/users/views/UsersView.vue";
 import RolesView from "@core/roles/views/RolesView.vue";
 import PermissionsView from "@core/roles/views/PermissionsView.vue";
 import SettingsView from "@core/settings/views/SettingsView.vue";
-import GalleryView from "@extensions/gallery/views/GalleryView.vue";
 import { useAuthStore } from "@core/auth/store/auth.store";
+import { useExtensionsStore } from "@core/extensions/store/extensions.store";
 import ExtensionsView from "@core/extensions/views/ExtensionsView.vue";
-import TranslationsView from "@extensions/translations/views/TranslationsView.vue";
 import ProfileView from '@core/users/views/ProfileView.vue'
-import TuleapDashboardView from "@extensions/tuleap/views/DashboardView.vue";
-import TuleapSprintPlanningView from "@extensions/tuleap/views/SprintPlanningView.vue";
-import TuleapSprintReviewView from "@extensions/tuleap/views/SprintReviewView.vue";
-import TuleapRetrospectiveView from "@extensions/tuleap/views/RetrospectiveView.vue";
-import TuleapSprintAnalyticsView from "@extensions/tuleap/views/SprintAnalyticsView.vue";
-import TuleapTeamSettingsView from "@extensions/tuleap/views/TeamSettingsView.vue";
-import TuleapSystemSettingsView from "@extensions/tuleap/views/SystemSettingsView.vue";
-import FilesView from "@extensions/files/views/FilesView.vue";
 import WebsitePagesView from "@core/websites/views/WebsitePagesView.vue";
 import WebsiteMenusView from "@core/websites/views/WebsiteMenusView.vue";
-import CinemaMovieView from "@extensions/cinema-movie/views/CinemaMovieView.vue";
 import PublicPageView from "@core/websites/views/PublicPageView.vue";
 import UserLayout from "@core/users/layouts/UserLayout.vue";
 import UserDashboardView from "@core/users/views/UserDashboardView.vue";
 import UserPreferencesView from "@core/users/views/UserPreferencesView.vue";
 import UserFavoritesView from "@core/users/views/UserFavoritesView.vue";
 import UserHistoryView from "@core/users/views/UserHistoryView.vue";
+import { syncExtensionRoutes } from "./extensionRouteRegistry";
+import { useNotify } from "@shared/composables/useNotify";
+import { translate as t } from "@shared/plugins/i18n";
+import { isAdminPath } from "@shared/navigation/navigationShell";
 import type { NavItem } from "@shared/navigation/types";
 
 const routes: RouteRecordRaw[] = [
@@ -55,11 +49,11 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: "/admin",
+    name: "admin.layout",
     component: AdminLayout,
     meta: { requiresAuth: true, requiresPermission: 'system.admin.access', surface: 'admin' as const },
     children: [
       { path: "", name: "admin.dashboard", component: DashboardView },
-      { path: "gallery", name: "admin.gallery", component: GalleryView, meta: { requiresPermission: 'gallery.photos.view' } },
       { path: "users", name: "admin.users", component: UsersView, meta: { requiresPermission: 'users.view' } },
       { path: "roles", name: "admin.roles", component: RolesView, meta: { requiresPermission: 'roles.view' } },
       { path: "permissions", name: "admin.permissions", component: PermissionsView, meta: { requiresPermission: 'roles.view' } },
@@ -69,23 +63,9 @@ const routes: RouteRecordRaw[] = [
         name: "admin.extensions",
         component: ExtensionsView,
       },
-      {
-        path: "translations",
-        name: "admin.translations",
-        component: TranslationsView,
-      },
-      { path: 'profile', name: 'admin.profile', component: ProfileView },
-      { path: 'tuleap/dashboard', name: 'admin.tuleap.dashboard', component: TuleapDashboardView },
-      { path: 'tuleap/planning', name: 'admin.tuleap.planning', component: TuleapSprintPlanningView },
-      { path: 'tuleap/review', name: 'admin.tuleap.review', component: TuleapSprintReviewView },
-      { path: 'tuleap/retrospective', name: 'admin.tuleap.retrospective', component: TuleapRetrospectiveView },
-      { path: 'tuleap/tendances', name: 'admin.tuleap.tendances', component: TuleapSprintAnalyticsView },
-      { path: 'tuleap/equipe', name: 'admin.tuleap.equipe', component: TuleapTeamSettingsView },
-      { path: 'tuleap/system', name: 'admin.tuleap.system', component: TuleapSystemSettingsView },
-      { path: 'files', name: 'admin.files', component: FilesView },
+      { path: 'profile', name: 'admin.profile', component: ProfileView, meta: { breadcrumbTitle: 'core.profile.action.my_profile' } },
       { path: 'website/pages', name: 'admin.website.pages', component: WebsitePagesView, meta: { requiresPermission: 'website.pages.view' } },
       { path: 'website/menus', name: 'admin.website.menus', component: WebsiteMenusView, meta: { requiresPermission: 'website.menus.view' } },
-      { path: 'cinema-movie', name: 'admin.cinema-movie', component: CinemaMovieView },
     ],
   },
   {
@@ -162,7 +142,8 @@ router.beforeEach(async (to) => {
     await authStore.checkAuth();
   }
 
-  const requiresAuth = to.meta.requiresAuth === true;
+  const isAdminDestination = isAdminPath(to.path);
+  const requiresAuth = to.meta.requiresAuth === true || isAdminDestination;
   const requiresPermission = to.meta.requiresPermission as string | undefined;
   const surface = to.meta.surface as string | undefined;
 
@@ -172,6 +153,75 @@ router.beforeEach(async (to) => {
 
   if (requiresPermission && authStore.user && !authStore.can(requiresPermission)) {
     return { name: "login" };
+  }
+
+  if (isAdminDestination && authStore.user) {
+    const extensionsStore = useExtensionsStore();
+    let extensionLoadingFailed = false;
+    try {
+      await extensionsStore.fetchNavigation(false, authStore.user.id);
+    } catch (error) {
+      // Core routes remain usable when runtime extension metadata is unavailable.
+      // This is an operational failure, not an authorization or silent fallback.
+      extensionLoadingFailed = true;
+      console.error("Extension navigation could not be loaded.", error);
+      const notify = useNotify();
+      notify.error(t(
+        "core.nav.msg.navigation_load_failed",
+        "Navigation could not be loaded. Core administration remains available.",
+      ));
+    }
+
+    const collectExtensionIds = (items: readonly NavItem[]): string[] =>
+      items.flatMap((item) => [
+        ...(item.extensionId ? [item.extensionId] : []),
+        ...(item.children ? collectExtensionIds(item.children) : []),
+      ]);
+
+    const extensionIds = extensionsStore.navigationLoaded
+      ? [...new Set(collectExtensionIds(extensionsStore.navigation))]
+      : [];
+
+    try {
+      await syncExtensionRoutes(router, extensionIds);
+    } catch (error) {
+      // Failed modules must not remove or replace Core routes; report the
+      // exact loader/registry failure while allowing the shell to continue.
+      extensionLoadingFailed = true;
+      console.error("Extension routes could not be loaded.", error);
+      const notify = useNotify();
+      notify.error(t(
+        "core.nav.msg.routes_load_failed",
+        "Extension routes could not be loaded. Core administration remains available.",
+      ));
+    }
+
+    const resolved = router.resolve(to.fullPath);
+    if (resolved.name !== to.name) {
+      if (resolved.name === "public.page" && !extensionLoadingFailed) {
+        const notify = useNotify();
+        notify.warning(t(
+          "core.nav.msg.extension_page_unavailable",
+          "This extension page is unavailable or no longer visible.",
+        ));
+        return { name: "admin.dashboard", replace: true };
+      }
+      if (resolved.name === "public.page") {
+        return { name: "admin.dashboard", replace: true };
+      }
+      return { path: to.fullPath, replace: true };
+    }
+
+    if (resolved.name === "public.page" && to.path.startsWith("/admin/")) {
+      if (!extensionLoadingFailed) {
+        const notify = useNotify();
+        notify.warning(t(
+          "core.nav.msg.extension_page_unavailable",
+          "This extension page is unavailable or no longer visible.",
+        ));
+      }
+      return { name: "admin.dashboard", replace: true };
+    }
   }
 
   if (to.name === "login" && authStore.user) {

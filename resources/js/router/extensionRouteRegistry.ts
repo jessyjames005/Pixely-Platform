@@ -22,6 +22,14 @@ export const extensionRouteLoaders: ExtensionRouteLoaders = {
   lyrics: () => import('@extensions/lyrics/routes'),
 }
 
+/** Reuse the static route allowlist wherever navigation destinations are filtered. */
+export function isExtensionRouteAllowlisted(
+  extensionId: string,
+  loaders: ExtensionRouteLoaders = extensionRouteLoaders,
+): boolean {
+  return Object.hasOwn(loaders, extensionId)
+}
+
 /** Track exactly which named routes this registry adds to each router instance. */
 const registeredRoutes = new WeakMap<Router, Map<string, string[]>>()
 
@@ -36,7 +44,7 @@ export async function syncExtensionRoutes(
   extensionIds: readonly string[],
   loaders: ExtensionRouteLoaders = extensionRouteLoaders,
 ): Promise<void> {
-  const requested = new Set(extensionIds.filter((id) => Object.hasOwn(loaders, id)))
+  const requested = new Set(extensionIds.filter((id) => isExtensionRouteAllowlisted(id, loaders)))
   const registered = registeredRoutes.get(router) ?? new Map<string, string[]>()
   registeredRoutes.set(router, registered)
 

@@ -7,6 +7,9 @@ import { navRegistry } from '@shared/navigation/registry'
 import { navLabel } from '@shared/navigation/types'
 import type { NavItem } from '@shared/navigation/types'
 import type { Surface } from '@shared/surface'
+import { useNotify } from '@shared/composables/useNotify'
+import { translate as t } from '@shared/plugins/i18n'
+import { isExtensionRouteAllowlisted } from '../../router/extensionRouteRegistry'
 
 export { navLabel }
 
@@ -33,7 +36,12 @@ export function filterItem(
   if (item.permission && !can(item.permission)) {
     return null
   }
-  if (item.extensionId && !extensionEnabled(item.extensionId)) {
+  // Extension entries are navigable only when they have a bundled route module;
+  // Core items intentionally have no extensionId and remain governed by permission only.
+  if (
+    item.extensionId
+    && (!extensionEnabled(item.extensionId) || !isExtensionRouteAllowlisted(item.extensionId))
+  ) {
     return null
   }
   if (item.children) {
@@ -80,7 +88,16 @@ export function useVisibleNav(surface: Surface = 'admin') {
 
   const loadNav = () => {
     if (!extensionsStore.navigationLoaded) {
-      extensionsStore.fetchNavigation(false, authStore.user?.id).catch(() => undefined)
+      extensionsStore.fetchNavigation(false, authStore.user?.id).catch((error: unknown) => {
+        // Keep Core navigation usable, but report the failed server metadata
+        // instead of silently hiding extension destinations.
+        console.error('Extension navigation could not be loaded.', error)
+        const notify = useNotify()
+        notify.error(t(
+          'core.nav.msg.navigation_load_failed',
+          'Navigation could not be loaded. Core administration remains available.',
+        ))
+      })
     }
   }
 

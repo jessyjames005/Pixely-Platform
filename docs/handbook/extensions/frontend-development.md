@@ -52,18 +52,24 @@ paths are relative to the Core admin layout.
 
 The Core route registry helper in
 `resources/js/router/extensionRouteRegistry.ts` has a static lazy-loader
-allowlist, but it is not currently wired into the live application router.
-Some extension views are still declared directly in
-`resources/js/router/index.ts`. Until the planned integration is completed,
-coordinate new route wiring with Core rather than assuming an extension's
-`routes.ts` will be loaded automatically. Never derive an import path from
-API data or dynamically import untrusted input.
+allowlist and is wired into the live application router. Before resolving a
+direct `/admin/...` URL, Core loads the server-filtered extension navigation,
+derives visible `extensionId` values, and synchronizes routes under the named
+`admin.layout` parent. Unknown or stale IDs are ignored or removed; loader and
+navigation failures are surfaced while Core admin routes remain available.
+Never derive an import path from API data or dynamically import untrusted input.
 
 This frontend route registry is distinct from the backend API route contract
 (`ExtensionRoutesInterface`). Backend routes still require server-side
 authentication and authorization. The server filters extension navigation by
 permission, but frontend route metadata or navigation visibility is not an
 authorization boundary.
+
+Core's Admin Shell command palette searches only permission-visible navigation
+leaves returned for the current server session. It must not be used as a
+resource-search, notification, or site-switching mechanism. Resource search,
+notification inbox, and site switching are deferred; the platform is currently
+single-site and exposes no site selector.
 
 ## UI, styles, and feedback
 

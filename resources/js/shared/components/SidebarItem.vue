@@ -72,7 +72,6 @@ function childClasses(): Record<string, unknown> {
           :class="itemClasses()"
           :prepend-icon="item.icon"
           :title="navLabel(item)"
-          :to="item.to"
         >
           <template #append>
             <v-icon
