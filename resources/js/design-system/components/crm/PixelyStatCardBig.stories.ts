@@ -21,8 +21,8 @@ export const Default: Story = {
         trend="+22%"
         trendDirection="up"
         icon="mdi-cart-outline"
-        iconColor="#5B5BF5"
-        iconBackground="#EDEDFE"
+        iconColor="primary"
+        iconBackground="rgba(var(--v-theme-primary), 0.12)"
       />
     `,
   }),
@@ -39,8 +39,8 @@ export const Declining: Story = {
         trend="-8.1%"
         trendDirection="down"
         icon="mdi-account-group-outline"
-        iconColor="#EF5350"
-        iconBackground="#FFEBEE"
+        iconColor="error"
+        iconBackground="rgba(var(--v-theme-error), 0.12)"
       />
     `,
   }),

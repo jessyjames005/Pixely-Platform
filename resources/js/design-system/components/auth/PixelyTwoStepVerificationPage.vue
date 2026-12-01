@@ -25,10 +25,10 @@ const code = computed(() => digits.value.join(''))
 </script>
 
 <template>
-  <div class="auth-layout d-flex align-center justify-center min-vh-100 bg-gray-light">
+  <div class="auth-layout d-flex align-center justify-center min-vh-100 bg-background">
     <v-card
       class="w-100 max-w-440 p-8"
-      :style="{ borderRadius: '24px', backgroundColor: '#FFFFFF' }"
+      :style="{ borderRadius: '24px', backgroundColor: 'rgb(var(--v-theme-surface))' }"
       elevation="0"
       border
     >
@@ -39,14 +39,14 @@ const code = computed(() => digits.value.join(''))
             width: '48px',
             height: '48px',
             borderRadius: '12px',
-            backgroundColor: '#EDEDFE',
+            backgroundColor: 'rgb(var(--v-theme-primary-light))',
             marginInline: 'auto',
           }"
         >
           <v-icon
             icon="mdi-letter-m"
             size="28"
-            color="#5B5BF5"
+            color="primary"
           />
         </div>
         <h1 class="text-h5 font-weight-bold mb-2">

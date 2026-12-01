@@ -50,17 +50,20 @@ Declare frontend routes in the extension's `routes.ts` as a default-exported
 declare the required permission in route metadata where applicable. Route
 paths are relative to the Core admin layout.
 
-Add a static lazy loader for the extension to
-`resources/js/router/extensionRouteRegistry.ts`. The registry is an explicit
-Core allowlist: never derive an import path from API data or dynamically import
-untrusted input. Core adds an extension's routes only when the authenticated
-user's server-filtered navigation includes that extension, and removes stale
-routes when it is no longer visible.
+The Core route registry helper in
+`resources/js/router/extensionRouteRegistry.ts` has a static lazy-loader
+allowlist, but it is not currently wired into the live application router.
+Some extension views are still declared directly in
+`resources/js/router/index.ts`. Until the planned integration is completed,
+coordinate new route wiring with Core rather than assuming an extension's
+`routes.ts` will be loaded automatically. Never derive an import path from
+API data or dynamically import untrusted input.
 
 This frontend route registry is distinct from the backend API route contract
 (`ExtensionRoutesInterface`). Backend routes still require server-side
-authentication and authorization; frontend route metadata or navigation
-visibility is not an authorization boundary.
+authentication and authorization. The server filters extension navigation by
+permission, but frontend route metadata or navigation visibility is not an
+authorization boundary.
 
 ## UI, styles, and feedback
 

@@ -6,7 +6,7 @@
  */
 
 <template>
-  <div style="padding: 40px; font-family: 'Inter', sans-serif; color: #1F2A44;">
+  <div class="pa-10 text-primary">
     <h1 class="text-h4 font-weight-bold mb-8">
       Pixely Design System
     </h1>
@@ -26,8 +26,8 @@
         trend-direction="up"
         hint="This quarter"
         icon="mdi-movie-outline"
-        icon-color="#5B5BF5"
-        icon-background="#EDEDFE"
+        icon-color="primary"
+        icon-background="rgba(var(--v-theme-primary), 0.12)"
       />
       <PixelyStatCard
         label="Upcoming Screenings"
@@ -36,8 +36,8 @@
         trend-direction="up"
         hint="This week"
         icon="mdi-calendar-clock"
-        icon-color="#4CAF50"
-        icon-background="#E8F5E9"
+        icon-color="success"
+        icon-background="rgba(var(--v-theme-success), 0.12)"
       />
       <PixelyStatCard
         label="Pending Approvals"
@@ -46,8 +46,8 @@
         trend-direction="flat"
         hint="Awaiting review"
         icon="mdi-alert-outline"
-        icon-color="#F2A93B"
-        icon-background="#FFF3E0"
+        icon-color="warning"
+        icon-background="rgba(var(--v-theme-warning), 0.12)"
       />
     </div>
 

@@ -2,33 +2,40 @@
 
 ## Current status
 
-Storybook is **not installed or configured** in this repository. There are no
-Storybook scripts or runtime commands to run today. Do not add a Storybook
-dependency, configuration, or CI job as part of ordinary extension work;
-integration requires a separate scoped decision.
+Storybook 8 is configured for Vue 3 and Vite in `.storybook/`. It discovers
+stories under `resources/js/` and `app/Extensions/**/resources/js/`. The
+preview installs the same Vuetify instance and shared CSS token foundation as
+the application. Reusable stories currently cover selected Design System and
+extension components; Storybook setup does not imply that every component or
+state has a story.
 
-These guidelines describe how extensions should document reusable components
-once the platform adopts Storybook. They are not a claim that stories are
-currently runnable.
+Run Storybook in the existing Node development container:
+
+```bash
+docker exec pixely_node bash -c "cd /var/www && npm run storybook"
+```
+
+Build the static Storybook in the same container with:
+
+```bash
+docker exec pixely_node bash -c "cd /var/www && npm run build-storybook"
+```
 
 ## What belongs in a story
 
-Storybook should focus on reusable components and design-system primitives,
-not full business workflows or route-level application behavior.
+Focus on reusable components and design-system primitives, not complete
+business workflows or route-level application behavior.
 
-When Storybook support is introduced:
-
-- Keep a story beside its component or in a colocated `stories/` directory,
-  following the eventual repository configuration.
-- Use typed Component Story Format (CSF) and the Vue 3 renderer selected by
-  the platform integration.
-- Reuse the platform's Vuetify/theme setup so examples match the application.
+- Keep a story beside its component or in a colocated `stories/` directory.
+- Use typed Component Story Format (CSF) with the Vue 3 renderer.
+- Reuse the configured Vuetify instance and shared theme tokens so examples
+  match the application.
 - Keep stories deterministic: use representative local props and fixtures,
   not live API requests or production user data.
 - Document component purpose, meaningful props, slots, and interaction
   expectations.
 
-Show the states relevant to each component, such as default, loading, empty,
+Show states relevant to each component, such as default, loading, empty,
 error, disabled, validation, and responsive variants. Not every component
 needs every state. Include keyboard behavior and accessible labels when they
 are part of the component contract.
@@ -41,9 +48,8 @@ Stories must not become an alternative API, authorization boundary, or
 extension discovery mechanism.
 
 Do not import components from API-provided paths or execute templates from
-untrusted data. Any future Storybook integration must remain a development
-tool and must not change the production bundle unless explicitly designed and
-reviewed.
+untrusted data. Storybook is a development tool and must not change the
+production bundle.
 
 ## Related guides
 

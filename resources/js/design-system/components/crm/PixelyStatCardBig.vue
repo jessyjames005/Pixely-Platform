@@ -18,17 +18,19 @@ const props = withDefaults(
     label: 'Metric',
     value: '0',
     icon: 'mdi-chart-line',
-    iconColor: '#5B5BF5',
-    iconBackground: '#EDEDFE',
+    iconColor: 'primary',
+    iconBackground: 'rgba(var(--v-theme-primary), 0.12)',
     trendDirection: 'up',
   },
 )
 
 const trendColor = computed(() => {
-  if (props.trendDirection === 'down') return '#EF5350'
-  if (props.trendDirection === 'flat') return '#9CA3AF'
-  return '#4CAF50'
+  if (props.trendDirection === 'down') return 'rgb(var(--v-theme-error))'
+  if (props.trendDirection === 'flat') return 'rgb(var(--v-theme-on-surface-variant))'
+  return 'rgb(var(--v-theme-success))'
 })
+
+const trendBackground = computed(() => `color-mix(in srgb, ${trendColor.value} 12%, transparent)`)
 
 const trendIcon = computed(() => {
   if (props.trendDirection === 'down') return 'mdi-arrow-down'
@@ -40,7 +42,7 @@ const trendIcon = computed(() => {
 <template>
   <v-card
     class="d-flex align-start justify-space-between py-5 px-6"
-    :style="{ borderRadius: '16px', padding: '24px', backgroundColor: '#FFFFFF' }"
+    :style="{ borderRadius: '16px', padding: '24px', backgroundColor: 'rgb(var(--v-theme-surface))' }"
     elevation="0"
     border
   >
@@ -75,10 +77,15 @@ const trendIcon = computed(() => {
       v-if="trend"
       size="small"
       variant="flat"
-      :style="{ backgroundColor: `${trendColor}1A`, color: trendColor, fontWeight: 600 }"
+      :style="{
+        backgroundColor: trendBackground,
+        color: 'rgb(var(--v-theme-on-surface))',
+        fontWeight: 600,
+      }"
     >
       <v-icon
         :icon="trendIcon"
+        :color="trendColor"
         size="14"
         start
       />

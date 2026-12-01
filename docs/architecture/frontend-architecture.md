@@ -12,12 +12,15 @@ The frontend follows a **domain-driven structure**: each Core module or backend 
 
 * Vue 3 (Composition API, `<script setup>`)
 * TypeScript
-* Vue Router (history mode)
-* Pinia (state management)
-* Vuetify (Material Design component library and theme system)
-* Vite (build tool, dev server)
+* Vue Router 5 (history mode)
+* Pinia 4 (state management)
+* Vuetify 4 (component library and theme system)
+* Vite 8 (build tool and dev server)
+* Storybook 8 (isolated Vue component development and documentation)
 
-Tailwind was removed in favour of Vuetify to avoid running two competing design systems in parallel (see ADR-0008). Storybook is planned for a later stage and is not yet integrated.
+Tailwind was removed in favour of Vuetify to avoid running two competing
+design systems in parallel (see ADR-0008). Storybook is configured in
+`.storybook/`; its stories cover selected shared and extension components.
 
 ---
 
@@ -52,14 +55,15 @@ Not every domain populates every subfolder — a domain only creates the folders
 resources/js/
 ├── app.ts            # Application entry point
 ├── App.vue            # Root component (delegates to the router)
-├── router/             # Vue Router configuration (imports views from every domain)
+├── router/             # Core route table and extension route registry helper
+├── design-system/      # Shared tokens and reusable Pixely components
 └── shared/
-    ├── components/      # Generic, reusable UI (BaseButton, BaseCard, BaseTable, ...)
-    ├── composables/      # Generic composables (useApi)
-    ├── layouts/           # Structural page shells (AdminLayout)
-    ├── services/          # apiClient (the only HTTP client, used by every domain's store)
-    ├── types/             # Shared JSON:API types (document, resource, error, pagination)
-    └── views/             # Cross-domain pages that don't belong to one domain (DashboardView)
+    ├── components/     # Generic, reusable UI (AdminNav, ConfirmDialog, NotifySnackbar)
+    ├── composables/    # Generic composables (useApi)
+    ├── layouts/        # Structural page shells (AdminLayout)
+    ├── services/       # apiClient (the only HTTP client, used by every domain's store)
+    ├── types/          # Shared JSON:API types (document, resource, error, pagination)
+    └── views/          # Cross-domain pages that don't belong to one domain (DashboardView)
 ```
 
 `shared/` holds only genuinely cross-domain code. A component, composable, or util used by a single domain lives in that domain's folder — it only moves to `shared/` once a second domain needs it.
@@ -71,7 +75,7 @@ resources/js/
 Vite and TypeScript are configured with one alias per domain, so imports stay readable regardless of the physical distance between `resources/js/` and `app/Core/*/resources/js/`:
 
 ```ts
-import BaseButton from '@shared/components/BaseButton.vue'
+import AdminNav from '@shared/components/AdminNav.vue'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { useRolesStore } from '@core/roles/store/roles.store'
 import { useGalleryStore } from '@extensions/gallery/store/gallery.store'
@@ -92,13 +96,22 @@ import { useGalleryStore } from '@extensions/gallery/store/gallery.store'
 
 # Entry Point
 
-`app.ts` is a single Vite entry point shared by two Laravel pages: the administration SPA (`/admin`, `/login`) and the Swagger UI documentation page (`/docs/api`, which reuses the same bundle to expose `SwaggerUIBundle` globally). It installs Pinia and the router, then conditionally mounts the Vue app only when a `#app` element exists on the page:
+`app.ts` is a single Vite entry point shared by the administration SPA
+(`/admin`, `/login`) and the Swagger UI documentation page (`/docs/api`, which
+reuses the same bundle to expose `SwaggerUIBundle` globally). It installs
+Pinia, the router, Vuetify and i18n, then conditionally mounts the Vue app only
+when a `#app` element exists on the page:
 
 ```ts
 const appElement = document.getElementById('app')
 
 if (appElement) {
-  createApp(App).use(createPinia()).use(router).mount(appElement)
+  createApp(App)
+    .use(createPinia())
+    .use(router)
+    .use(vuetify)
+    .use(i18nPlugin)
+    .mount(appElement)
 }
 ```
 
@@ -106,19 +119,30 @@ if (appElement) {
 
 # Routing
 
-`resources/js/router/index.ts` imports every domain's route-level view via its alias and assembles the full route table centrally — the router is the one place that legitimately knows about every domain.
+Core owns the application router and declares the authentication, admin, and
+public route table in `resources/js/router/index.ts`. It currently includes
+some extension views directly. Extensions may also declare route modules in
+their own `resources/js/routes.ts` files.
+
+`resources/js/router/extensionRouteRegistry.ts` contains a static loader
+allowlist and a tested route synchronization helper. The helper is not
+currently called by application code, so runtime extension-route registration
+is not yet active. Wiring it into the router is future work; API data must
+never provide import paths, and backend authorization remains authoritative.
 
 ```text
-/login             → LoginView (@core/auth)              (public)
-/admin             → AdminLayout (@shared)                 (requires authentication)
-  ├── ''             → DashboardView (@shared)
-  ├── 'gallery'       → GalleryView (@extensions/gallery)
-  ├── 'users'         → UsersView (@core/users)
-  ├── 'roles'         → RolesView (@core/roles)
-  └── 'settings'      → SettingsView (@core/settings)
+/login                 → LoginView (@core/auth)             (public)
+/admin                 → AdminLayout (@shared)              (requires authentication)
+  ├── ''               → DashboardView (@shared)
+  ├── 'users'           → UsersView (@core/users)
+  ├── 'roles'           → RolesView (@core/roles)
+  └── extension routes → currently declared through Core routing
 ```
 
-A global navigation guard (`router.beforeEach`) checks the current session via the Auth Pinia store before entering any route, redirecting to `/login` when authentication is required and missing, and to the dashboard when an authenticated user hits `/login`.
+A global navigation guard (`router.beforeEach`) checks the current session
+via the Auth Pinia store before entering protected routes. Client-side route
+metadata improves navigation UX but does not replace server-side
+authentication or authorization.
 
 ---
 
@@ -180,9 +204,22 @@ onMounted(() => execute(1, 20))
 
 ---
 
-# UI Components (Vuetify)
+# UI Components and Design System
 
-Pixely uses Vuetify as its component library and design token layer, rather than a set of hand-built `Base*` components. Vuetify's theme system **is** the Pixely Design System — colours, typography, and spacing are configured once, centrally, instead of duplicated per component.
+Vuetify is the primary component library. Selected reusable Pixely composites
+and their stories live under `resources/js/design-system/`; this does not
+replace Vuetify with a parallel component library.
+
+The semantic light and dark palettes are maintained in
+`resources/js/design-system/tokens/design-tokens.ts`. The Vuetify instance in
+`resources/js/shared/plugins/vuetify.ts` consumes those values for its
+`pixelyLight` and `pixelyDark` themes. The global SCSS foundation in
+`resources/js/shared/styles/design-system.scss` supplies spacing/shape/
+elevation tokens and theme-aware admin aliases. Inter is bundled locally
+through `@fontsource/inter` and preferred by the font stack.
+Prefer Vuetify semantic colors and utilities or these shared tokens over
+hard-coded palette values. The administration shell retains system, light and
+dark user preferences; the public website has a separate theme foundation.
 
 # UX Conventions
 
@@ -288,7 +325,9 @@ The previous hand-built components have been fully replaced:
 | `BaseFileInput`          | `v-file-input`                                 |
 | Layout shell             | `v-app` / `v-app-bar` / `v-navigation-drawer` / `v-main` |
 
-Only `AdminNav.vue` remains as a thin custom wrapper (a `v-list` of `v-list-item`s bound to routes) — everything else is used directly from Vuetify in each domain's views.
+`AdminNav.vue` is a thin custom navigation wrapper; selected reusable UI
+patterns are also provided by the Pixely Design System. Domain views should
+prefer Vuetify and those shared components over one-off controls.
 
 ## Styling
 
@@ -323,7 +362,11 @@ test: {
 }
 ```
 
-`shared/` components and composables (`BaseButton`, `BaseTable`, `BasePagination`, `useApi`, `apiClient`) have unit test coverage. Per-domain store/view test coverage is a future improvement — see `ROADMAP.md`, Quality section.
+Current frontend tests cover shared API helpers, navigation visibility, and
+the extension route-registry helper. Continue adding focused tests for
+behavior changes, including error and permission cases; do not treat the
+presence of registry-helper tests as evidence that the helper is wired into
+the live router.
 
 ---
 
@@ -349,8 +392,6 @@ Every API interaction is typed end-to-end, from the store action's return type d
 
 # Future Improvements
 
-* Vuetify integration and the Pixely Design System.
-* Storybook for isolated component development and documentation.
 * Store and view test coverage per domain.
 * JSON:API migration for `shared/types/api.ts` and `shared/services/apiClient.ts`.
 * Route-level code splitting.

@@ -40,7 +40,7 @@ onMounted(() => {
 <template>
   <v-card
     class="d-flex flex-column pa-0"
-    :style="{ borderRadius: '16px', padding: '0', backgroundColor: '#FFFFFF' }"
+    :style="{ borderRadius: '16px', padding: '0', backgroundColor: 'rgb(var(--v-theme-surface))' }"
     elevation="0"
     border
   >

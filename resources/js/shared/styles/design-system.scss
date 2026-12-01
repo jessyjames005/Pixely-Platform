@@ -8,7 +8,7 @@
 
 :root {
   /* Typography */
-  --px-font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --px-font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --px-font-size-xs: 0.75rem;
   --px-font-size-sm: 0.875rem;
   --px-font-size-md: 1rem;
@@ -64,6 +64,8 @@
   --px-admin-text: rgb(var(--v-theme-on-background));
   --px-admin-text-muted: rgb(var(--v-theme-on-surface-variant));
   --px-admin-primary: rgb(var(--v-theme-primary));
+  --px-admin-primary-hover: rgb(var(--v-theme-primary-hover));
+  --px-admin-primary-light: rgb(var(--v-theme-primary-light));
   --px-admin-border: rgb(var(--v-theme-outline));
   --px-admin-radius: var(--px-radius-lg);
   --px-admin-card-shadow: var(--px-elevation-1);

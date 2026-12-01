@@ -7,24 +7,56 @@
  */
 
 export const colors = {
-  primary: '#5B5BF5',
-  primaryDark: '#3F3FD1',
-  primaryLight: '#EDEDFE',
-  secondary: '#1F2A44',
-  success: '#4CAF50',
-  warning: '#F2A93B',
-  danger: '#EF5350',
-  info: '#03A9F4',
+  primary: '#6557E8',
+  primaryHover: '#5546D5',
+  primaryDark: '#5546D5',
+  primaryLight: '#F0EDFF',
+  secondary: '#667085',
+  success: '#16865A',
+  warning: '#B76E00',
+  error: '#D64545',
+  danger: '#D64545',
+  info: '#3975D7',
   surface: '#FFFFFF',
-  background: '#F5F6FA',
-  border: '#E4E7EE',
-  textPrimary: '#1F2A44',
-  textSecondary: '#6B7280',
-  textMuted: '#9CA3AF',
+  surfaceVariant: '#F0EDFF',
+  background: '#FAFAFC',
+  border: '#E4E6EF',
+  textPrimary: '#202238',
+  textSecondary: '#667085',
+  textMuted: '#667085',
+  onPrimary: '#FFFFFF',
+  onSecondary: '#FFFFFF',
+} as const
+
+export const darkColors = {
+  primary: '#B2A8FF',
+  primaryHover: '#C4BBFF',
+  primaryDark: '#C4BBFF',
+  primaryLight: '#39344F',
+  secondary: '#666577',
+  success: '#4CC98A',
+  warning: '#F0BD62',
+  error: '#FF8585',
+  danger: '#FF8585',
+  info: '#82B5FF',
+  surface: '#242530',
+  surfaceVariant: '#30313D',
+  background: '#191A22',
+  border: '#41424F',
+  textPrimary: '#F3F2FA',
+  textSecondary: '#C1C0CF',
+  textMuted: '#C1C0CF',
+  onPrimary: '#241E3E',
+  onSecondary: '#FFFFFF',
+} as const
+
+export const themes = {
+  light: colors,
+  dark: darkColors,
 } as const
 
 export const typography = {
-  fontFamily: "'Inter', 'Roboto', 'Helvetica Neue', Arial, sans-serif",
+  fontFamily: "'Inter', ui-sans-serif, system-ui, sans-serif",
   heading: {
     h1: { fontSize: '2rem', fontWeight: 700, lineHeight: 1.25 },
     h2: { fontSize: '1.5rem', fontWeight: 700, lineHeight: 1.3 },
@@ -57,13 +89,14 @@ export const radius = {
 
 export const elevation = {
   flat: 'none',
-  low: '0 1px 2px rgba(31, 42, 68, 0.06)',
-  medium: '0 4px 16px rgba(31, 42, 68, 0.08)',
-  high: '0 12px 32px rgba(31, 42, 68, 0.12)',
+  low: '0 1px 2px rgba(32, 34, 56, 0.06)',
+  medium: '0 4px 16px rgba(32, 34, 56, 0.08)',
+  high: '0 12px 32px rgba(32, 34, 56, 0.12)',
 } as const
 
 export type DesignTokens = {
   colors: typeof colors
+  themes: typeof themes
   typography: typeof typography
   spacing: typeof spacing
   radius: typeof radius
@@ -72,6 +105,7 @@ export type DesignTokens = {
 
 export const designTokens: DesignTokens = {
   colors,
+  themes,
   typography,
   spacing,
   radius,

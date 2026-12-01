@@ -5,6 +5,6 @@
  */
 
 export { designTokens, type DesignTokens } from './tokens/design-tokens'
-export { colors, typography, spacing, radius, elevation } from './tokens/design-tokens'
+export { colors, darkColors, themes, typography, spacing, radius, elevation } from './tokens/design-tokens'
 
 export * from './components'

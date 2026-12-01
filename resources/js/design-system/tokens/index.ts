@@ -3,4 +3,4 @@
  */
 
 export { designTokens, type DesignTokens } from './design-tokens'
-export { colors, typography, spacing, radius, elevation } from './design-tokens'
+export { colors, darkColors, themes, typography, spacing, radius, elevation } from './design-tokens'

@@ -41,14 +41,34 @@ Extensions declare capabilities; Core owns orchestration. In particular, route r
 
 The Extension Manager API now exposes the resolved capability list for each extension.
 
+## Website scope
+
+The capability model does not introduce a Website Workspace or multi-site
+support. Any Website Workspace work is scoped to the one website operated by
+the installation, in line with ADR-0010; it is not a tenant boundary or a
+mechanism for managing multiple independent websites.
+
 
 ## Frontend route registry
 
-Frontend page routes are declared in each built-in extension's `resources/js/routes.ts` file and are loaded through the Core registry in `resources/js/router/extensionRouteRegistry.ts`. The registry uses a static allowlist of lazy imports: API responses may select an extension ID, but cannot supply an import path or executable module.
+Some built-in extensions declare frontend routes in their own
+`resources/js/routes.ts` files. Core has a static loader allowlist and a
+tested synchronization helper in
+`resources/js/router/extensionRouteRegistry.ts`, but the application does not
+currently call that helper. Runtime registration through this helper is
+therefore not active yet; the current application router also declares some
+extension views directly.
 
-The router synchronizes these routes against the current user's server-filtered `/api/v1/extensions/navigation` response. Routes are added only for extensions represented in that response and removed when the extension is no longer visible, is disabled, or navigation refresh fails. Each frontend route must have a stable, extension-specific name and should declare its permission in route metadata where applicable. Unknown `/admin/*` paths must not fall through to public website pages.
+When Core wires the helper into the router, it must synchronize routes only
+from the authenticated user's server-filtered
+`/api/v1/extensions/navigation` response. API data may select a known
+extension ID, but must never provide an import path or executable module.
+Backend authorization remains authoritative; frontend route metadata is not
+an authorization boundary.
 
-This frontend registry is distinct from `ExtensionRoutesInterface`, which declares backend API route files. Adding a new built-in extension's frontend routes currently requires adding its lazy loader to the Core allowlist and declaring its routes in the extension's `resources/js/routes.ts` file.
+This frontend helper is distinct from `ExtensionRoutesInterface`, which
+declares backend API route files. Future integration must preserve the static
+allowlist and remove stale routes when an extension is no longer available.
 
 
 ## Trusted frontend block renderer contract
