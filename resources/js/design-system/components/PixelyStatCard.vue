@@ -1,19 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-
-type TrendDirection = 'up' | 'down' | 'flat'
+import type { PixelyStatCardProps } from './props'
 
 const props = withDefaults(
-  defineProps<{
-    label: string
-    value: string | number
-    icon?: string
-    iconColor?: string
-    iconBackground?: string
-    trend?: string
-    trendDirection?: TrendDirection
-    hint?: string
-  }>(),
+  defineProps<PixelyStatCardProps>(),
   {
     icon: 'mdi-chart-line',
     iconColor: 'primary',

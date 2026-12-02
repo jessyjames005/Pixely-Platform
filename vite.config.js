@@ -21,6 +21,9 @@ export default defineConfig(async () => {
     ].filter(Boolean),
     resolve: {
       alias: {
+        "@design-system": fileURLToPath(
+          new URL("./resources/js/design-system", import.meta.url),
+        ),
         "@shared": fileURLToPath(
           new URL("./resources/js/shared", import.meta.url),
         ),

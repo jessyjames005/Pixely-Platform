@@ -1,10 +1,7 @@
 <script setup lang="ts">
-defineProps<{
-  title?: string
-  subtitle?: string
-  heading?: string
-  description?: string
-}>()
+import type { PixelyCardProps } from './props'
+
+defineProps<PixelyCardProps>()
 </script>
 
 <template>

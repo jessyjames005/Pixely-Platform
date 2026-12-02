@@ -1,10 +1,9 @@
 <script setup lang="ts">
 // Main admin app shell: navigation drawer + top bar (user menu with
 // avatar, profile link, logout) + content area. Also where the user's
-// theme/density preferences are applied, since this is the one place
-// every admin screen mounts through.
+// density defaults are applied, since every admin screen mounts through it.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useTheme, useDisplay } from 'vuetify'
+import { useDisplay } from 'vuetify'
 import { useRoute, useRouter } from 'vue-router'
 import AdminNav from '../components/AdminNav.vue'
 import { useAuthStore } from '@core/auth/store/auth.store'
@@ -12,6 +11,8 @@ import { useProfileStore } from '@core/users/store/profile.store'
 import { useSettingsStore } from '@core/settings/store/settings.store'
 import { useI18nStore } from '@shared/store/i18n.store'
 import { translate as t } from '@shared/plugins/i18n'
+import { useNotify } from '@shared/composables/useNotify'
+import { useThemePreference } from '@shared/composables/useThemePreference'
 import { useVisibleNav } from '@shared/navigation/useVisibleNav'
 import {
   deriveBreadcrumbs,
@@ -51,7 +52,8 @@ const authStore = useAuthStore()
 const profileStore = useProfileStore()
 const settingsStore = useSettingsStore()
 const i18nStore = useI18nStore()
-const theme = useTheme()
+const notify = useNotify()
+const { isDark, setPreference } = useThemePreference()
 const NAV_RAIL_KEY = 'pixely.nav.rail'
 const drawer = ref<boolean | null>(null)
 const collapsed = ref(localStorage.getItem(NAV_RAIL_KEY) === 'true')
@@ -220,22 +222,9 @@ router.afterEach(() => {
   if (!smAndUp.value) drawer.value = false
 })
 
-const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)')
-
-function applyTheme(): void {
-  const pref = settingsStore.userSettings?.theme ?? 'system'
-  const wantsDark = pref === 'dark' || (pref === 'system' && !!prefersDark?.matches)
-  theme.global.name.value = wantsDark ? 'pixelyDark' : 'pixelyLight'
-}
-
 const densityDefaults = computed(() => ({
   global: { density: settingsStore.userSettings?.density ?? 'default' },
 }))
-
-watch(() => settingsStore.userSettings?.theme, applyTheme)
-prefersDark?.addEventListener('change', () => {
-  if ((settingsStore.userSettings?.theme ?? 'system') === 'system') applyTheme()
-})
 
 onMounted(async () => {
   window.addEventListener('keydown', handleCommandShortcut)
@@ -244,7 +233,6 @@ onMounted(async () => {
   }
   if (!settingsStore.userSettings) {
     await settingsStore.fetchUserSettings().catch(() => undefined)
-    applyTheme()
 
     const preferredLocale = settingsStore.userSettings?.locale
     if (preferredLocale) {
@@ -262,12 +250,16 @@ async function handleLogout(): Promise<void> {
   router.push({ name: 'login' })
 }
 
-const isDark = computed(() => theme.global.name.value === 'pixelyDark')
-
 async function toggleTheme(): Promise<void> {
-  const next = isDark.value ? 'light' : 'dark'
-  theme.global.name.value = next === 'dark' ? 'pixelyDark' : 'pixelyLight'
-  settingsStore.updateUserSettings({ theme: next }).catch(() => undefined)
+  try {
+    await setPreference(isDark.value ? 'light' : 'dark')
+  } catch {
+    // Keep the active theme unchanged and make the failed persistence visible.
+    notify.error(t(
+      'core.profile.msg.theme_save_failed',
+      'Could not save your theme preference. Please try again.',
+    ))
+  }
 }
 
 const LOCALES = [

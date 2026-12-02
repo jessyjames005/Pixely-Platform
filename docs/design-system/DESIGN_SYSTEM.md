@@ -9,16 +9,21 @@ website presentation remains separate from the administration theme.
 
 ## Tokens and themes
 
-`resources/js/design-system/tokens/design-tokens.ts` is the canonical source
-for semantic color palettes consumed by Vuetify. The exported `colors` object
-remains the light palette for existing consumers; `darkColors` and `themes`
-expose the coordinated dark palette and both theme variants. The module also
-exports JavaScript typography, spacing, shape and elevation values.
-`resources/js/shared/styles/design-system.scss` separately defines the CSS
-custom properties used by stylesheets; those CSS properties are not generated
-from the TypeScript tokens. Keep CSS values centralized there, use the
-Vuetify theme for semantic colors, and avoid copying either set into
-components.
+`resources/js/design-system/tokens/design-tokens.ts` is the sole editable
+source for semantic color palettes and the typography, spacing, shape,
+elevation, interaction, and layout token families. The exported `colors`
+object remains the light palette for existing consumers; `darkColors` and
+`themes` expose the coordinated dark palette and both theme variants.
+Vuetify consumes these palettes directly.
+
+The token block in `resources/js/shared/styles/design-system.scss` is
+generated from `stylesheetTokens` in the TypeScript module. Do not edit that
+block by hand. After changing token values, run
+`npm run generate:design-system-tokens`; `npm run check:design-system-tokens`
+checks that the committed stylesheet matches the source, and both the Vite
+and Storybook builds run that check. The surrounding stylesheet rules and
+Vuetify semantic aliases remain authored CSS; they map behavior and active
+theme values rather than duplicating raw token values.
 
 | Semantic token | Light | Dark |
 | --- | --- | --- |
@@ -52,8 +57,9 @@ The public website retains its separate, minimal theme foundation.
 
 ## Shared CSS tokens
 
-The global token layer is `resources/js/shared/styles/design-system.scss`,
-imported by `resources/js/app.ts` and Storybook. It provides:
+The global stylesheet token layer is
+`resources/js/shared/styles/design-system.scss`, imported by
+`resources/js/app.ts` and Storybook. Its generated block provides:
 
 | Family | Prefix | Examples |
 | --- | --- | --- |
@@ -68,6 +74,44 @@ imported by `resources/js/app.ts` and Storybook. It provides:
 Use these tokens for new platform-owned UI rather than adding arbitrary
 one-off values. Prefer Vuetify semantic colors and spacing utilities where
 they express the design intent.
+
+## Theme preference
+
+The account preference remains `system`, `light`, or `dark` and is persisted
+through Core's existing `useSettingsStore`. The pure
+`resolveEffectiveTheme` function and literal `ThemePreference` type live in
+the Design System and have no Core Settings dependency. The
+application-specific controller in
+`resources/js/shared/composables/useThemePreference.ts` resolves the saved
+preference to Vuetify's `pixelyLight` or `pixelyDark` theme while the admin
+shell is mounted. It watches operating-system color-scheme changes only while
+the saved preference is `system`, removes its media query listener when the
+admin shell unmounts, and restores the pre-admin Vuetify theme baseline when
+leaving admin. Public routes therefore keep their separate theme foundation.
+Preference updates are applied only after persistence succeeds.
+The profile preference form continues to show save errors inline; the shell's
+quick theme control reports failed saves through the shared error notification.
+
+`resolveEffectiveTheme` is also used by Storybook. The preview toolbar exposes
+all three user preferences and a simulated system light/dark setting, so a
+story can test either operating-system appearance while the preference is
+`system`.
+
+## Public frontend imports
+
+Import supported Design System components, token exports and theme types from
+the stable `@design-system` entry point:
+
+```ts
+import { PixelyCard, colors, resolveEffectiveTheme } from '@design-system'
+```
+
+The supported public component exports are explicitly listed in
+`resources/js/design-system/components/index.ts`. Auth-page and CRM-specific
+components remain outside that entry point; extensions should not import
+another extension's internal implementation through it.
+`PixelyCardProps` and `PixelyStatCardProps` are supported public types exported
+alongside their components.
 
 ## Component conventions
 
@@ -96,7 +140,8 @@ where possible.
 
 Storybook 8 is configured for Vue 3 and Vite in `.storybook/`, with stories
 discovered in `resources/js/` and extension frontend directories. Its preview
-uses the application Vuetify instance and shared CSS token foundation.
+uses the application Vuetify instance, shared CSS token foundation and
+production theme resolver.
 Reusable component stories exist for selected Design System and extension
 components; this does not mean every component or state is documented.
 

@@ -1,7 +1,7 @@
 // Vuetify themes consume the canonical semantic palettes from design tokens.
 import 'vuetify/styles'
 import { createVuetify, type ThemeDefinition } from 'vuetify'
-import { themes } from '../../design-system/tokens/design-tokens'
+import { themes } from '@design-system'
 
 type ThemePalette = (typeof themes)[keyof typeof themes]
 

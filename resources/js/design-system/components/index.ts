@@ -15,7 +15,5 @@ export { default as PixelyCalendar } from './calendar/PixelyCalendar.vue'
 
 export type {
   PixelyCardProps,
-} from './PixelyCard.vue'
-export type {
   PixelyStatCardProps,
-} from './PixelyStatCard.vue'
+} from './props'

@@ -8,6 +8,8 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "paths": {
+      "@design-system": ["./resources/js/design-system/index.ts"],
+      "@design-system/*": ["./resources/js/design-system/*"],
       "@shared/*": ["./resources/js/shared/*"],
       "@core/auth/*": ["./app/Core/Auth/resources/js/*"],
       "@core/users/*": ["./app/Core/Users/resources/js/*"],
