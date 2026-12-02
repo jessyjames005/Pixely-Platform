@@ -13,7 +13,37 @@ import { useSettingsStore } from '@core/settings/store/settings.store'
 import { useI18nStore } from '@shared/store/i18n.store'
 import { translate as t } from '@shared/plugins/i18n'
 import { useVisibleNav } from '@shared/navigation/useVisibleNav'
-import { deriveBreadcrumbs, searchCommandDestinations } from '@shared/navigation/navigationShell'
+import {
+  deriveBreadcrumbs,
+  moveCommandSelection,
+  normalizeAdminDestination,
+  searchCommandDestinations,
+} from '@shared/navigation/navigationShell'
+import {
+  flattenAdminSearchGroups,
+  useAdminSearch,
+  type AdminSearchDomain,
+} from '@shared/navigation/useAdminSearch'
+
+interface PaletteOption {
+  label: string
+  to: string
+}
+
+const SEARCH_DOMAIN_LABELS: Record<AdminSearchDomain, { key: string; fallback: string }> = {
+  users: { key: 'core.nav.title.search_group_users', fallback: 'Users' },
+  roles: { key: 'core.nav.title.search_group_roles', fallback: 'Roles' },
+  settings: { key: 'core.nav.title.search_group_settings', fallback: 'Settings' },
+  extensions: { key: 'core.nav.title.search_group_extensions', fallback: 'Extensions' },
+  website_engine: { key: 'core.nav.title.search_group_website_engine', fallback: 'Website Engine' },
+  files: { key: 'core.nav.title.search_group_files', fallback: 'Files' },
+  gallery: { key: 'core.nav.title.search_group_gallery', fallback: 'Gallery' },
+  cinema_movie: { key: 'core.nav.title.search_group_cinema_movie', fallback: 'Cinema Movie' },
+  music: { key: 'core.nav.title.search_group_music', fallback: 'Music' },
+  lyrics: { key: 'core.nav.title.search_group_lyrics', fallback: 'Lyrics' },
+  translations: { key: 'core.nav.title.search_group_translations', fallback: 'Translations' },
+  other: { key: 'core.nav.title.search_group_other', fallback: 'Other resources' },
+}
 
 const router = useRouter()
 const route = useRoute()
@@ -27,7 +57,15 @@ const drawer = ref<boolean | null>(null)
 const collapsed = ref(localStorage.getItem(NAV_RAIL_KEY) === 'true')
 const commandPaletteOpen = ref(false)
 const commandQuery = ref('')
+const activeOptionIndex = ref(-1)
 const { visibleItems } = useVisibleNav()
+
+const {
+  results: resourceSearchResults,
+  groups: resourceSearchGroups,
+  loading: resourceSearchLoading,
+  error: resourceSearchError,
+} = useAdminSearch(commandQuery, commandPaletteOpen)
 
 const breadcrumbs = computed(() => {
   const fallbackTitle = typeof route.meta.breadcrumbTitle === 'string'
@@ -48,18 +86,102 @@ const commandDestinations = computed(() =>
   searchCommandDestinations(visibleItems.value, commandQuery.value),
 )
 
+const indexedResourceGroups = computed(() => {
+  let index = commandDestinations.value.length
+  return resourceSearchGroups.value.map((group) => ({
+    domain: group.domain,
+    options: group.results.map((resource) => ({
+      resource,
+      index: index++,
+    })),
+  }))
+})
+
+const selectableOptions = computed<PaletteOption[]>(() => [
+  ...commandDestinations.value.map((destination) => ({
+    label: destination.label,
+    to: destination.to,
+  })),
+  ...flattenAdminSearchGroups(resourceSearchGroups.value),
+])
+
+const activeDescendant = computed(() =>
+  activeOptionIndex.value >= 0 && activeOptionIndex.value < selectableOptions.value.length
+    ? `command-palette-option-${activeOptionIndex.value}`
+    : undefined,
+)
+
+const commandSearchStatus = computed(() => {
+  if (resourceSearchLoading.value) {
+    return t('core.nav.msg.search_loading', 'Searching administration resources…')
+  }
+  if (resourceSearchError.value) {
+    return t('core.nav.msg.search_failed', 'Resource search failed. Visible navigation destinations are still available.')
+  }
+  return t(
+    'core.nav.msg.search_results_status',
+    ':resources resource results and :navigation navigation destinations.',
+    {
+      resources: resourceSearchResults.value.length,
+      navigation: commandDestinations.value.length,
+    },
+  )
+})
+
+function optionId(index: number): string {
+  return `command-palette-option-${index}`
+}
+
+function searchDomainLabel(domain: AdminSearchDomain): string {
+  const label = SEARCH_DOMAIN_LABELS[domain]
+  return t(label.key, label.fallback)
+}
+
 function openCommandPalette(): void {
   commandQuery.value = ''
+  activeOptionIndex.value = selectableOptions.value.length > 0 ? 0 : -1
   commandPaletteOpen.value = true
 }
 
 function closeCommandPalette(): void {
   commandPaletteOpen.value = false
+  activeOptionIndex.value = -1
 }
 
 async function openDestination(to: string): Promise<void> {
   closeCommandPalette()
-  await router.push(to)
+  const safeDestination = normalizeAdminDestination(to)
+  if (safeDestination) await router.push(safeDestination)
+}
+
+async function selectCommandOption(index: number): Promise<void> {
+  const option = selectableOptions.value[index]
+  if (option) await openDestination(option.to)
+}
+
+function handleCommandKeydown(event: KeyboardEvent): void {
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    activeOptionIndex.value = moveCommandSelection(
+      activeOptionIndex.value,
+      selectableOptions.value.length,
+      1,
+    )
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    activeOptionIndex.value = moveCommandSelection(
+      activeOptionIndex.value,
+      selectableOptions.value.length,
+      -1,
+    )
+  } else if (
+    event.key === 'Enter'
+    && activeOptionIndex.value >= 0
+    && activeOptionIndex.value < selectableOptions.value.length
+  ) {
+    event.preventDefault()
+    selectCommandOption(activeOptionIndex.value)
+  }
 }
 
 function handleCommandShortcut(event: KeyboardEvent): void {
@@ -69,6 +191,14 @@ function handleCommandShortcut(event: KeyboardEvent): void {
   }
   if (event.key === 'Escape' && commandPaletteOpen.value) closeCommandPalette()
 }
+
+watch(
+  selectableOptions,
+  (options) => {
+    activeOptionIndex.value = options.length > 0 ? 0 : -1
+  },
+  { flush: 'sync' },
+)
 
 const { smAndUp } = useDisplay()
 
@@ -337,6 +467,7 @@ async function switchLocale(locale: string): Promise<void> {
     <v-dialog
       v-model="commandPaletteOpen"
       max-width="640"
+      :fullscreen="!smAndUp"
       :aria-label="t('core.nav.title.command_palette', 'Navigation command palette')"
       @click:outside="closeCommandPalette"
     >
@@ -348,32 +479,105 @@ async function switchLocale(locale: string): Promise<void> {
             prepend-inner-icon="mdi-magnify"
             :label="t('core.common.action.search', 'Search')"
             :aria-label="t('core.common.action.search', 'Search')"
+            :aria-controls="selectableOptions.length ? 'command-palette-options' : undefined"
+            :aria-activedescendant="activeDescendant"
+            :aria-expanded="selectableOptions.length > 0"
+            aria-haspopup="listbox"
+            aria-autocomplete="list"
+            role="combobox"
             autofocus
             clearable
-            hide-details
-            @keydown.enter="commandDestinations[0] && openDestination(commandDestinations[0].to)"
+            @keydown="handleCommandKeydown"
           />
+          <div
+            class="d-flex align-center ga-2 mt-2 text-medium-emphasis text-body-small"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            <v-progress-circular
+              v-if="resourceSearchLoading"
+              indeterminate
+              size="16"
+              width="2"
+              aria-hidden="true"
+            />
+            {{ commandSearchStatus }}
+          </div>
         </v-card-text>
 
-        <v-list
-          v-if="commandDestinations.length"
-          density="comfortable"
-          :aria-label="t('core.nav.title.navigation_destinations', 'Navigation destinations')"
+        <v-alert
+          v-if="resourceSearchError"
+          type="error"
+          variant="tonal"
+          class="mx-4 mb-2"
+          role="alert"
         >
-          <v-list-item
-            v-for="destination in commandDestinations"
-            :key="destination.to"
-            :prepend-icon="destination.icon"
-            :title="destination.label"
-            :subtitle="destination.to"
-            @click="openDestination(destination.to)"
-          />
+          {{ t('core.nav.msg.search_failed', 'Resource search failed. Visible navigation destinations are still available.') }}
+        </v-alert>
+
+        <v-list
+          v-if="selectableOptions.length"
+          id="command-palette-options"
+          density="comfortable"
+          role="listbox"
+          :aria-label="t('core.nav.title.search_results', 'Administration search results')"
+        >
+          <div
+            v-if="commandDestinations.length"
+            role="group"
+            :aria-label="t('core.nav.title.navigation_destinations', 'Navigation destinations')"
+          >
+            <v-list-subheader>
+              {{ t('core.nav.title.navigation_destinations', 'Navigation destinations') }}
+            </v-list-subheader>
+            <v-list-item
+              v-for="(destination, index) in commandDestinations"
+              :id="optionId(index)"
+              :key="destination.to"
+              :prepend-icon="destination.icon"
+              role="option"
+              :aria-selected="activeOptionIndex === index"
+              :active="activeOptionIndex === index"
+              @click="selectCommandOption(index)"
+            >
+              <v-list-item-title>{{ destination.label }}</v-list-item-title>
+              <v-list-item-subtitle>{{ destination.to }}</v-list-item-subtitle>
+            </v-list-item>
+          </div>
+
+          <template
+            v-for="group in indexedResourceGroups"
+            :key="group.domain"
+          >
+            <v-divider v-if="commandDestinations.length || group.domain !== indexedResourceGroups[0]?.domain" />
+            <div
+              role="group"
+              :aria-label="searchDomainLabel(group.domain)"
+            >
+              <v-list-subheader>{{ searchDomainLabel(group.domain) }}</v-list-subheader>
+              <v-list-item
+                v-for="{ resource, index } in group.options"
+                :id="optionId(index)"
+                :key="resource.id"
+                role="option"
+                :aria-selected="activeOptionIndex === index"
+                :active="activeOptionIndex === index"
+                prepend-icon="mdi-file-document-outline"
+                @click="selectCommandOption(index)"
+              >
+                <v-list-item-title>{{ resource.label }}</v-list-item-title>
+              </v-list-item>
+            </div>
+          </template>
         </v-list>
         <v-card-text
-          v-else
+          v-if="!selectableOptions.length && !resourceSearchLoading"
           class="text-medium-emphasis"
         >
-          {{ t('core.nav.msg.empty_search_results', 'No visible navigation destinations match this search.') }}
+          {{ commandQuery.trim().length >= 2
+            ? t('core.nav.msg.no_search_results', 'No administration search results match this query.')
+            : t('core.nav.msg.empty_search_results', 'No visible navigation destinations match this search.') }}
         </v-card-text>
       </v-card>
     </v-dialog>

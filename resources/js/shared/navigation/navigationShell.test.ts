@@ -4,6 +4,8 @@ import {
   deriveBreadcrumbs,
   flattenCommandDestinations,
   isAdminPath,
+  moveCommandSelection,
+  normalizeAdminDestination,
   searchCommandDestinations,
 } from './navigationShell'
 
@@ -27,6 +29,24 @@ describe('navigation shell helpers', () => {
     expect(isAdminPath('/admin/music')).toBe(true)
     expect(isAdminPath('/administrator')).toBe(false)
     expect(isAdminPath('/music')).toBe(false)
+  })
+
+  // API-provided destinations must stay on the local admin surface.
+  it('normalizes only same-origin admin destinations', () => {
+    expect(normalizeAdminDestination('/admin/users', 'https://pixely.test')).toBe('/admin/users')
+    expect(normalizeAdminDestination('/admin/users?next=https://evil.test#external', 'https://pixely.test'))
+      .toBe('/admin/users')
+    expect(normalizeAdminDestination('//evil.test/admin', 'https://pixely.test')).toBeNull()
+    expect(normalizeAdminDestination('https://evil.test/admin', 'https://pixely.test')).toBeNull()
+    expect(normalizeAdminDestination('/admin/../login', 'https://pixely.test')).toBeNull()
+  })
+
+  // The text field remains focused while arrows wrap across the option list.
+  it('moves command selection in both directions and wraps at either end', () => {
+    expect(moveCommandSelection(-1, 3, 1)).toBe(0)
+    expect(moveCommandSelection(0, 3, -1)).toBe(2)
+    expect(moveCommandSelection(2, 3, 1)).toBe(0)
+    expect(moveCommandSelection(0, 0, 1)).toBe(-1)
   })
 
   it('includes only leaf destinations in command search results', () => {

@@ -155,13 +155,15 @@ authentication or authorization.
 
 The shared `AdminLayout` provides breadcrumbs derived from visible navigation
 and an accessible global command palette. Ctrl+K or Cmd+K and the header Search
-affordance open the palette. Palette results are leaves from the already
-permission-filtered, enabled navigation only; navigation groups are not
-destinations or commands. Pages outside the sidebar, such as My Profile, use a
-safe current-page breadcrumb fallback rather than inventing an unsafe group link.
+affordance open the palette. The palette keeps leaves from permission-filtered,
+enabled navigation as a separate group and adds debounced, API-backed resource
+results grouped by domain (P3.3 implementation present; validation and lot close
+pending). Resource destinations are restricted to same-origin `/admin` paths.
+Navigation groups are not destinations or commands. Pages outside the sidebar,
+such as My Profile, use a safe current-page breadcrumb fallback rather than
+inventing an unsafe group link.
 
-The palette is intentionally limited to visible navigation destinations.
-Resource search, a notification inbox, and a site switcher are deferred.
+A notification inbox and site switcher are deferred.
 This installation is single-site, so no site selector is part of the shell.
 Runtime extension entries are visible in the Admin drawer and command palette only
 when their `extensionId` is present in the static bundled-route allowlist. Core

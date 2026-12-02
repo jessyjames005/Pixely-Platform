@@ -19,6 +19,30 @@ export function isAdminPath(path: string): boolean {
   return path === '/admin' || path.startsWith('/admin/')
 }
 
+/** Normalize only same-origin admin paths before passing API results to the router. */
+export function normalizeAdminDestination(destination: string, origin = window.location.origin): string | null {
+  if (!destination.startsWith('/') || destination.startsWith('//') || destination.includes('\\')) {
+    return null
+  }
+
+  try {
+    const url = new URL(destination, origin)
+    if (url.origin !== origin || !isAdminPath(url.pathname)) return null
+
+    return url.pathname
+  } catch {
+    return null
+  }
+}
+
+/** Move through a command palette's options while wrapping at either end. */
+export function moveCommandSelection(current: number, count: number, direction: -1 | 1): number {
+  if (count === 0) return -1
+  if (current < 0) return direction === 1 ? 0 : count - 1
+
+  return (current + direction + count) % count
+}
+
 /** Flatten only real navigation destinations; navigation groups are never commands. */
 export function flattenCommandDestinations(items: readonly NavItem[]): CommandDestination[] {
   return items.flatMap((item) => {
