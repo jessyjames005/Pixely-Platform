@@ -157,8 +157,10 @@ The shared `AdminLayout` provides breadcrumbs derived from visible navigation
 and an accessible global command palette. Ctrl+K or Cmd+K and the header Search
 affordance open the palette. The palette keeps leaves from permission-filtered,
 enabled navigation as a separate group and adds debounced, API-backed resource
-results grouped by domain (P3.3 implementation present; validation and lot close
-pending). Resource destinations are restricted to same-origin `/admin` paths.
+results grouped by domain. Resource destinations are restricted to same-origin
+`/admin` paths. The API contract, provider authoring guidance, searchable
+inventory, security boundaries and regression-test locations are documented in
+[Global Administration Search](../development/admin-search.md).
 Navigation groups are not destinations or commands. Pages outside the sidebar,
 such as My Profile, use a safe current-page breadcrumb fallback rather than
 inventing an unsafe group link.

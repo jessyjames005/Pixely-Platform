@@ -9,6 +9,18 @@ All notable changes to Pixely Platform are documented in this file.
 
 ## Unreleased
 
+### Added — P3 global administration search
+
+- Extended the Ctrl/Cmd+K administration palette with permission-filtered,
+  domain-grouped results from Core and enabled extensions.
+- Added the authenticated `GET /api/v1/admin/search` API with bounded results
+  and explicit providers for Core, Website Engine, Files, Gallery, CinemaMovie,
+  Music, Lyrics and Translations.
+- Documented the API contract, provider authoring and security requirements in
+  `docs/development/admin-search.md`.
+- Focused backend and frontend regression tests are present but remain unrun;
+  final P3 validation and close are pending.
+
 ### Fixed — E2E suite stabilisation (22 failing Chromium/Firefox tests)
 
 - Administration navigation: the "Extensions" group no longer disappears for users without `system.extensions.view`. Extension entries are filtered by their own permission, so the `editor` role keeps Gallery (`withExtensionItems`, with unit tests).
