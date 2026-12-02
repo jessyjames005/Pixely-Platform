@@ -4,7 +4,7 @@ This roadmap defines the planned evolution of Pixely Platform from the initial p
 
 
 > **Current planning baseline — Planning Global V4.0 (refreshed 2 December 2026).**
-> The V4 execution sequence below is authoritative and supersedes older sprint orders and future-capability checklists wherever they conflict. Historical checklists remain for traceability, not as a second active backlog. The committed baseline is `e5f452406707c92309fa18df7fe64dd4091174c0` (`feat(admin): add P2 admin shell navigation`); P3.1 work is in progress in the working tree and is not part of that commit.
+> The V4 execution sequence below is authoritative and supersedes older sprint orders and future-capability checklists wherever they conflict. Historical checklists remain for traceability, not as a second active backlog. The committed baseline is `e5f452406707c92309fa18df7fe64dd4091174c0` (`feat(admin): add P2 admin shell navigation`); P3.1 and P3.2 are present in the current worktree but are not released or lot-closed.
 
 ## Current product and architecture baseline
 
@@ -24,13 +24,13 @@ The repository currently contains the following platform areas. Presence in the 
 
 ### Core platform
 
-- **Core namespaces present:** `AdminSearch` (P3.1 work in progress), `Api`, `Auth`, `Contracts`, `Extensions`, `Facades`, `Kernel`, `Providers`, `Registry`, `Roles`, `Settings`, `Surface`, `Tooling`, `Translations`, `Updates`, `Users`, `Versioning`, and `Websites`.
+- **Core namespaces present:** `AdminSearch` (P3.1/P3.2 in progress), `Api`, `Auth`, `Contracts`, `Extensions`, `Facades`, `Kernel`, `Providers`, `Registry`, `Roles`, `Settings`, `Surface`, `Tooling`, `Translations`, `Updates`, `Users`, `Versioning`, and `Websites`.
 - **Identity and access:** authentication, user/profile management, roles and permissions, session/surface authorization, and localization/settings.
 - **Extension runtime:** SDK v2 contracts and capabilities, discovery and lifecycle, extension state, migrations/upgrades, configuration, permissions, and administration.
 - **Distribution and operations:** signed extension Registry, package discovery, controlled installation/update flows, update history, tooling, and diagnostics.
 - **Website Engine:** single-site pages, menus/navigation, blocks, publication/preview, URLs, SEO, and public rendering.
 - **Shared API and UI foundations:** API/error/query infrastructure, OpenAPI/Swagger UI, Design System, Storybook, and the P2 Admin Shell.
-- **AdminSearch:** P3.1 API/provider implementation is in progress; it is not yet a completed or released feature.
+- **AdminSearch:** P3.1 API/provider contract and P3.2 extension providers are in progress; neither lot is closed or released.
 
 ### Extensions present in the repository
 
@@ -43,7 +43,7 @@ These extensions are at different maturity levels. CinemaMovie is the SDK refere
 | Workstream | Current status |
 |---|---|
 | P2 Admin Shell | Delivered and committed: server-filtered navigation, breadcrumbs, command palette, protected admin routes, and allowlisted extension routes. |
-| P3 Global administration search | **In progress — P3.1** API/provider contract and Core providers are in the working tree; focused backend tests and PHP style checks pass. Full lot validation is pending. P3.2 extension providers, P3.3 palette results, and P3.4 documentation/regression close remain. |
+| P3 Global administration search | **In progress — P3.2** P3.1 Core contract and P3.2 extension inventory/providers are present in the worktree. The two focused admin-search feature files pass (12 tests, 136 assertions); targeted PHP_CodeSniffer passes for the changed PHP files. Full CI validation and lot close remain pending. P3.3 palette results and P3.4 documentation/regression close remain; P3 is not closed. |
 | U18 stable-release preparation | U18.1–U18.4 implementation is recorded as complete; release documentation, demonstrated backup/restore, a green browser E2E run, and clean lint/static-analysis gates remain release work. |
 | S3 Website Engine / S4 public extension contracts | Delivered; see the V4 sequence and corresponding sections. |
 | S5–S11 Gallery and R1 | Upcoming after the stabilisation/release gates. |
@@ -62,8 +62,8 @@ P2 currently searches visible navigation destinations only. P3 adds resource res
 
 #### Lots
 
-- **P3.1 — Search API and provider contract (implementation present; validation pending):** authenticated `/api/v1/admin/search`, bounded results, explicit provider registration, and Core providers for users, roles, settings, extensions, Website Engine pages and menus. Focused feature tests pass (8 tests, 47 assertions) and targeted PHP_CodeSniffer passes. The full CI suite has not been run for this lot, so P3.1 is not closed and P3.2 remains blocked by the lot gate.
-- **P3.2 — Extension search providers (planned):** inventory enabled extensions and add explicit providers for every in-scope searchable administration resource, including permission checks and safe result summaries. A resource is not searchable until its provider is implemented and tested.
+- **P3.1 — Search API and provider contract (implementation present; validation pending):** authenticated `/api/v1/admin/search`, bounded results, explicit provider registration, and Core providers for users, roles, settings, extensions, Website Engine pages and menus. Focused feature tests pass (8 tests, 47 assertions) and targeted PHP_CodeSniffer passes. The full CI suite has not been run for this lot, so P3.1 remains open.
+- **P3.2 — Extension search providers (implementation present; focused validation passed; lot remains open):** explicit provider tags are added by each extension's existing service provider, which the Kernel registers only for enabled extensions. Providers cover Files filenames, Gallery photo titles, CinemaMovie original/translated movie titles, genre names and Cinema user names, Music track/album/artist/genre names and Music user names, Lyrics artist/title/source metadata, and enabled extension translation module/group/key labels. Separate user records require both their existing `*.users.view` permission and the main admin route's view permission; search and result summaries use names only, never email or account credentials. Other results use their corresponding resource view permission and existing admin route. CinemaMovie screenings/events are deferred because they have no admin API or admin destination. Tuleap search is deferred because it has no dedicated data-view permission: team names are personal data, retrospective text is sensitive, configuration values are prohibited, and project/milestone records originate from remote Tuleap data. ExamplePage is explicitly excluded because it owns no admin resources, navigation, permissions, or admin destination. No Tuleap or ExamplePage provider is registered. Focused API/provider tests pass (12 tests, 136 assertions across the two targeted files); targeted PHP_CodeSniffer passes. No full test suite or broader CI gate was run; this is not a P3.2 or sprint closure.
 - **P3.3 — Command palette integration (planned):** query the API from the existing Ctrl/Cmd+K palette; group results by domain, support keyboard navigation and display loading, empty and error states accessibly.
 - **P3.4 — Documentation and sprint close (planned):** document provider authoring and API behavior; add focused backend/frontend tests and validate authorization, sensitive-data exclusion, result limits and navigation.
 
