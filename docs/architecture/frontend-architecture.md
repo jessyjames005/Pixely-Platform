@@ -153,13 +153,30 @@ authentication or authorization.
 
 ## Admin Shell Navigation
 
-The shared `AdminLayout` provides breadcrumbs derived from visible navigation
-and an accessible global command palette. Ctrl+K or Cmd+K and the header Search
-affordance open the palette. The palette keeps leaves from permission-filtered,
-enabled navigation as a separate group and adds debounced, API-backed resource
-results grouped by domain. Resource destinations are restricted to same-origin
-`/admin` paths. The API contract, provider authoring guidance, searchable
-inventory, security boundaries and regression-test locations are documented in
+`AdminLayout` remains the admin shell orchestrator. It composes Vuetify's
+navigation drawer, app bar and main content area; shell-specific visual rules
+live in `resources/js/shared/styles/admin-shell.scss` and consume the P4
+semantic theme aliases and Design System CSS tokens. The drawer is permanent
+and can collapse to a rail on desktop; its rail preference is stored locally.
+On mobile it is temporary and closes after route navigation. The shared `AdminNav`
+continues to render the existing visibility-filtered navigation registry and
+provides the drawer's brand lockup.
+
+The app bar provides route-derived breadcrumbs, the global command palette,
+theme and locale controls, and the user profile/logout menu. The main content
+uses a shared maximum width and token-based responsive gutters. `AdminLayout`
+continues to apply the user's Vuetify density preference to the shell and
+descendant screens. These layout rules do not change navigation, route
+registration, authorization, or extension integration contracts.
+
+Breadcrumbs derive from visible navigation. Ctrl+K or Cmd+K and the header
+Search affordance open the accessible command palette. The palette keeps leaves
+from permission-filtered, enabled navigation as a separate group and adds
+debounced, API-backed resource results grouped by domain. Resource destinations
+are restricted to same-origin `/admin` paths. Its keyboard behavior and loading,
+empty and error states remain part of the shell contract. The API contract,
+provider authoring guidance, searchable inventory, security boundaries and
+regression-test locations are documented in
 [Global Administration Search](../development/admin-search.md).
 Navigation groups are not destinations or commands. Pages outside the sidebar,
 such as My Profile, use a safe current-page breadcrumb fallback rather than

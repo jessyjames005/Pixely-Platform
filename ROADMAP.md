@@ -44,7 +44,7 @@ These extensions are at different maturity levels. CinemaMovie is the SDK refere
 |---|---|
 | P2 Admin Shell | Delivered and committed: server-filtered navigation, breadcrumbs, command palette, protected admin routes, and allowlisted extension routes. |
 | P3 Global administration search | **In progress — P3.4 close pending.** P3.1–P3.3 are committed. Provider/API documentation and roadmap/changelog updates are present. Focused backend and frontend regression tests exist, but were not run as requested. Targeted frontend ESLint and `git diff --check` passed; full quality/CI validation and test execution remain pending, so P3 is not closed. |
-| P4–P9 approved UI implementation sequence | **P4 Design System in progress; P5–P9 planned.** See the approved sequence and dependencies below. P5 must not start until the known authorization-guard redirect issue is investigated and resolved. |
+| P4–P9 approved UI implementation sequence | **P4 user-validated; P5 Admin Shell in progress.** The authorization-guard preflight is resolved with focused regression coverage. Full CI was not rerun after P4's final correction; see the sequence below. |
 | U18 stable-release preparation | U18.1–U18.4 implementation is recorded as complete; release documentation, demonstrated backup/restore, a green browser E2E run, and clean lint/static-analysis gates remain release work. |
 | S3 Website Engine / S4 public extension contracts | Delivered; see the V4 sequence and corresponding sections. |
 | S5–S11 Gallery and R1 | Upcoming after the stabilisation/release gates. |
@@ -81,19 +81,21 @@ future lots remain planned until individually started and validated.
 
 | Lot | Scope | Status | Dependency / gate |
 |---|---|---|---|
-| **P4 — Design System** | Canonical tokens and generated stylesheet, centralized theme preference resolution, stable public component imports, Storybook theme controls, focused tests and decision documentation. | **In progress.** | Approved P3.1 architecture report. |
-| **P5 — Admin Shell** | Implement the approved admin shell experience using P4 public components and tokens. Preserve route, auth and SDK/navigation contracts. | Planned. | P4 validated. Before starting P5, investigate and resolve the known authorization-guard redirect issue and add/verify regression coverage for its intended redirect behavior. |
+| **P4 — Design System** | Canonical tokens and generated stylesheet, centralized theme preference resolution, stable public component imports, Storybook theme controls, focused tests and decision documentation. | **User-validated.** Full CI was not rerun after the final theme-scope correction. | Approved P3.1 architecture report. |
+| **P5 — Admin Shell** | Refine the approved admin shell experience using P4 public tokens and components. Preserve route, auth and SDK/navigation contracts. | **In progress.** | P4 user validation. Authorization-guard preflight resolved; focused regression coverage is in `resources/js/router/routeGuard.test.ts`. |
 | **P6 — Dashboard** | Implement the approved dashboard experience within the existing application architecture. | Planned. | P5 validated; use the established shell and Design System. |
 | **P7 — Extension pilot** | Deliver the selected extension UI pilot through supported public Design System and extension integration contracts. | Planned. | P5 and P6 validated; confirm the pilot uses supported interfaces without changing SDK v2 contracts. |
 | **P8 — Extension Manager and Marketplace** | Implement the extension management and marketplace UI based on the validated pilot and existing extension lifecycle/distribution contracts. | Planned. | P7 validated; preserve existing lifecycle, route, authorization and SDK contracts. |
 | **P9 — Progressive migration and final validation** | Migrate agreed UI surfaces incrementally, then run final regression, accessibility and build validation across the delivered sequence. | Planned. | P4–P8 validated; define migration slices and acceptance evidence before each change. |
 
 P4 is not a shell redesign and does not authorize changes to route/auth guards,
-extension SDK contracts or navigation behavior. The P5 redirect issue is an
-entry gate, not permission to change authorization semantics: diagnose the
-existing failure, preserve intended access control, and validate the correction
-before P5 begins. Each lot remains subject to its own acceptance and validation
-gate; no future lot is considered complete by this plan.
+extension SDK contracts or navigation behavior. The P5 authorization preflight
+is resolved: authenticated users without `system.admin.access` are sent to
+`account.dashboard`, with focused redirect regression coverage in
+`resources/js/router/routeGuard.test.ts`. P4 user validation is recorded, but
+full CI was not rerun after its final theme-scope correction. Each lot remains
+subject to its own acceptance and validation gate; no future lot is considered
+complete by this plan.
 
 ## Verified starting point
 

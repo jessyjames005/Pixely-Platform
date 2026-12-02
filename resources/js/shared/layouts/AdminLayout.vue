@@ -5,6 +5,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useRoute, useRouter } from 'vue-router'
+import '../styles/admin-shell.scss'
 import AdminNav from '../components/AdminNav.vue'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { useProfileStore } from '@core/users/store/profile.store'
@@ -285,6 +286,7 @@ async function switchLocale(locale: string): Promise<void> {
   <v-defaults-provider :defaults="densityDefaults">
     <v-navigation-drawer
       v-model="drawer"
+      class="admin-shell__drawer"
       :permanent="permanent"
       :rail="rail"
       mobile-break-point="sm"
@@ -312,7 +314,7 @@ async function switchLocale(locale: string): Promise<void> {
       </template>
     </v-navigation-drawer>
 
-    <v-app-bar>
+    <v-app-bar class="admin-shell__app-bar">
       <v-btn
         v-if="!smAndUp"
         icon
@@ -325,7 +327,7 @@ async function switchLocale(locale: string): Promise<void> {
       </v-btn>
       <v-app-bar-title>
         <nav
-          class="d-flex align-center ga-1"
+          class="admin-shell__breadcrumbs d-flex align-center ga-1"
           :aria-label="t('core.nav.title.breadcrumb', 'Breadcrumb')"
         >
           <template
@@ -389,7 +391,7 @@ async function switchLocale(locale: string): Promise<void> {
             icon
             :title="t('core.profile.preference.locale', 'Language')"
           >
-            <span style="font-size: 20px">{{ currentLocaleFlag() }}</span>
+            <span class="admin-shell__locale-flag">{{ currentLocaleFlag() }}</span>
           </v-btn>
         </template>
         <v-list
@@ -404,8 +406,7 @@ async function switchLocale(locale: string): Promise<void> {
           >
             <template #prepend>
               <span
-                style="font-size: 20px"
-                class="mr-3"
+                class="admin-shell__locale-flag mr-3"
               >{{ locale.flag }}</span>
             </template>
             <v-list-item-title>{{ locale.name }} <span class="text-medium-emphasis">({{ locale.native }})</span></v-list-item-title>
@@ -419,6 +420,7 @@ async function switchLocale(locale: string): Promise<void> {
             v-bind="props"
             variant="text"
             class="text-none"
+            :aria-label="authStore.user?.email ?? t('core.profile.action.my_profile', 'My Profile')"
           >
             <v-avatar
               size="32"
@@ -436,7 +438,7 @@ async function switchLocale(locale: string): Promise<void> {
                 size="20"
               />
             </v-avatar>
-            {{ authStore.user?.email }}
+            <span class="admin-shell__user-email">{{ authStore.user?.email }}</span>
           </v-btn>
         </template>
 
@@ -574,8 +576,11 @@ async function switchLocale(locale: string): Promise<void> {
       </v-card>
     </v-dialog>
 
-    <v-main>
-      <v-container fluid>
+    <v-main class="admin-shell__main">
+      <v-container
+        fluid
+        class="admin-shell__content"
+      >
         <router-view />
       </v-container>
     </v-main>
