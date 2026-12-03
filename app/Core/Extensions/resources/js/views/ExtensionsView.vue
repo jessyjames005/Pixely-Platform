@@ -151,6 +151,7 @@ const { execute: submitUninstall } = useApi(extensionsStore.uninstall);
 onMounted(() => {
   if (authStore.can('system.extensions.view')) {
     fetchExtensions();
+    extensionsStore.fetchNavigation(true);
   }
 });
 
