@@ -14,6 +14,7 @@ import RolesView from "@core/roles/views/RolesView.vue";
 import PermissionsView from "@core/roles/views/PermissionsView.vue";
 import SettingsView from "@core/settings/views/SettingsView.vue";
 import ExtensionsView from "@core/extensions/views/ExtensionsView.vue";
+import MarketplaceView from "@core/extensions/views/MarketplaceView.vue";
 import ProfileView from '@core/users/views/ProfileView.vue'
 import WebsitePagesView from "@core/websites/views/WebsitePagesView.vue";
 import WebsiteMenusView from "@core/websites/views/WebsiteMenusView.vue";
@@ -56,6 +57,12 @@ const routes: RouteRecordRaw[] = [
         path: "extensions",
         name: "admin.extensions",
         component: ExtensionsView,
+      },
+      {
+        path: "extensions/marketplace",
+        name: "admin.extensions.marketplace",
+        component: MarketplaceView,
+        meta: { requiresPermission: 'system.extensions.view' },
       },
       { path: 'profile', name: 'admin.profile', component: ProfileView, meta: { breadcrumbTitle: 'core.profile.action.my_profile' } },
       { path: 'website/pages', name: 'admin.website.pages', component: WebsitePagesView, meta: { requiresPermission: 'website.pages.view' } },

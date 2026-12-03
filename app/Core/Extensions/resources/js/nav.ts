@@ -14,5 +14,11 @@ export const extensionsNavItem: NavItem = {
       icon: 'mdi-cog-outline',
       permission: 'system.extensions.manage',
     },
+    {
+      label: () => t('core.extensions.tab.marketplace', 'Marketplace'),
+      to: '/admin/extensions/marketplace',
+      icon: 'mdi-storefront-outline',
+      permission: 'system.extensions.view',
+    },
   ],
 }
