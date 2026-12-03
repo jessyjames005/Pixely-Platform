@@ -23,9 +23,6 @@ const slug = computed(() => {
   return typeof value === 'string' && value !== '' ? value : 'home'
 })
 
-// "/" redirects to /pixely-movies in the router; "/home" stays the website's
-// own CMS home page and is no longer treated as a Pixely Movies route.
-
 const isCinemaHome = computed(() => slug.value === 'pixely-movies')
 const isCinemaPeople = computed(() => slug.value === 'pixely-movies/people')
 const isCinemaPerson = computed(() => slug.value.startsWith('pixely-movies/person/'))
@@ -107,49 +104,57 @@ watch(page, (value) => {
       <TmdbMovieDetailContent :tmdb-id="tmdbMovieId" />
     </template>
 
-    <!-- Loading / 404 for regular website pages -->
-    <section v-else-if="loading" class="website-shell website-state">
-      Loading…
-    </section>
+    <!-- Loading / 404 / Default Page View -->
+    <template v-else>
+      <WebsiteLayout>
+        <div class="website-shell mx-auto px-6 py-8" style="max-width: 1120px; min-height: 60vh;">
+          <v-card v-if="loading" elevation="0" border class="pa-12 text-center">
+            <v-progress-circular indeterminate color="primary" size="48" class="mb-4" />
+            <div class="text-body-1 text-medium-emphasis">Loading page content…</div>
+          </v-card>
 
-    <section v-else-if="notFound" class="website-shell website-state">
-      <p class="website-eyebrow">404</p>
-      <h1>Page not found</h1>
-      <p>The page you requested does not exist or is not published.</p>
-    </section>
+          <v-card v-else-if="notFound" elevation="0" border class="pa-12 text-center">
+            <div class="text-h1 font-weight-bold text-primary mb-2">404</div>
+            <h1 class="text-h5 font-weight-bold mb-2">Page not found</h1>
+            <p class="text-body-1 text-medium-emphasis mb-6">The page you requested does not exist or is not published.</p>
+            <v-btn color="primary" to="/" variant="flat">Return Home</v-btn>
+          </v-card>
 
-    <!-- Default Website Page View -->
-    <WebsiteLayout v-else>
-      <article
-        v-if="page"
-        class="website-shell website-page"
-      >
-        <header class="website-page__header">
-          <p class="website-eyebrow">Pixely Platform</p>
-          <h1>{{ page.title }}</h1>
-        </header>
-
-        <section class="website-page__content">
-          <template
-            v-for="(block, index) in page.blocks"
-            :key="index"
+          <article
+            v-else-if="page"
+            class="website-page py-6"
           >
-            <h2 v-if="block.type === 'heading'">
-              {{ block.text || block.content }}
-            </h2>
-            <p v-else-if="block.type === 'paragraph'">
-              {{ block.text || block.content }}
-            </p>
-            <a
-              v-else-if="block.type === 'cta' && typeof (block.href || block.content) === 'string'"
-              class="website-button"
-              :href="block.href || block.content"
-            >
-              {{ block.text || block.title || 'Click' }}
-            </a>
-          </template>
-        </section>
-      </article>
-    </WebsiteLayout>
+            <header class="website-page__header mb-8 pb-4 border-bottom">
+              <span class="text-caption text-uppercase text-primary font-weight-bold tracking-wider mb-2 d-block">Pixely Platform</span>
+              <h1 class="text-h3 font-weight-bold mb-3">{{ page.title }}</h1>
+            </header>
+
+            <section class="website-page__content d-flex flex-column ga-4">
+              <template
+                v-for="(block, index) in page.blocks"
+                :key="index"
+              >
+                <h2 v-if="block.type === 'heading'" class="text-h5 font-weight-bold mt-4 mb-2">
+                  {{ block.text || block.content }}
+                </h2>
+                <p v-else-if="block.type === 'paragraph'" class="text-body-1 text-medium-emphasis lh-relaxed">
+                  {{ block.text || block.content }}
+                </p>
+                <div v-else-if="block.type === 'cta' && typeof (block.href || block.content) === 'string'" class="my-4">
+                  <v-btn
+                    color="primary"
+                    variant="flat"
+                    :href="block.href || block.content"
+                    size="large"
+                  >
+                    {{ block.text || block.title || 'Click here' }}
+                  </v-btn>
+                </div>
+              </template>
+            </section>
+          </article>
+        </div>
+      </WebsiteLayout>
+    </template>
   </div>
 </template>
