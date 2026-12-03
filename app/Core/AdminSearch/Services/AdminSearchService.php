@@ -33,17 +33,18 @@ final class AdminSearchService
         $providerResults = [];
 
         foreach ($this->providers->all() as $provider) {
-            $providerResults[] = array_values(array_slice(
+            $providerResults[] = array_slice(
                 $provider->search($query, $limit, $user),
                 0,
                 $limit,
-            ));
+            );
         }
 
         $results = [];
         for ($offset = 0; count($results) < $limit; $offset++) {
             $foundAtOffset = false;
 
+            /** @var array<int, AdminSearchResult> $domainResults */
             foreach ($providerResults as $domainResults) {
                 if (! isset($domainResults[$offset])) {
                     continue;
@@ -51,10 +52,6 @@ final class AdminSearchService
 
                 $foundAtOffset = true;
                 $result = $domainResults[$offset];
-
-                if (! $result instanceof AdminSearchResult) {
-                    throw new \LogicException('Admin search providers must return AdminSearchResult values.');
-                }
 
                 $results[] = $result->toArray();
 

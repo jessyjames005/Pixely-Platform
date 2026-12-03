@@ -29,7 +29,7 @@ final class AuthServiceProvider extends ServiceProvider
         $this->registerPasswordResetUrl();
         $this->registerRateLimiters();
 
-        $this->app->router
+        $this->app['router']
             ->middleware('api')
             ->prefix('api/v1')
             ->group(

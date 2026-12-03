@@ -20,7 +20,7 @@ final class ExtensionManagementServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $this->app->router
+        $this->app['router']
             ->middleware('api')
             ->prefix('api/v1')
             ->group(

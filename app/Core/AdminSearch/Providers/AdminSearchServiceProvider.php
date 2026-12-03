@@ -40,7 +40,7 @@ final class AdminSearchServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->app->router
+        $this->app['router']
             ->middleware('api')
             ->prefix('api/v1')
             ->group(__DIR__ . '/../routes/api.php');
