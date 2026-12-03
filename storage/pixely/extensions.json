@@ -54,5 +54,12 @@
         "version": "1.0.0",
         "class": "App\\Extensions\\Lyrics\\LyricsExtension",
         "status": "enabled"
+    },
+    "example-page": {
+        "id": "example-page",
+        "name": "Example Page",
+        "version": "1.0.0",
+        "class": "App\\Extensions\\ExamplePage\\ExamplePageExtension",
+        "status": "enabled"
     }
 }
