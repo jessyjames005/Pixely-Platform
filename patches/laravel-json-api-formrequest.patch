@@ -1,0 +1,64 @@
+diff --git a/src/Http/Requests/ResourceQuery.php b/src/Http/Requests/ResourceQuery.php
+--- a/src/Http/Requests/ResourceQuery.php
++++ b/src/Http/Requests/ResourceQuery.php
+@@ -239,13 +239,17 @@
+     public function model($key = null, $modelClass = null, ?\Closure $callback = null): ?object
+     {
++        if ($key !== null || $modelClass !== null || $callback !== null) {
++            return parent::model($key, $modelClass, $callback);
++        }
++
+         $route = $this->jsonApi()->route();
+ 
+         if ($route->hasResourceId()) {
+             return $route->model();
+         }
+ 
+         return null;
+     }
+ 
+@@ -259,10 +263,14 @@
+     protected function modelOrFail($key = null, $modelClass = null, ?\Closure $callback = null): object
+     {
++        if ($key !== null || $modelClass !== null || $callback !== null) {
++            return parent::modelOrFail($key, $modelClass, $callback);
++        }
++
+         if ($model = $this->model()) {
+             return $model;
+         }
+ 
+         throw new LogicException('No model exists for this route.');
+     }
+diff --git a/src/Http/Requests/ResourceRequest.php b/src/Http/Requests/ResourceRequest.php
+--- a/src/Http/Requests/ResourceRequest.php
++++ b/src/Http/Requests/ResourceRequest.php
+@@ -93,13 +93,17 @@
+     public function model($key = null, $modelClass = null, ?\Closure $callback = null): ?object
+     {
++        if ($key !== null || $modelClass !== null || $callback !== null) {
++            return parent::model($key, $modelClass, $callback);
++        }
++
+         $route = $this->jsonApi()->route();
+ 
+         if ($route->hasResourceId()) {
+             return $route->model();
+         }
+ 
+         return null;
+     }
+ 
+@@ -113,10 +117,14 @@
+     public function modelOrFail($key = null, $modelClass = null, ?\Closure $callback = null): object
+     {
++        if ($key !== null || $modelClass !== null || $callback !== null) {
++            return parent::modelOrFail($key, $modelClass, $callback);
++        }
++
+         if ($model = $this->model()) {
+             return $model;
+         }
+ 
+         throw new LogicException('No model exists for this route.');
+     }

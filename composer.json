@@ -8,6 +8,7 @@
     "require": {
         "php": "^8.3",
         "composer/semver": "^3.4",
+        "cweagans/composer-patches": "^1.7",
         "dedoc/scramble": "^0.13.42",
         "intervention/image": "^4.2",
         "laravel-json-api/laravel": "^5.3",
@@ -99,6 +100,11 @@
     "extra": {
         "laravel": {
             "dont-discover": []
+        },
+        "patches": {
+            "laravel-json-api/laravel": {
+                "Compatibility with Laravel FormRequest model signatures": "patches/laravel-json-api-formrequest.patch"
+            }
         }
     },
     "config": {
@@ -107,7 +113,8 @@
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true,
-            "php-http/discovery": true
+            "php-http/discovery": true,
+            "cweagans/composer-patches": true
         }
     },
     "minimum-stability": "stable",
