@@ -29,9 +29,12 @@ export {
   PixelyCodeBlock,
   PixelyEmptyState,
   PixelyIllustrationState,
+  PixelyLogo,
   PixelyPageHeader,
   PixelyPasswordField,
   PixelyStatCard,
+  PixelySymbol,
+  PixelyWordmark,
 } from './components'
 export type {
   PixelyCardProps,

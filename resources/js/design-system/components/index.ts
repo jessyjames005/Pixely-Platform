@@ -10,6 +10,9 @@ export { default as PixelyEmptyState } from './PixelyEmptyState.vue'
 export { default as PixelyIllustrationState } from './PixelyIllustrationState.vue'
 export { default as PixelyPageHeader } from './PixelyPageHeader.vue'
 export { default as PixelyCodeBlock } from './PixelyCodeBlock.vue'
+export { default as PixelyLogo } from './PixelyLogo.vue'
+export { default as PixelySymbol } from './PixelySymbol.vue'
+export { default as PixelyWordmark } from './PixelyWordmark.vue'
 
 export { default as PixelyCalendar } from './calendar/PixelyCalendar.vue'
 
