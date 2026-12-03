@@ -58,14 +58,14 @@ async function handleSavePlatform(): Promise<void> {
     locale: platformLocale.value,
   });
   if (res) {
-    notify.success("Platform settings saved successfully.");
+    notify.success(t('core.settings.msg.platform_saved', 'Platform settings saved successfully.'));
   }
 }
 
 async function handleSaveUserSettings(): Promise<void> {
   const res = await submitUserSettings({ locale: userLocale.value });
   if (res) {
-    notify.success("User preferences saved successfully.");
+    notify.success(t('core.settings.msg.preferences_saved', 'User preferences saved successfully.'));
   }
 }
 </script>
@@ -73,8 +73,9 @@ async function handleSaveUserSettings(): Promise<void> {
 <template>
   <div class="settings-view">
     <PixelyPageHeader
-      title="Platform Settings"
-      description="Configure global platform parameters, site name, default locale and user preferences."
+      :show-action="false"
+      :title="$t('core.settings.title.settings', 'Settings')"
+      :subtitle="$t('core.settings.subtitle.settings', 'Configure global platform parameters, site name, default locale and user preferences.')"
     />
 
     <v-card
