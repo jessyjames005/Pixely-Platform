@@ -81,12 +81,13 @@ future lots remain planned until individually started and validated.
 
 | Lot | Scope | Status | Dependency / gate |
 |---|---|---|---|
-| **P4 — Design System** | Canonical tokens and generated stylesheet, centralized theme preference resolution, stable public component imports, Storybook theme controls, focused tests and decision documentation. | **User-validated.** Full CI was not rerun after the final theme-scope correction. | Approved P3.1 architecture report. |
-| **P5 — Admin Shell** | Refine the approved admin shell experience using P4 public tokens and components. Preserve route, auth and SDK/navigation contracts. | **In progress.** | P4 user validation. Authorization-guard preflight resolved; focused regression coverage is in `resources/js/router/routeGuard.test.ts`. |
-| **P6 — Dashboard** | Implement the approved dashboard experience within the existing application architecture. | Planned. | P5 validated; use the established shell and Design System. |
-| **P7 — Extension pilot** | Deliver the selected extension UI pilot through supported public Design System and extension integration contracts. | Planned. | P5 and P6 validated; confirm the pilot uses supported interfaces without changing SDK v2 contracts. |
-| **P8 — Extension Manager and Marketplace** | Implement the extension management and marketplace UI based on the validated pilot and existing extension lifecycle/distribution contracts. | Planned. | P7 validated; preserve existing lifecycle, route, authorization and SDK contracts. |
-| **P9 — Progressive migration and final validation** | Migrate agreed UI surfaces incrementally, then run final regression, accessibility and build validation across the delivered sequence. | Planned. | P4–P8 validated; define migration slices and acceptance evidence before each change. |
+| **P4 — Design System** | Canonical tokens and generated stylesheet, centralized theme preference resolution, stable public component imports, Storybook theme controls, focused tests and decision documentation. | **Completed & Validated.** | Approved P3.1 architecture report. |
+| **P5 — Admin Shell** | Refine the approved admin shell experience using P4 public tokens and components. Preserve route, auth and SDK/navigation contracts. | **Completed & Validated.** | P4 user validation. |
+| **P6 — Dashboard** | Implement the approved dashboard experience within the existing application architecture with interactive diagnostics modals. | **Completed & Validated.** | P5 validated; use the established shell and Design System. |
+| **P7 — Extension pilot** | Deliver the selected extension UI pilot through supported public Design System and extension integration contracts (CinemaMovie). | **Completed & Validated.** | P5 and P6 validated. |
+| **P8 — Extension Manager and Marketplace** | Implement the extension management and marketplace UI based on the validated pilot and existing extension lifecycle/distribution contracts. | **Completed & Validated.** | P7 validated. |
+| **P10 — Admin Redesign Suite (P10.1–P10.9)** | Redesign and modernization of Website pages/menus, Extension Manager, Marketplace, Users & Permissions, Gallery, Settings, and global UI harmonization. | **Completed & Validated.** | P4–P8 validated. |
+| **P9 / P11 — Progressive migration and Public surface redesign** | Final validation across the delivered admin sequence and public surface redesign (P11). | **In progress / Planned.** | Admin UI sequence validated. |
 
 P4 is not a shell redesign and does not authorize changes to route/auth guards,
 extension SDK contracts or navigation behavior. The P5 authorization preflight
