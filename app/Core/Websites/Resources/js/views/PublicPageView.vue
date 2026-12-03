@@ -135,20 +135,29 @@ watch(page, (value) => {
                 :key="index"
               >
                 <h2 v-if="block.type === 'heading'" class="text-h5 font-weight-bold mt-4 mb-2">
-                  {{ block.text || block.content }}
+                  {{ block.text }}
                 </h2>
                 <p v-else-if="block.type === 'paragraph'" class="text-body-1 text-medium-emphasis lh-relaxed">
-                  {{ block.text || block.content }}
+                  {{ block.text }}
                 </p>
-                <div v-else-if="block.type === 'cta' && typeof (block.href || block.content) === 'string'" class="my-4">
+                <div v-else-if="block.type === 'cta' && typeof block.href === 'string'" class="my-4">
                   <v-btn
                     color="primary"
                     variant="flat"
-                    :href="block.href || block.content"
+                    :href="block.href"
                     size="large"
                   >
-                    {{ block.text || block.title || 'Click here' }}
+                    {{ block.text || 'Click here' }}
                   </v-btn>
+                </div>
+                <div v-else-if="block.type === 'image' && typeof block.src === 'string'" class="my-6">
+                  <v-img
+                    :src="block.src"
+                    :alt="block.text || 'Page image'"
+                    max-height="450"
+                    class="rounded-lg border"
+                    cover
+                  />
                 </div>
               </template>
             </section>
