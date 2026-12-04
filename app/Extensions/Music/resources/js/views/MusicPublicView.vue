@@ -1683,7 +1683,7 @@ onUnmounted(() => {
 
 .zm-progress-fill {
   height: 100%;
-  background: #00d26a;
+  background: #7029E8;
   transition: width 0.4s ease;
 }
 
@@ -1702,7 +1702,7 @@ onUnmounted(() => {
 .zm-volume-slider {
   width: 100px;
   height: 4px;
-  accent-color: #00d26a;
+  accent-color: #7029E8;
   cursor: pointer;
   flex-shrink: 0;
 }
