@@ -57,7 +57,8 @@
 .admin-shell__drawer .v-list-item.sidebar-item.active,
 .admin-shell__drawer .v-list-item.sidebar-child.active {
   color: var(--px-admin-primary);
-  background-color: color-mix(in srgb, var(--px-admin-primary) 10%, transparent);
+  background-color: color-mix(in srgb, var(--px-admin-primary) 12%, transparent);
+  font-weight: 600;
   box-shadow: inset 3px 0 0 var(--px-admin-primary);
 }
 

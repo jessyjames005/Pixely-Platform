@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { navLabel } from '@shared/navigation/types'
+import { navLabel, navBadge } from '@shared/navigation/types'
 import type { NavItem } from '@shared/navigation/types'
 
 interface Props {
@@ -74,6 +74,15 @@ function childClasses(): Record<string, unknown> {
           :title="navLabel(item)"
         >
           <template #append>
+            <v-chip
+              v-if="navBadge(item) !== undefined"
+              size="x-small"
+              variant="flat"
+              color="primary"
+              class="mr-2 font-weight-bold"
+            >
+              {{ navBadge(item) }}
+            </v-chip>
             <v-icon
               icon="mdi-chevron-right"
               size="18"
@@ -112,6 +121,15 @@ function childClasses(): Record<string, unknown> {
         @keydown.space.prevent="toggle"
       >
         <template #append>
+          <v-chip
+            v-if="navBadge(item) !== undefined"
+            size="x-small"
+            variant="flat"
+            color="primary"
+            class="mr-2 font-weight-bold"
+          >
+            {{ navBadge(item) }}
+          </v-chip>
           <v-icon
             :icon="isOpen ? 'mdi-chevron-down' : 'mdi-chevron-right'"
             size="18"
@@ -142,5 +160,16 @@ function childClasses(): Record<string, unknown> {
     :prepend-icon="item.icon"
     :title="navLabel(item)"
     :to="item.to"
-  />
+  >
+    <template v-if="navBadge(item) !== undefined" #append>
+      <v-chip
+        size="x-small"
+        variant="flat"
+        color="primary"
+        class="font-weight-bold"
+      >
+        {{ navBadge(item) }}
+      </v-chip>
+    </template>
+  </v-list-item>
 </template>
