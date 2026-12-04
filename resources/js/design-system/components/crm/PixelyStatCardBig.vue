@@ -19,7 +19,7 @@ const props = withDefaults(
     value: '0',
     icon: 'mdi-chart-line',
     iconColor: 'primary',
-    iconBackground: 'rgba(var(--v-theme-primary), 0.12)',
+    iconBackground: 'rgb(var(--v-theme-primary-light))',
     trendDirection: 'up',
   },
 )
@@ -41,8 +41,8 @@ const trendIcon = computed(() => {
 
 <template>
   <v-card
-    class="d-flex align-start justify-space-between py-5 px-6"
-    :style="{ borderRadius: '16px', padding: '24px', backgroundColor: 'rgb(var(--v-theme-surface))' }"
+    class="d-flex align-start justify-space-between py-6 px-6"
+    :style="{ borderRadius: 'var(--px-radius-lg)', padding: '24px', backgroundColor: 'rgb(var(--v-theme-surface))' }"
     elevation="0"
     border
   >

@@ -28,7 +28,10 @@ class ResourceRequest
         return [];
     }
 
-    public function user(): ?mixed
+    /**
+     * Get the authenticated user for the request.
+     */
+    public function user(): mixed
     {
         return null;
     }

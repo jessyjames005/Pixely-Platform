@@ -7,7 +7,7 @@ const props = withDefaults(
   {
     icon: 'mdi-chart-line',
     iconColor: 'primary',
-    iconBackground: 'rgba(var(--v-theme-primary), 0.12)',
+    iconBackground: 'rgb(var(--v-theme-primary-light))',
     trendDirection: 'up',
   },
 )
@@ -21,8 +21,8 @@ const trendColor = computed(() => {
 const trendBackground = computed(() => `color-mix(in srgb, ${trendColor.value} 12%, transparent)`)
 
 const cardStyle = {
-  borderRadius: '16px',
-  padding: '20px',
+  borderRadius: 'var(--px-radius-lg)',
+  padding: '24px',
   backgroundColor: 'rgb(var(--v-theme-surface))',
 }
 
