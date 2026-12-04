@@ -10,3 +10,6 @@ parameters:
         - config
         - database
         - routes
+    stubFiles:
+        - app/Stubs/LaravelJsonApi/Http/Requests/ResourceRequest.php
+        - app/Stubs/LaravelJsonApi/Http/Requests/ResourceQuery.php
