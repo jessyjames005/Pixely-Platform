@@ -35,26 +35,23 @@ final class MusicAdminSearchProvider implements AdminSearchProviderInterface
         $pattern = SearchPattern::contains($query);
         $results = [];
 
-        if ($user->can('music.tracks.view')) {
-            $results = [
-                ...$results,
-                ...Track::query()
-                    ->select(['id', 'title'])
-                    ->where(function (Builder $builder) use ($pattern): void {
-                        $builder->whereRaw("title LIKE ? ESCAPE '!'", [$pattern]);
-                    })
-                    ->orderBy('title')
-                    ->limit($limit)
-                    ->get()
-                    ->map(static fn (Track $track): AdminSearchResult => new AdminSearchResult(
-                        type: 'music_track',
-                        id: 'music-track:' . $track->getKey(),
-                        label: (string) $track->title,
-                        destination: '/admin/music',
-                    ))
-                    ->all(),
-            ];
-        }
+        $results = [
+            ...Track::query()
+                ->select(['id', 'title'])
+                ->where(function (Builder $builder) use ($pattern): void {
+                    $builder->whereRaw("title LIKE ? ESCAPE '!'", [$pattern]);
+                })
+                ->orderBy('title')
+                ->limit($limit)
+                ->get()
+                ->map(static fn (Track $track): AdminSearchResult => new AdminSearchResult(
+                    type: 'music_track',
+                    id: 'music-track:' . $track->getKey(),
+                    label: (string) $track->title,
+                    destination: '/admin/music',
+                ))
+                ->all(),
+        ];
 
         if ($user->can('music.albums.view')) {
             $results = [

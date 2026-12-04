@@ -313,7 +313,7 @@ final class LyricsAggregatorService
                 continue;
             }
 
-            $fraction = str_pad($matches[3] ?? '', 3, '0');
+            $fraction = str_pad((string) $matches[3], 3, '0');
             $start = ((int) $matches[1] * 60) + (int) $matches[2] + ((int) $fraction / 1000);
             $timedLines[] = [
                 'id' => 'lrc_' . $index,

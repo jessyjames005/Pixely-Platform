@@ -8,7 +8,6 @@
     "require": {
         "php": "^8.3",
         "composer/semver": "^3.4",
-        "cweagans/composer-patches": "^1.7",
         "dedoc/scramble": "^0.13.42",
         "intervention/image": "^4.2",
         "laravel-json-api/laravel": "^5.3",
@@ -82,8 +81,13 @@
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
         ],
+        "post-install-cmd": [
+            "@php artisan package:discover --ansi",
+            "@php scripts/apply-patches.php"
+        ],
         "post-update-cmd": [
-            "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
+            "@php artisan vendor:publish --tag=laravel-assets --ansi --force",
+            "@php scripts/apply-patches.php"
         ],
         "post-root-package-install": [
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
@@ -100,11 +104,6 @@
     "extra": {
         "laravel": {
             "dont-discover": []
-        },
-        "patches": {
-            "laravel-json-api/laravel": {
-                "Compatibility with Laravel FormRequest model signatures": "patches/laravel-json-api-formrequest.patch"
-            }
         }
     },
     "config": {
@@ -113,8 +112,7 @@
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true,
-            "php-http/discovery": true,
-            "cweagans/composer-patches": true
+            "php-http/discovery": true
         }
     },
     "minimum-stability": "stable",

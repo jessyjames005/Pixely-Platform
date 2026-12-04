@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { translate as t } from '@shared/plugins/i18n'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { useEngagementStore } from '@core/users/store/engagement.store'
+import PixelySymbol from '@design-system/components/PixelySymbol.vue'
 
 interface TrackItem {
   id: number | string
@@ -663,7 +664,9 @@ onUnmounted(() => {
     <header class="zm-header" role="banner">
       <div class="zm-header-left">
         <div class="zm-brand" data-testid="zm-brand" role="link" tabindex="0" @click="closeCategory">
-          <div class="zm-brand-mark">PM</div>
+          <div class="zm-brand-mark">
+            <PixelySymbol variant="white" size="18" alt="Pixely P" />
+          </div>
           <span class="zm-brand-name">Pixely</span>
           <span class="zm-brand-suffix">Music</span>
         </div>
@@ -708,7 +711,7 @@ onUnmounted(() => {
           Connexion
         </v-btn>
         <v-btn
-          color="#00d26a"
+          color="#7029E8"
           variant="tonal"
           size="small"
           class="zm-btn-signup"
@@ -802,7 +805,7 @@ onUnmounted(() => {
                 <span>{{ selectedCategoryTotal.total }}</span>
               </div>
               <div class="zm-playlist-actions">
-                <v-btn color="#00d26a" class="zm-play-all-btn" @click="selectedCategory.tracks?.length && selectTrack(selectedCategory.tracks[0])">
+                <v-btn color="#7029E8" class="zm-play-all-btn text-white" @click="selectedCategory.tracks?.length && selectTrack(selectedCategory.tracks[0])">
                   <v-icon left>mdi-play</v-icon> Lire
                 </v-btn>
                 <v-btn v-if="authStore.user" variant="outlined" class="zm-action-btn" @click="selectedCategory.tracks?.forEach(t => addToQueue(t))">
@@ -1057,7 +1060,7 @@ onUnmounted(() => {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: #00d26a;
+  background: #7029E8;
   color: #ffffff;
   display: grid;
   place-items: center;
@@ -1066,7 +1069,7 @@ onUnmounted(() => {
 }
 
 .zm-brand-name { color: #111827; }
-.zm-brand-suffix { color: #00d26a; }
+.zm-brand-suffix { color: #7029E8; }
 
 .zm-nav-tabs {
   display: flex;
@@ -1091,8 +1094,8 @@ onUnmounted(() => {
 }
 
 .zm-nav-tab.active {
-  background: #e6f7ea;
-  color: #00d26a;
+  background: #F3EEFF;
+  color: #7029E8;
 }
 
 .zm-search {
@@ -1223,7 +1226,7 @@ onUnmounted(() => {
 }
 
 .zm-queue-item:hover, .zm-queue-item-active {
-  background: #e6f7ea;
+  background: #F3EEFF;
 }
 
 .zm-queue-thumb {
@@ -1329,7 +1332,7 @@ onUnmounted(() => {
 
 .zm-see-more-inner {
   text-align: center;
-  color: #00d26a;
+  color: #7029E8;
   font-weight: 700;
   display: flex;
   flex-direction: column;
@@ -1388,7 +1391,7 @@ onUnmounted(() => {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #00d26a;
+  background: #7029E8;
   color: white;
   display: grid;
   place-items: center;
@@ -1433,7 +1436,7 @@ onUnmounted(() => {
   align-self: flex-start;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #00d26a;
+  color: #7029E8;
   background: transparent;
   border: none;
   cursor: pointer;
@@ -1505,7 +1508,7 @@ onUnmounted(() => {
 }
 
 .zm-table-row:hover, .zm-table-row.active {
-  background: #e6f7ea;
+  background: #F3EEFF;
 }
 
 .zm-table-row .col-num {
@@ -1576,7 +1579,7 @@ onUnmounted(() => {
 .album-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  border-color: #00d26a;
+  border-color: #7029E8;
 }
 
 .zm-small-card-art {
@@ -1595,7 +1598,7 @@ onUnmounted(() => {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #00d26a;
+  background: #7029E8;
   color: white;
   display: grid;
   place-items: center;
