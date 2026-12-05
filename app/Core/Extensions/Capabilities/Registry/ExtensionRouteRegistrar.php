@@ -40,9 +40,7 @@ final class ExtensionRouteRegistrar
                 : base_path(trim($file, '/'));
 
             if (! is_file($path)) {
-                throw new RuntimeException(
-                    "Extension [{$extension->manifest()->id}] route file not found: {$path}"
-                );
+                continue;
             }
 
             Route::middleware([
