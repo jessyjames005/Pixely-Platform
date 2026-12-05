@@ -98,7 +98,7 @@ onMounted(() => {
     <!-- Quick Management & Overview Section -->
     <v-row>
       <v-col cols="12" md="8">
-        <v-card class="pa-6 mb-4" elevation="0" border rounded="lg">
+        <v-card class="pa-6" elevation="0" border rounded="lg">
           <div class="d-flex align-center justify-space-between mb-3">
             <div>
               <span class="text-caption text-uppercase text-primary font-weight-bold tracking-wider">Welcome</span>
@@ -110,17 +110,18 @@ onMounted(() => {
               Operational
             </v-chip>
           </div>
-          <v-card-text class="px-0 py-2 text-body-2 text-medium-emphasis">
-            <p class="mb-4">
+          <v-card-text class="px-0 py-1 text-body-2 text-medium-emphasis">
+            <p class="mb-3">
               Pixely Platform provides a modular enterprise architecture combining a robust Laravel 13 backend with a modern Vue 3 / Vuetify administration interface. Use the sidebar navigation or command palette (<kbd class="px-1 py-0.5 rounded bg-surface-variant font-monospace text-xs">Ctrl+K</kbd>) to access administration modules. Click any stat card above to inspect live system diagnostics.
             </p>
-            <div class="d-flex flex-wrap ga-3 mt-4">
+            <div class="d-flex flex-wrap ga-3 mt-3">
               <v-btn
                 v-if="authStore.can('users.view')"
                 variant="outlined"
                 color="primary"
                 prepend-icon="mdi-account-group"
                 to="/admin/users"
+                size="small"
               >
                 Manage Users
               </v-btn>
@@ -130,6 +131,7 @@ onMounted(() => {
                 color="primary"
                 prepend-icon="mdi-shield-account"
                 to="/admin/roles"
+                size="small"
               >
                 Roles & Permissions
               </v-btn>
@@ -139,6 +141,7 @@ onMounted(() => {
                 color="primary"
                 prepend-icon="mdi-cog"
                 to="/admin/settings"
+                size="small"
               >
                 Platform Settings
               </v-btn>
@@ -148,6 +151,7 @@ onMounted(() => {
                 color="primary"
                 prepend-icon="mdi-image-multiple"
                 to="/admin/gallery"
+                size="small"
               >
                 Gallery Manager
               </v-btn>
