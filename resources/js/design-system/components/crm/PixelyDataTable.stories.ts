@@ -15,8 +15,8 @@ export const Default: Story = {
     components: { PixelyDataTable },
     template: `
       <PixelyDataTable
-        title="Recent Activity"
-        subtitle="Latest CRM records"
+        title="Recent CRM Records"
+        subtitle="Managed through Pixely CRM pipeline"
         :items="items"
         :columns="columns"
       />
@@ -28,7 +28,7 @@ export const Default: Story = {
           { id: 'CRM-1025', name: 'Globex Inc', status: 'Pending', date: '14 Nov 2026' },
           { id: 'CRM-1026', name: 'Umbrella Ltd', status: 'Active', date: '13 Nov 2026' },
         ],
-        columns: ['id', 'name', 'status', 'date'],
+        columns: ['id', 'name', 'status', 'date', 'actions'],
       }
     },
   }),
@@ -39,16 +39,36 @@ export const Empty: Story = {
     components: { PixelyDataTable },
     template: `
       <PixelyDataTable
-        title="Recent Activity"
-        subtitle="Latest CRM records"
+        title="Recent CRM Records"
+        subtitle="Managed through Pixely CRM pipeline"
         :items="[]"
         :columns="columns"
-        emptyMessage="No CRM records found."
+        emptyMessage="No CRM records found in this view."
       />
     `,
     data() {
       return {
-        columns: ['id', 'name', 'status', 'date'],
+        columns: ['id', 'name', 'status', 'date', 'actions'],
+      }
+    },
+  }),
+}
+
+export const Loading: Story = {
+  render: () => ({
+    components: { PixelyDataTable },
+    template: `
+      <PixelyDataTable
+        title="Recent CRM Records"
+        subtitle="Managed through Pixely CRM pipeline"
+        :items="[]"
+        :columns="columns"
+        :loading="true"
+      />
+    `,
+    data() {
+      return {
+        columns: ['id', 'name', 'status', 'date', 'actions'],
       }
     },
   }),
