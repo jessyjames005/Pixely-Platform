@@ -11,6 +11,7 @@ function createTheme(palette: ThemePalette, dark: boolean): ThemeDefinition {
     colors: {
       background: palette.background,
       surface: palette.surface,
+      'surface-light': palette.surfaceLight,
       'surface-variant': palette.surfaceVariant,
       'on-background': palette.textPrimary,
       'on-surface': palette.textPrimary,
