@@ -41,14 +41,33 @@ async function handleRegister(): Promise<void> {
 
 <template>
   <div class="cinema-auth-container d-flex align-center justify-center min-vh-100 bg-grey-lighten-4">
-    <v-card class="w-100 pa-8" max-width="480" elevation="2" rounded="xl">
+    <v-card
+      class="w-100 pa-8"
+      max-width="480"
+      elevation="2"
+      rounded="xl"
+    >
       <div class="text-center mb-6">
-        <div class="cinema-brand-mark mx-auto mb-3" style="width: 48px; height: 48px; font-size: 1.25rem;">🎬</div>
-        <h1 class="text-h5 font-weight-bold">Pixely Cinema - Inscription</h1>
-        <p class="text-body-2 text-medium-emphasis">Créez votre compte dédié au cinéma</p>
+        <div
+          class="cinema-brand-mark mx-auto mb-3"
+          style="width: 48px; height: 48px; font-size: 1.25rem;"
+        >
+          🎬
+        </div>
+        <h1 class="text-h5 font-weight-bold">
+          Pixely Cinema - Inscription
+        </h1>
+        <p class="text-body-2 text-medium-emphasis">
+          Créez votre compte dédié au cinéma
+        </p>
       </div>
 
-      <v-alert v-if="errorMessage" type="error" density="compact" class="mb-4">
+      <v-alert
+        v-if="errorMessage"
+        type="error"
+        density="compact"
+        class="mb-4"
+      >
         {{ errorMessage }}
       </v-alert>
 
@@ -99,7 +118,12 @@ async function handleRegister(): Promise<void> {
 
       <div class="text-center mt-6">
         <span class="text-body-2 text-medium-emphasis">Déjà un compte ? </span>
-        <router-link to="/cinema-movie/login" class="text-primary font-weight-bold text-decoration-none">Se connecter</router-link>
+        <router-link
+          to="/cinema-movie/login"
+          class="text-primary font-weight-bold text-decoration-none"
+        >
+          Se connecter
+        </router-link>
       </div>
     </v-card>
   </div>

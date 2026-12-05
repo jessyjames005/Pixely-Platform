@@ -26,12 +26,20 @@ onMounted(() => {
 
 <template>
   <div class="pa-4">
-    <h1 class="text-h5 font-weight-bold mb-4">Administration - Lyrics (Lyrica Engine)</h1>
+    <h1 class="text-h5 font-weight-bold mb-4">
+      Administration - Lyrics (Lyrica Engine)
+    </h1>
     <v-card class="pa-4">
       <v-card-title>Paroles en cache / agrégées</v-card-title>
       <v-card-text>
-        <p v-if="loading">Chargement...</p>
-        <div v-for="(item, idx) in items" :key="idx" class="mb-4">
+        <p v-if="loading">
+          Chargement...
+        </p>
+        <div
+          v-for="(item, idx) in items"
+          :key="idx"
+          class="mb-4"
+        >
           <h3>{{ item.title }} - {{ item.artist }} (Source: {{ item.source }})</h3>
           <pre style="white-space: pre-wrap; font-family: inherit;">{{ item.lyrics }}</pre>
         </div>

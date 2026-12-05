@@ -107,17 +107,49 @@ watch(page, (value) => {
     <!-- Loading / 404 / Default Page View -->
     <template v-else>
       <WebsiteLayout>
-        <div class="website-shell mx-auto px-6 py-8" style="max-width: 1120px; min-height: 60vh;">
-          <v-card v-if="loading" elevation="0" border class="pa-12 text-center">
-            <v-progress-circular indeterminate color="primary" size="48" class="mb-4" />
-            <div class="text-body-1 text-medium-emphasis">Loading page content…</div>
+        <div
+          class="website-shell mx-auto px-6 py-8"
+          style="max-width: 1120px; min-height: 60vh;"
+        >
+          <v-card
+            v-if="loading"
+            elevation="0"
+            border
+            class="pa-12 text-center"
+          >
+            <v-progress-circular
+              indeterminate
+              color="primary"
+              size="48"
+              class="mb-4"
+            />
+            <div class="text-body-1 text-medium-emphasis">
+              Loading page content…
+            </div>
           </v-card>
 
-          <v-card v-else-if="notFound" elevation="0" border class="pa-12 text-center">
-            <div class="text-h1 font-weight-bold text-primary mb-2">404</div>
-            <h1 class="text-h5 font-weight-bold mb-2">Page not found</h1>
-            <p class="text-body-1 text-medium-emphasis mb-6">The page you requested does not exist or is not published.</p>
-            <v-btn color="primary" to="/" variant="flat">Return Home</v-btn>
+          <v-card
+            v-else-if="notFound"
+            elevation="0"
+            border
+            class="pa-12 text-center"
+          >
+            <div class="text-h1 font-weight-bold text-primary mb-2">
+              404
+            </div>
+            <h1 class="text-h5 font-weight-bold mb-2">
+              Page not found
+            </h1>
+            <p class="text-body-1 text-medium-emphasis mb-6">
+              The page you requested does not exist or is not published.
+            </p>
+            <v-btn
+              color="primary"
+              to="/"
+              variant="flat"
+            >
+              Return Home
+            </v-btn>
           </v-card>
 
           <article
@@ -126,7 +158,9 @@ watch(page, (value) => {
           >
             <header class="website-page__header mb-8 pb-4 border-bottom">
               <span class="text-caption text-uppercase text-primary font-weight-bold tracking-wider mb-2 d-block">Pixely Platform</span>
-              <h1 class="text-h3 font-weight-bold mb-3">{{ page.title }}</h1>
+              <h1 class="text-h3 font-weight-bold mb-3">
+                {{ page.title }}
+              </h1>
             </header>
 
             <section class="website-page__content d-flex flex-column ga-4">
@@ -134,13 +168,22 @@ watch(page, (value) => {
                 v-for="(block, index) in page.blocks"
                 :key="index"
               >
-                <h2 v-if="block.type === 'heading'" class="text-h5 font-weight-bold mt-4 mb-2">
+                <h2
+                  v-if="block.type === 'heading'"
+                  class="text-h5 font-weight-bold mt-4 mb-2"
+                >
                   {{ block.text }}
                 </h2>
-                <p v-else-if="block.type === 'paragraph'" class="text-body-1 text-medium-emphasis lh-relaxed">
+                <p
+                  v-else-if="block.type === 'paragraph'"
+                  class="text-body-1 text-medium-emphasis lh-relaxed"
+                >
                   {{ block.text }}
                 </p>
-                <div v-else-if="block.type === 'cta' && typeof block.href === 'string'" class="my-4">
+                <div
+                  v-else-if="block.type === 'cta' && typeof block.href === 'string'"
+                  class="my-4"
+                >
                   <v-btn
                     color="primary"
                     variant="flat"
@@ -150,7 +193,10 @@ watch(page, (value) => {
                     {{ block.text || 'Click here' }}
                   </v-btn>
                 </div>
-                <div v-else-if="block.type === 'image' && typeof block.src === 'string'" class="my-6">
+                <div
+                  v-else-if="block.type === 'image' && typeof block.src === 'string'"
+                  class="my-6"
+                >
                   <v-img
                     :src="block.src"
                     :alt="block.text || 'Page image'"

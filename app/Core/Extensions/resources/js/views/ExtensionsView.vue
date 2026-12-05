@@ -285,7 +285,10 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
       </template>
     </PixelyPageHeader>
 
-    <v-card elevation="0" border>
+    <v-card
+      elevation="0"
+      border
+    >
       <v-card-title class="d-flex align-center justify-space-between py-3">
         <span class="text-subtitle-1 font-weight-bold">Installed Extensions</span>
         <div class="d-flex align-center ga-4">

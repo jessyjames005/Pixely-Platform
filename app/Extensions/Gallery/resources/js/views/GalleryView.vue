@@ -124,7 +124,10 @@ function displayTitle(photo: Photo): string {
       </template>
     </PixelyPageHeader>
 
-    <v-card elevation="0" border>
+    <v-card
+      elevation="0"
+      border
+    >
       <v-card-title class="d-flex align-center justify-space-between py-3">
         <span class="text-subtitle-1 font-weight-bold">Photo Library</span>
         <v-btn

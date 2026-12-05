@@ -161,7 +161,10 @@ function childClasses(): Record<string, unknown> {
     :title="navLabel(item)"
     :to="item.to"
   >
-    <template v-if="navBadge(item) !== undefined" #append>
+    <template
+      v-if="navBadge(item) !== undefined"
+      #append
+    >
       <v-chip
         size="x-small"
         variant="flat"

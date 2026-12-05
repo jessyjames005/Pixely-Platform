@@ -26,11 +26,25 @@ function handleToggle(item: string): void {
     class="admin-nav-brand"
     :class="{ 'admin-nav-brand--rail': props.rail }"
   >
-    <div v-if="props.rail" class="admin-nav-brand__symbol-container">
-      <PixelySymbol variant="color" size="32" alt="Pixely P Symbol" />
+    <div
+      v-if="props.rail"
+      class="admin-nav-brand__symbol-container"
+    >
+      <PixelySymbol
+        variant="color"
+        size="32"
+        alt="Pixely P Symbol"
+      />
     </div>
-    <div v-else class="admin-nav-brand__copy">
-      <PixelyWordmark variant="auto" size="22px" alt="Pixely" />
+    <div
+      v-else
+      class="admin-nav-brand__copy"
+    >
+      <PixelyWordmark
+        variant="auto"
+        size="22px"
+        alt="Pixely"
+      />
       <span class="admin-nav-brand__caption">Platform</span>
     </div>
   </div>

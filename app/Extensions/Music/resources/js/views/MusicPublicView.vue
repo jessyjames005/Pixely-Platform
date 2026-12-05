@@ -660,12 +660,27 @@ onUnmounted(() => {
 
 <template>
   <div class="zm-app">
-    <h1 class="sr-only">Pixely Music</h1>
-    <header class="zm-header" role="banner">
+    <h1 class="sr-only">
+      Pixely Music
+    </h1>
+    <header
+      class="zm-header"
+      role="banner"
+    >
       <div class="zm-header-left">
-        <div class="zm-brand" data-testid="zm-brand" role="link" tabindex="0" @click="closeCategory">
+        <div
+          class="zm-brand"
+          data-testid="zm-brand"
+          role="link"
+          tabindex="0"
+          @click="closeCategory"
+        >
           <div class="zm-brand-mark">
-            <PixelySymbol variant="white" size="18" alt="Pixely P" />
+            <PixelySymbol
+              variant="white"
+              size="18"
+              alt="Pixely P"
+            />
           </div>
           <span class="zm-brand-name">Pixely</span>
           <span class="zm-brand-suffix">Music</span>
@@ -690,14 +705,19 @@ onUnmounted(() => {
 
       <div class="zm-header-center">
         <div class="zm-search">
-          <v-icon size="18" color="#6b7280">mdi-magnify</v-icon>
+          <v-icon
+            size="18"
+            color="#6b7280"
+          >
+            mdi-magnify
+          </v-icon>
           <input
+            v-model="searchQuery"
             type="search"
             class="zm-search-input"
-            v-model="searchQuery"
-            @keyup.enter="searchYouTube"
             placeholder="Rechercher musiques ou vidéos YouTube..."
-          />
+            @keyup.enter="searchYouTube"
+          >
         </div>
       </div>
 
@@ -723,19 +743,32 @@ onUnmounted(() => {
     </header>
 
     <div class="zm-shell">
-      <aside class="zm-sidebar" data-testid="now-playing-section">
-        <h2 class="zm-sidebar-title">En lecture</h2>
+      <aside
+        class="zm-sidebar"
+        data-testid="now-playing-section"
+      >
+        <h2 class="zm-sidebar-title">
+          En lecture
+        </h2>
 
         <div class="zm-now-playing-card">
           <div class="zm-now-playing-art">
-            <div id="yt-player" class="zm-art zm-iframe"></div>
+            <div
+              id="yt-player"
+              class="zm-art zm-iframe"
+            />
             <img
               v-if="!currentTrack?.youtube_video_id && currentTrack?.artwork_url"
               :src="currentTrack.artwork_url"
               :alt="currentTrack.title"
               class="zm-art"
-            />
-            <div v-if="!currentTrack" class="zm-art zm-art-empty">🎵</div>
+            >
+            <div
+              v-if="!currentTrack"
+              class="zm-art zm-art-empty"
+            >
+              🎵
+            </div>
           </div>
         </div>
 
@@ -753,21 +786,46 @@ onUnmounted(() => {
               @click="selectTrack(item)"
             >
               <div class="zm-queue-thumb">
-                <img v-if="item.artwork_url" :src="item.artwork_url" class="zm-art" />
-                <div v-else class="zm-art zm-art-empty">🎵</div>
+                <img
+                  v-if="item.artwork_url"
+                  :src="item.artwork_url"
+                  class="zm-art"
+                >
+                <div
+                  v-else
+                  class="zm-art zm-art-empty"
+                >
+                  🎵
+                </div>
               </div>
               <div class="zm-queue-info">
-                <div class="zm-queue-title">{{ decodeHtml(item.title) }}</div>
-                <div class="zm-queue-artist">{{ decodeHtml(item.artist?.name ?? 'Inconnu') }}</div>
+                <div class="zm-queue-title">
+                  {{ decodeHtml(item.title) }}
+                </div>
+                <div class="zm-queue-artist">
+                  {{ decodeHtml(item.artist?.name ?? 'Inconnu') }}
+                </div>
               </div>
               <v-menu>
-                <template v-slot:activator="{ props }">
-                  <v-btn v-bind="props" variant="text" icon size="x-small" color="#9ca3af" @click.stop>
-                    <v-icon size="14">mdi-dots-vertical</v-icon>
+                <template #activator="{ props }">
+                  <v-btn
+                    v-bind="props"
+                    variant="text"
+                    icon
+                    size="x-small"
+                    color="#9ca3af"
+                    @click.stop
+                  >
+                    <v-icon size="14">
+                      mdi-dots-vertical
+                    </v-icon>
                   </v-btn>
                 </template>
                 <v-list density="compact">
-                  <v-list-item v-if="hasLyrics(item)" @click="openLyrics(item)">
+                  <v-list-item
+                    v-if="hasLyrics(item)"
+                    @click="openLyrics(item)"
+                  >
                     <v-list-item-title>Paroles</v-list-item-title>
                   </v-list-item>
                   <v-list-item @click="removeFromQueue(item)">
@@ -792,39 +850,81 @@ onUnmounted(() => {
         </v-alert>
 
         <!-- Category Detail View (Playlist View) -->
-        <div v-if="selectedCategory" class="zm-playlist-detail">
+        <div
+          v-if="selectedCategory"
+          class="zm-playlist-detail"
+        >
           <div class="zm-playlist-header">
-            <div class="zm-playlist-cover" :style="{ backgroundImage: `url('${selectedCategory.image}')` }"></div>
+            <div
+              class="zm-playlist-cover"
+              :style="{ backgroundImage: `url('${selectedCategory.image}')` }"
+            />
             <div class="zm-playlist-meta">
-              <button class="zm-back-btn" @click="closeCategory">← Retour</button>
-              <h2 class="zm-playlist-title">{{ decodeHtml(selectedCategory.title) }}</h2>
-              <p class="zm-playlist-desc">{{ decodeHtml(selectedCategory.description) }}</p>
+              <button
+                class="zm-back-btn"
+                @click="closeCategory"
+              >
+                ← Retour
+              </button>
+              <h2 class="zm-playlist-title">
+                {{ decodeHtml(selectedCategory.title) }}
+              </h2>
+              <p class="zm-playlist-desc">
+                {{ decodeHtml(selectedCategory.description) }}
+              </p>
               <div class="zm-playlist-stats">
                 <span>{{ selectedCategoryTotal.count }} titres</span>
                 <span>•</span>
                 <span>{{ selectedCategoryTotal.total }}</span>
               </div>
               <div class="zm-playlist-actions">
-                <v-btn color="#7029E8" class="zm-play-all-btn text-white" @click="selectedCategory.tracks?.length && selectTrack(selectedCategory.tracks[0])">
-                  <v-icon left>mdi-play</v-icon> Lire
+                <v-btn
+                  color="#7029E8"
+                  class="zm-play-all-btn text-white"
+                  @click="selectedCategory.tracks?.length && selectTrack(selectedCategory.tracks[0])"
+                >
+                  <v-icon left>
+                    mdi-play
+                  </v-icon> Lire
                 </v-btn>
-                <v-btn v-if="authStore.user" variant="outlined" class="zm-action-btn" @click="selectedCategory.tracks?.forEach(t => addToQueue(t))">
-                  <v-icon left>mdi-plus</v-icon> Ajouter à la liste
+                <v-btn
+                  v-if="authStore.user"
+                  variant="outlined"
+                  class="zm-action-btn"
+                  @click="selectedCategory.tracks?.forEach(t => addToQueue(t))"
+                >
+                  <v-icon left>
+                    mdi-plus
+                  </v-icon> Ajouter à la liste
                 </v-btn>
               </div>
             </div>
           </div>
 
-          <div v-if="categoryLoading" class="zm-empty" role="status">
+          <div
+            v-if="categoryLoading"
+            class="zm-empty"
+            role="status"
+          >
             {{ t('music.music.msg.youtube_playlist_loading', 'Loading playlist…') }}
           </div>
-          <div v-else-if="categoryLoadFailed" class="zm-empty" role="alert">
+          <div
+            v-else-if="categoryLoadFailed"
+            class="zm-empty"
+            role="alert"
+          >
             {{ t('music.music.msg.youtube_playlist_unavailable', 'This playlist could not be loaded right now.') }}
           </div>
-          <div v-else-if="!selectedCategory.tracks?.length" class="zm-empty">
+          <div
+            v-else-if="!selectedCategory.tracks?.length"
+            class="zm-empty"
+          >
             {{ t('music.music.msg.youtube_playlist_empty', 'This playlist has no tracks.') }}
           </div>
-          <div v-else class="zm-tracks-table">
+          <div
+            v-else
+            class="zm-tracks-table"
+          >
             <div class="zm-table-header">
               <span class="col-num">#</span>
               <span class="col-title">Titre</span>
@@ -841,20 +941,35 @@ onUnmounted(() => {
             >
               <span class="col-num">{{ idx + 1 }}</span>
               <span class="col-title">
-                <img v-if="track.artwork_url" :src="track.artwork_url" class="zm-row-thumb" />
+                <img
+                  v-if="track.artwork_url"
+                  :src="track.artwork_url"
+                  class="zm-row-thumb"
+                >
                 {{ decodeHtml(track.title) }}
               </span>
               <span class="col-artist">{{ decodeHtml(track.artist?.name ?? 'Inconnu') }}</span>
               <span class="col-duration">{{ formatMs(track.duration_ms) }}</span>
-              <span class="col-action" @click.stop>
+              <span
+                class="col-action"
+                @click.stop
+              >
                 <v-menu>
-                  <template v-slot:activator="{ props }">
-                    <v-btn v-bind="props" variant="text" icon size="small">
+                  <template #activator="{ props }">
+                    <v-btn
+                      v-bind="props"
+                      variant="text"
+                      icon
+                      size="small"
+                    >
                       <v-icon>mdi-dots-vertical</v-icon>
                     </v-btn>
                   </template>
                   <v-list density="compact">
-                    <v-list-item v-if="hasLyrics(track)" @click="openLyrics(track)">
+                    <v-list-item
+                      v-if="hasLyrics(track)"
+                      @click="openLyrics(track)"
+                    >
                       <v-list-item-title>Paroles</v-list-item-title>
                     </v-list-item>
                     <v-list-item @click="playNext(track)">
@@ -873,128 +988,242 @@ onUnmounted(() => {
         <!-- Home Categories & Grid View -->
         <div v-else>
           <template v-if="activeTab === 'videos'">
-          <section
-            v-for="section in sections"
-            :key="section.id"
-            class="zm-category-section"
-          >
-            <div class="zm-section-header">
-              <h2 class="zm-section-title">{{ section.title }}</h2>
-            </div>
-            <div class="zm-section-cards">
-              <div
-                v-for="cat in visiblePlaylists(section)"
-                :key="cat.id"
-                class="zm-category-card decade-card"
-                @click="openCategory(cat)"
-              >
-                <div class="zm-category-art" :style="{ backgroundImage: `url('${cat.image}')` }"></div>
-                <div class="zm-category-overlay"></div>
-                <div class="zm-category-content">
-                  <div class="zm-category-title">{{ decodeHtml(cat.title) }}</div>
-                  <div class="zm-category-subtitle">{{ decodeHtml(cat.subtitle) }}</div>
-                </div>
-                <div class="zm-category-play">▶</div>
+            <section
+              v-for="section in sections"
+              :key="section.id"
+              class="zm-category-section"
+            >
+              <div class="zm-section-header">
+                <h2 class="zm-section-title">
+                  {{ section.title }}
+                </h2>
               </div>
-              <div
-                v-if="section.playlists.length > 5 && expandedSectionId !== section.id"
-                class="zm-category-card zm-card-see-more decade-card"
-                @click="expandedSectionId = section.id"
-              >
-                <div class="zm-see-more-inner">
-                  <span class="zm-see-more-title">Voir plus</span>
-                  <span class="zm-see-more-sub">+{{ section.playlists.length - 5 }} playlists</span>
+              <div class="zm-section-cards">
+                <div
+                  v-for="cat in visiblePlaylists(section)"
+                  :key="cat.id"
+                  class="zm-category-card decade-card"
+                  @click="openCategory(cat)"
+                >
+                  <div
+                    class="zm-category-art"
+                    :style="{ backgroundImage: `url('${cat.image}')` }"
+                  />
+                  <div class="zm-category-overlay" />
+                  <div class="zm-category-content">
+                    <div class="zm-category-title">
+                      {{ decodeHtml(cat.title) }}
+                    </div>
+                    <div class="zm-category-subtitle">
+                      {{ decodeHtml(cat.subtitle) }}
+                    </div>
+                  </div>
+                  <div class="zm-category-play">
+                    ▶
+                  </div>
+                </div>
+                <div
+                  v-if="section.playlists.length > 5 && expandedSectionId !== section.id"
+                  class="zm-category-card zm-card-see-more decade-card"
+                  @click="expandedSectionId = section.id"
+                >
+                  <div class="zm-see-more-inner">
+                    <span class="zm-see-more-title">Voir plus</span>
+                    <span class="zm-see-more-sub">+{{ section.playlists.length - 5 }} playlists</span>
+                  </div>
                 </div>
               </div>
+            </section>
+            <div
+              v-if="sections.length === 0 && providerNotice !== 'youtube_unavailable'"
+              class="zm-empty"
+            >
+              Aucune catégorie YouTube disponible pour le moment.
             </div>
-          </section>
-          <div v-if="sections.length === 0 && providerNotice !== 'youtube_unavailable'" class="zm-empty">
-            Aucune catégorie YouTube disponible pour le moment.
-          </div>
 
-          <section v-if="activeTab === 'videos'" class="zm-category-section" style="margin-top: 2rem;">
-            <div class="zm-section-header">
-              <h2 class="zm-section-title">Top Charts</h2>
-            </div>
-            <div v-if="searchLoading" class="zm-empty" role="status">
-              {{ t('music.music.msg.youtube_search_loading', 'Searching YouTube Music…') }}
-            </div>
-            <div class="zm-small-cards-grid top-charts-grid">
-              <div
-                v-for="item in baseList"
-                :key="item.id"
-                class="zm-small-card album-card"
-                @click="selectTrack(item)"
-              >
-                <div class="zm-small-card-art">
-                  <img v-if="item.artwork_url" :src="item.artwork_url" :alt="decodeHtml(item.title)" class="zm-art" />
-                  <div v-else class="zm-art zm-art-empty">💿</div>
-                  <div class="zm-small-play-badge">▶</div>
-                </div>
-                <div class="zm-small-card-title">{{ decodeHtml(item.title) }}</div>
-                <div class="zm-small-card-artist">{{ decodeHtml(item.artist?.name ?? '') }}</div>
+            <section
+              v-if="activeTab === 'videos'"
+              class="zm-category-section"
+              style="margin-top: 2rem;"
+            >
+              <div class="zm-section-header">
+                <h2 class="zm-section-title">
+                  Top Charts
+                </h2>
               </div>
-            </div>
-          </section>
+              <div
+                v-if="searchLoading"
+                class="zm-empty"
+                role="status"
+              >
+                {{ t('music.music.msg.youtube_search_loading', 'Searching YouTube Music…') }}
+              </div>
+              <div class="zm-small-cards-grid top-charts-grid">
+                <div
+                  v-for="item in baseList"
+                  :key="item.id"
+                  class="zm-small-card album-card"
+                  @click="selectTrack(item)"
+                >
+                  <div class="zm-small-card-art">
+                    <img
+                      v-if="item.artwork_url"
+                      :src="item.artwork_url"
+                      :alt="decodeHtml(item.title)"
+                      class="zm-art"
+                    >
+                    <div
+                      v-else
+                      class="zm-art zm-art-empty"
+                    >
+                      💿
+                    </div>
+                    <div class="zm-small-play-badge">
+                      ▶
+                    </div>
+                  </div>
+                  <div class="zm-small-card-title">
+                    {{ decodeHtml(item.title) }}
+                  </div>
+                  <div class="zm-small-card-artist">
+                    {{ decodeHtml(item.artist?.name ?? '') }}
+                  </div>
+                </div>
+              </div>
+            </section>
           </template>
-          <div v-if="activeTab !== 'videos'" class="zm-empty">Le catalogue Musiques arrive bientôt.</div>
+          <div
+            v-if="activeTab !== 'videos'"
+            class="zm-empty"
+          >
+            Le catalogue Musiques arrive bientôt.
+          </div>
         </div>
       </main>
     </div>
 
     <!-- Lyrics Modal -->
-    <v-dialog v-model="lyricsModalOpen" max-width="650">
+    <v-dialog
+      v-model="lyricsModalOpen"
+      max-width="650"
+    >
       <v-card class="pa-4">
         <v-card-title class="d-flex align-center justify-space-between">
           <span>Paroles — {{ lyricsData?.title || 'Chanson' }}</span>
-          <v-btn icon="mdi-close" variant="text" size="small" @click="lyricsModalOpen = false" />
+          <v-btn
+            icon="mdi-close"
+            variant="text"
+            size="small"
+            @click="lyricsModalOpen = false"
+          />
         </v-card-title>
         <v-card-text style="max-height: 60vh; overflow-y: auto;">
-          <div v-if="lyricsLoading" class="text-center py-6">
-            <v-progress-circular indeterminate color="success" />
-            <p class="text-medium-emphasis mt-2">Recherche des paroles...</p>
+          <div
+            v-if="lyricsLoading"
+            class="text-center py-6"
+          >
+            <v-progress-circular
+              indeterminate
+              color="success"
+            />
+            <p class="text-medium-emphasis mt-2">
+              Recherche des paroles...
+            </p>
           </div>
           <div v-else-if="lyricsData">
-            <div class="text-subtitle-2 text-medium-emphasis mb-2">Artiste : {{ lyricsData.artist }} | Source : {{ lyricsData.source }}</div>
+            <div class="text-subtitle-2 text-medium-emphasis mb-2">
+              Artiste : {{ lyricsData.artist }} | Source : {{ lyricsData.source }}
+            </div>
             <pre style="white-space: pre-wrap; font-family: inherit; font-size: 0.95rem; line-height: 1.6;">{{ lyricsData.lyrics }}</pre>
           </div>
-          <div v-else-if="lyricsNoMatch" class="text-center py-6 text-medium-emphasis" role="status">
+          <div
+            v-else-if="lyricsNoMatch"
+            class="text-center py-6 text-medium-emphasis"
+            role="status"
+          >
             {{ t('music.music.msg.public_lyrics_no_match', 'No lyrics were found for this track.') }}
           </div>
-          <div v-else-if="lyricsRequestFailed" class="text-center py-6 text-medium-emphasis" role="alert">
+          <div
+            v-else-if="lyricsRequestFailed"
+            class="text-center py-6 text-medium-emphasis"
+            role="alert"
+          >
             {{ lyricsRequestFailureNotice === 'lyrics_not_approved'
               ? t('music.music.msg.public_lyrics_not_approved', 'Public lyrics are unavailable because no rights-approved provider is configured.')
               : t('music.music.msg.public_lyrics_provider_unavailable', 'Public lyrics are temporarily unavailable. Please try again later.') }}
           </div>
-          <div v-else class="text-center py-6 text-medium-emphasis">
+          <div
+            v-else
+            class="text-center py-6 text-medium-emphasis"
+          >
             Aucune parole disponible.
           </div>
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn color="success" variant="tonal" @click="lyricsModalOpen = false">Fermer</v-btn>
+          <v-btn
+            color="success"
+            variant="tonal"
+            @click="lyricsModalOpen = false"
+          >
+            Fermer
+          </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
 
-    <footer class="zm-player-bar" data-testid="player-bar">
+    <footer
+      class="zm-player-bar"
+      data-testid="player-bar"
+    >
       <div class="zm-player-art">
-        <img v-if="currentTrack?.artwork_url" :src="currentTrack.artwork_url" class="zm-art" />
-        <div v-else class="zm-art zm-art-empty">🎵</div>
+        <img
+          v-if="currentTrack?.artwork_url"
+          :src="currentTrack.artwork_url"
+          class="zm-art"
+        >
+        <div
+          v-else
+          class="zm-art zm-art-empty"
+        >
+          🎵
+        </div>
       </div>
       <div class="zm-player-info flex-1">
-        <div class="zm-player-title">{{ decodeHtml(currentTrack?.title) || 'Aucun titre' }}</div>
-        <div class="zm-player-artist">{{ decodeHtml(currentTrack?.artist?.name) || 'Artiste inconnu' }}</div>
+        <div class="zm-player-title">
+          {{ decodeHtml(currentTrack?.title) || 'Aucun titre' }}
+        </div>
+        <div class="zm-player-artist">
+          {{ decodeHtml(currentTrack?.artist?.name) || 'Artiste inconnu' }}
+        </div>
         <div class="zm-player-progress-row">
-          <div class="zm-progress-track" @click="seekTo">
-            <div class="zm-progress-fill" :style="{ width: (currentTime / Math.max(duration, 1) * 100) + '%' }"></div>
+          <div
+            class="zm-progress-track"
+            @click="seekTo"
+          >
+            <div
+              class="zm-progress-fill"
+              :style="{ width: (currentTime / Math.max(duration, 1) * 100) + '%' }"
+            />
           </div>
-          <div class="zm-player-time">{{ formatTime(currentTime) }} / {{ formatTime(duration) }}</div>
+          <div class="zm-player-time">
+            {{ formatTime(currentTime) }} / {{ formatTime(duration) }}
+          </div>
         </div>
       </div>
       <div class="zm-player-actions">
-        <v-btn variant="text" icon size="small" class="zm-icon-btn favorite-btn" :color="isFavorited(currentTrack) ? '#ef4444' : '#9ca3af'" @click.stop="toggleFavorite(currentTrack)" title="Favori">
-          <v-icon size="18">mdi-heart</v-icon>
+        <v-btn
+          variant="text"
+          icon
+          size="small"
+          class="zm-icon-btn favorite-btn"
+          :color="isFavorited(currentTrack) ? '#ef4444' : '#9ca3af'"
+          title="Favori"
+          @click.stop="toggleFavorite(currentTrack)"
+        >
+          <v-icon size="18">
+            mdi-heart
+          </v-icon>
         </v-btn>
       </div>
     </footer>

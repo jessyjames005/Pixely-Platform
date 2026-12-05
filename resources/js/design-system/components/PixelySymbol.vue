@@ -38,7 +38,7 @@ const resolvedHeight = computed(() => props.height ?? props.size ?? 32)
     :width="resolvedWidth"
     :height="resolvedHeight"
     class="pixely-symbol"
-  />
+  >
 </template>
 
 <style scoped>

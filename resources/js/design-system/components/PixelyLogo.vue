@@ -40,7 +40,7 @@ const resolvedHeight = computed(() => props.height ?? props.size)
     :width="resolvedWidth"
     :height="resolvedHeight"
     class="pixely-logo"
-  />
+  >
 </template>
 
 <style scoped>

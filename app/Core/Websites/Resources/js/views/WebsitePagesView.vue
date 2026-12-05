@@ -111,7 +111,10 @@ onMounted(reload)
       {{ error }}
     </v-alert>
 
-    <v-card elevation="0" border>
+    <v-card
+      elevation="0"
+      border
+    >
       <v-card-text class="pb-2">
         <v-text-field
           v-model="search"

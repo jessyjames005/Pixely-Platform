@@ -28,7 +28,10 @@ function isInternal(href: string): boolean {
 
 <template>
   <header class="website-header border-bottom bg-surface">
-    <div class="website-shell website-header__inner d-flex align-center justify-space-between py-4 px-6 mx-auto" style="max-width: 1120px;">
+    <div
+      class="website-shell website-header__inner d-flex align-center justify-space-between py-4 px-6 mx-auto"
+      style="max-width: 1120px;"
+    >
       <RouterLink
         class="website-brand text-h6 font-weight-bold text-decoration-none text-primary d-flex align-center ga-2"
         to="/"

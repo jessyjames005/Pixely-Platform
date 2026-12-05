@@ -57,16 +57,37 @@ function handleOAuth(provider: 'google' | 'github'): void {
 
 <template>
   <div class="music-auth-container d-flex align-center justify-center min-vh-100 bg-grey-lighten-4">
-    <v-card class="w-100 pa-8" max-width="480" elevation="2" rounded="xl">
+    <v-card
+      class="w-100 pa-8"
+      max-width="480"
+      elevation="2"
+      rounded="xl"
+    >
       <div class="text-center mb-6">
-        <div class="zm-brand-mark mx-auto mb-3 d-flex align-center justify-center" style="width: 48px; height: 48px; background: #7029E8; border-radius: 12px;">
-          <PixelySymbol variant="white" size="26" alt="Pixely P" />
+        <div
+          class="zm-brand-mark mx-auto mb-3 d-flex align-center justify-center"
+          style="width: 48px; height: 48px; background: #7029E8; border-radius: 12px;"
+        >
+          <PixelySymbol
+            variant="white"
+            size="26"
+            alt="Pixely P"
+          />
         </div>
-        <h1 class="text-h5 font-weight-bold">Pixely Music - Connexion</h1>
-        <p class="text-body-2 text-medium-emphasis">Connectez-vous à votre espace musique</p>
+        <h1 class="text-h5 font-weight-bold">
+          Pixely Music - Connexion
+        </h1>
+        <p class="text-body-2 text-medium-emphasis">
+          Connectez-vous à votre espace musique
+        </p>
       </div>
 
-      <v-alert v-if="errorMessage" type="error" density="compact" class="mb-4">
+      <v-alert
+        v-if="errorMessage"
+        type="error"
+        density="compact"
+        class="mb-4"
+      >
         {{ errorMessage }}
       </v-alert>
 
@@ -89,12 +110,21 @@ function handleOAuth(provider: 'google' | 'github'): void {
             class="mb-3"
           />
           <div class="d-flex align-center justify-space-between mb-4">
-            <v-checkbox v-model="remember" label="Se souvenir de moi" hide-details density="compact" />
+            <v-checkbox
+              v-model="remember"
+              label="Se souvenir de moi"
+              hide-details
+              density="compact"
+            />
           </div>
         </template>
 
         <template v-else>
-          <v-alert type="info" density="compact" class="mb-4">
+          <v-alert
+            type="info"
+            density="compact"
+            class="mb-4"
+          >
             Veuillez entrer votre code de vérification à double facteur (2FA / TOTP).
           </v-alert>
           <v-text-field
@@ -119,17 +149,42 @@ function handleOAuth(provider: 'google' | 'github'): void {
         </v-btn>
       </v-form>
 
-      <div v-if="!twoFactorRequired" class="auth-oauth-section mt-4">
-        <div class="text-center text-caption text-medium-emphasis mb-3">Ou se connecter avec OAuth</div>
+      <div
+        v-if="!twoFactorRequired"
+        class="auth-oauth-section mt-4"
+      >
+        <div class="text-center text-caption text-medium-emphasis mb-3">
+          Ou se connecter avec OAuth
+        </div>
         <div class="d-flex ga-3">
-          <v-btn variant="outlined" block prepend-icon="mdi-google" @click="handleOAuth('google')">Google</v-btn>
-          <v-btn variant="outlined" block prepend-icon="mdi-github" @click="handleOAuth('github')">GitHub</v-btn>
+          <v-btn
+            variant="outlined"
+            block
+            prepend-icon="mdi-google"
+            @click="handleOAuth('google')"
+          >
+            Google
+          </v-btn>
+          <v-btn
+            variant="outlined"
+            block
+            prepend-icon="mdi-github"
+            @click="handleOAuth('github')"
+          >
+            GitHub
+          </v-btn>
         </div>
       </div>
 
       <div class="text-center mt-6">
         <span class="text-body-2 text-medium-emphasis">Pas encore de compte ? </span>
-        <router-link to="/music/register" class="font-weight-bold text-decoration-none" style="color: #7029E8;">S'inscrire</router-link>
+        <router-link
+          to="/music/register"
+          class="font-weight-bold text-decoration-none"
+          style="color: #7029E8;"
+        >
+          S'inscrire
+        </router-link>
       </div>
     </v-card>
   </div>

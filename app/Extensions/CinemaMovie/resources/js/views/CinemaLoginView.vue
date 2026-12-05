@@ -53,14 +53,33 @@ function handleOAuth(provider: 'google' | 'github'): void {
 
 <template>
   <div class="cinema-auth-container d-flex align-center justify-center min-vh-100 bg-grey-lighten-4">
-    <v-card class="w-100 pa-8" max-width="480" elevation="2" rounded="xl">
+    <v-card
+      class="w-100 pa-8"
+      max-width="480"
+      elevation="2"
+      rounded="xl"
+    >
       <div class="text-center mb-6">
-        <div class="cinema-brand-mark mx-auto mb-3" style="width: 48px; height: 48px; font-size: 1.25rem;">🎬</div>
-        <h1 class="text-h5 font-weight-bold">Pixely Cinema - Connexion</h1>
-        <p class="text-body-2 text-medium-emphasis">Connectez-vous à l'espace Films & Séances</p>
+        <div
+          class="cinema-brand-mark mx-auto mb-3"
+          style="width: 48px; height: 48px; font-size: 1.25rem;"
+        >
+          🎬
+        </div>
+        <h1 class="text-h5 font-weight-bold">
+          Pixely Cinema - Connexion
+        </h1>
+        <p class="text-body-2 text-medium-emphasis">
+          Connectez-vous à l'espace Films & Séances
+        </p>
       </div>
 
-      <v-alert v-if="errorMessage" type="error" density="compact" class="mb-4">
+      <v-alert
+        v-if="errorMessage"
+        type="error"
+        density="compact"
+        class="mb-4"
+      >
         {{ errorMessage }}
       </v-alert>
 
@@ -83,12 +102,21 @@ function handleOAuth(provider: 'google' | 'github'): void {
             class="mb-3"
           />
           <div class="d-flex align-center justify-space-between mb-4">
-            <v-checkbox v-model="remember" label="Se souvenir de moi" hide-details density="compact" />
+            <v-checkbox
+              v-model="remember"
+              label="Se souvenir de moi"
+              hide-details
+              density="compact"
+            />
           </div>
         </template>
 
         <template v-else>
-          <v-alert type="info" density="compact" class="mb-4">
+          <v-alert
+            type="info"
+            density="compact"
+            class="mb-4"
+          >
             Veuillez entrer votre code 2FA / TOTP.
           </v-alert>
           <v-text-field
@@ -113,17 +141,41 @@ function handleOAuth(provider: 'google' | 'github'): void {
         </v-btn>
       </v-form>
 
-      <div v-if="!twoFactorRequired" class="mt-4">
-        <div class="text-center text-caption text-medium-emphasis mb-3">Ou via OAuth</div>
+      <div
+        v-if="!twoFactorRequired"
+        class="mt-4"
+      >
+        <div class="text-center text-caption text-medium-emphasis mb-3">
+          Ou via OAuth
+        </div>
         <div class="d-flex ga-3">
-          <v-btn variant="outlined" block prepend-icon="mdi-google" @click="handleOAuth('google')">Google</v-btn>
-          <v-btn variant="outlined" block prepend-icon="mdi-github" @click="handleOAuth('github')">GitHub</v-btn>
+          <v-btn
+            variant="outlined"
+            block
+            prepend-icon="mdi-google"
+            @click="handleOAuth('google')"
+          >
+            Google
+          </v-btn>
+          <v-btn
+            variant="outlined"
+            block
+            prepend-icon="mdi-github"
+            @click="handleOAuth('github')"
+          >
+            GitHub
+          </v-btn>
         </div>
       </div>
 
       <div class="text-center mt-6">
         <span class="text-body-2 text-medium-emphasis">Pas de compte ? </span>
-        <router-link to="/cinema-movie/register" class="text-primary font-weight-bold text-decoration-none">S'inscrire</router-link>
+        <router-link
+          to="/cinema-movie/register"
+          class="text-primary font-weight-bold text-decoration-none"
+        >
+          S'inscrire
+        </router-link>
       </div>
     </v-card>
   </div>

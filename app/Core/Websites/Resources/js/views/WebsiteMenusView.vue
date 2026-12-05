@@ -117,9 +117,17 @@ onMounted(() => store.fetchMenus())
         md="6"
         lg="4"
       >
-        <v-card height="100%" elevation="0" border>
-          <v-card-title class="font-weight-bold">{{ menu.name }}</v-card-title>
-          <v-card-subtitle class="text-caption">Code: {{ menu.code }}</v-card-subtitle>
+        <v-card
+          height="100%"
+          elevation="0"
+          border
+        >
+          <v-card-title class="font-weight-bold">
+            {{ menu.name }}
+          </v-card-title>
+          <v-card-subtitle class="text-caption">
+            Code: {{ menu.code }}
+          </v-card-subtitle>
           <v-card-text>
             <v-list density="compact">
               <v-list-item
@@ -128,7 +136,10 @@ onMounted(() => store.fetchMenus())
                 :title="item.title"
               >
                 <template #prepend>
-                  <v-icon :icon="item.active ? 'mdi-link' : 'mdi-link-off'" size="small" />
+                  <v-icon
+                    :icon="item.active ? 'mdi-link' : 'mdi-link-off'"
+                    size="small"
+                  />
                 </template>
               </v-list-item>
               <v-list-item

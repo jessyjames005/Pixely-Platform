@@ -55,9 +55,9 @@ const showConfirmPassword = ref(false)
         prepend-inner-icon="mdi-lock-outline"
         append-inner-icon="showPassword ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
         :type="showPassword ? 'text' : 'password'"
-        @click:append-inner="showPassword = !showPassword"
         rules="[(v) => !!v || 'Password is required', (v) => v!.length >= 6 || 'Minimum 6 characters']"
         class="mb-6"
+        @click:append-inner="showPassword = !showPassword"
       />
       <v-text-field
         v-model="modelConfirmPassword"
@@ -65,9 +65,9 @@ const showConfirmPassword = ref(false)
         prepend-inner-icon="mdi-lock-outline"
         append-inner-icon="showConfirmPassword ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
         :type="showConfirmPassword ? 'text' : 'password'"
-        @click:append-inner="showConfirmPassword = !showConfirmPassword"
         rules="[(v) => !!v || 'Please confirm your password', (v) => v === modelPassword || 'Passwords do not match']"
         class="mb-8"
+        @click:append-inner="showConfirmPassword = !showConfirmPassword"
       />
 
       <div class="d-flex justify-center mb-4">

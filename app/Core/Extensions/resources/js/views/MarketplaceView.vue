@@ -138,9 +138,16 @@ function installExtension(ext: MarketplaceExtension): void {
     </PixelyPageHeader>
 
     <!-- Search and Filters -->
-    <v-card class="pa-4 mb-6" elevation="0" border>
+    <v-card
+      class="pa-4 mb-6"
+      elevation="0"
+      border
+    >
       <v-row align="center">
-        <v-col cols="12" md="6">
+        <v-col
+          cols="12"
+          md="6"
+        >
           <v-text-field
             v-model="searchQuery"
             label="Search marketplace extensions"
@@ -151,7 +158,10 @@ function installExtension(ext: MarketplaceExtension): void {
             hide-details
           />
         </v-col>
-        <v-col cols="12" md="6">
+        <v-col
+          cols="12"
+          md="6"
+        >
           <div class="d-flex flex-wrap ga-2 justify-md-end">
             <v-chip
               v-for="cat in categories"
@@ -176,11 +186,18 @@ function installExtension(ext: MarketplaceExtension): void {
         md="6"
         lg="4"
       >
-        <v-card height="100%" class="d-flex flex-column pa-4" elevation="0" border>
+        <v-card
+          height="100%"
+          class="d-flex flex-column pa-4"
+          elevation="0"
+          border
+        >
           <div class="d-flex align-start justify-space-between mb-2">
             <div>
               <span class="text-subtitle-1 font-weight-bold">{{ ext.name }}</span>
-              <div class="text-caption text-medium-emphasis">v{{ ext.version }} • By {{ ext.author }}</div>
+              <div class="text-caption text-medium-emphasis">
+                v{{ ext.version }} • By {{ ext.author }}
+              </div>
             </div>
             <v-chip
               size="small"
@@ -197,7 +214,11 @@ function installExtension(ext: MarketplaceExtension): void {
 
           <div class="d-flex align-center justify-space-between mt-auto pt-3 border-top">
             <div class="text-caption text-medium-emphasis">
-              <v-icon icon="mdi-download" size="small" start />
+              <v-icon
+                icon="mdi-download"
+                size="small"
+                start
+              />
               {{ ext.downloads }} downloads
             </div>
             <v-btn

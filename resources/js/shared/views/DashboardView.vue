@@ -45,7 +45,14 @@ onMounted(() => {
 
     <!-- Stat Cards Row with Specific Card Click Handlers -->
     <v-row class="mb-6">
-      <v-col cols="12" sm="6" md="3" @click="openCardDetails('status')" style="cursor: pointer;" title="Click for status details">
+      <v-col
+        cols="12"
+        sm="6"
+        md="3"
+        style="cursor: pointer;"
+        title="Click for status details"
+        @click="openCardDetails('status')"
+      >
         <PixelyStatCard
           label="Platform Status"
           value="Healthy"
@@ -57,7 +64,14 @@ onMounted(() => {
           trend-direction="up"
         />
       </v-col>
-      <v-col cols="12" sm="6" md="3" @click="openCardDetails('php')" style="cursor: pointer;" title="Click for environment details">
+      <v-col
+        cols="12"
+        sm="6"
+        md="3"
+        style="cursor: pointer;"
+        title="Click for environment details"
+        @click="openCardDetails('php')"
+      >
         <PixelyStatCard
           label="Environment"
           value="Production"
@@ -69,7 +83,14 @@ onMounted(() => {
           trend-direction="up"
         />
       </v-col>
-      <v-col cols="12" sm="6" md="3" @click="openCardDetails('extensions')" style="cursor: pointer;" title="Click for extensions details">
+      <v-col
+        cols="12"
+        sm="6"
+        md="3"
+        style="cursor: pointer;"
+        title="Click for extensions details"
+        @click="openCardDetails('extensions')"
+      >
         <PixelyStatCard
           label="Extensions"
           value="8 Active"
@@ -81,7 +102,14 @@ onMounted(() => {
           trend-direction="up"
         />
       </v-col>
-      <v-col cols="12" sm="6" md="3" @click="openCardDetails('site')" style="cursor: pointer;" title="Click for site configuration">
+      <v-col
+        cols="12"
+        sm="6"
+        md="3"
+        style="cursor: pointer;"
+        title="Click for site configuration"
+        @click="openCardDetails('site')"
+      >
         <PixelyStatCard
           label="Site Name"
           :value="settingsStore.platformSettings?.site_name ?? 'Pixely Platform'"
@@ -97,8 +125,16 @@ onMounted(() => {
 
     <!-- Quick Management & Overview Section -->
     <v-row>
-      <v-col cols="12" md="8">
-        <v-card class="pa-6" elevation="0" border rounded="lg">
+      <v-col
+        cols="12"
+        md="8"
+      >
+        <v-card
+          class="pa-6"
+          elevation="0"
+          border
+          rounded="lg"
+        >
           <div class="d-flex align-center justify-space-between mb-3">
             <div>
               <span class="text-caption text-uppercase text-primary font-weight-bold tracking-wider">Welcome</span>
@@ -106,7 +142,12 @@ onMounted(() => {
                 {{ settingsStore.platformSettings?.site_name ?? 'Pixely Platform' }} Administration
               </h2>
             </div>
-            <v-chip size="small" color="success" variant="tonal" prepend-icon="mdi-check-circle">
+            <v-chip
+              size="small"
+              color="success"
+              variant="tonal"
+              prepend-icon="mdi-check-circle"
+            >
               Operational
             </v-chip>
           </div>
@@ -160,8 +201,16 @@ onMounted(() => {
         </v-card>
       </v-col>
 
-      <v-col cols="12" md="4">
-        <v-card class="pa-6" elevation="0" border rounded="lg">
+      <v-col
+        cols="12"
+        md="4"
+      >
+        <v-card
+          class="pa-6"
+          elevation="0"
+          border
+          rounded="lg"
+        >
           <div class="text-caption text-uppercase text-medium-emphasis font-weight-bold mb-3">
             System Information
           </div>
@@ -181,7 +230,10 @@ onMounted(() => {
             <div class="d-flex justify-space-between align-center py-2.5">
               <span class="text-medium-emphasis text-body-2">Authorization</span>
               <span class="font-weight-medium text-body-2">
-                <abbr title="Role-Based Access Control + Surface Guards" class="text-decoration-none border-dashed cursor-help">RBAC + Guards</abbr>
+                <abbr
+                  title="Role-Based Access Control + Surface Guards"
+                  class="text-decoration-none border-dashed cursor-help"
+                >RBAC + Guards</abbr>
               </span>
             </div>
           </v-card-text>
@@ -190,8 +242,15 @@ onMounted(() => {
     </v-row>
 
     <!-- Detailed Card Diagnostics & Information Dialog -->
-    <v-dialog v-model="detailsDialog" max-width="900" scrollable>
-      <v-card class="rounded-xl" elevation="4">
+    <v-dialog
+      v-model="detailsDialog"
+      max-width="900"
+      scrollable
+    >
+      <v-card
+        class="rounded-xl"
+        elevation="4"
+      >
         <v-card-item class="px-6 pt-6 pb-4">
           <div class="d-flex align-center justify-space-between">
             <div>
@@ -211,84 +270,217 @@ onMounted(() => {
 
         <v-divider />
 
-        <v-tabs v-model="activeTab" color="primary" class="px-4 bg-surface-light border-b" show-arrows>
-          <v-tab value="status" prepend-icon="mdi-shield-check">Status & Health</v-tab>
-          <v-tab value="php" prepend-icon="mdi-server">PHP & Server</v-tab>
-          <v-tab value="sql" prepend-icon="mdi-database">Database (SQL)</v-tab>
-          <v-tab value="cache" prepend-icon="mdi-lightning-bolt">Cache & OPcache</v-tab>
-          <v-tab value="laravel" prepend-icon="mdi-laravel">Laravel</v-tab>
-          <v-tab value="extensions" prepend-icon="mdi-puzzle">Extensions</v-tab>
-          <v-tab value="site" prepend-icon="mdi-web">Site Config</v-tab>
+        <v-tabs
+          v-model="activeTab"
+          color="primary"
+          class="px-4 bg-surface-light border-b"
+          show-arrows
+        >
+          <v-tab
+            value="status"
+            prepend-icon="mdi-shield-check"
+          >
+            Status & Health
+          </v-tab>
+          <v-tab
+            value="php"
+            prepend-icon="mdi-server"
+          >
+            PHP & Server
+          </v-tab>
+          <v-tab
+            value="sql"
+            prepend-icon="mdi-database"
+          >
+            Database (SQL)
+          </v-tab>
+          <v-tab
+            value="cache"
+            prepend-icon="mdi-lightning-bolt"
+          >
+            Cache & OPcache
+          </v-tab>
+          <v-tab
+            value="laravel"
+            prepend-icon="mdi-laravel"
+          >
+            Laravel
+          </v-tab>
+          <v-tab
+            value="extensions"
+            prepend-icon="mdi-puzzle"
+          >
+            Extensions
+          </v-tab>
+          <v-tab
+            value="site"
+            prepend-icon="mdi-web"
+          >
+            Site Config
+          </v-tab>
         </v-tabs>
 
-        <v-card-text style="min-height: 400px; max-height: 60vh;" class="pa-6">
+        <v-card-text
+          style="min-height: 400px; max-height: 60vh;"
+          class="pa-6"
+        >
           <v-window v-model="activeTab">
             <!-- Status & Health Tab -->
             <v-window-item value="status">
               <div class="d-flex flex-column ga-3">
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
                   <div class="d-flex align-center ga-3">
-                    <v-avatar color="success" variant="tonal" size="40" rounded="lg">
-                      <v-icon icon="mdi-shield-check" color="success" />
+                    <v-avatar
+                      color="success"
+                      variant="tonal"
+                      size="40"
+                      rounded="lg"
+                    >
+                      <v-icon
+                        icon="mdi-shield-check"
+                        color="success"
+                      />
                     </v-avatar>
                     <div>
-                      <div class="font-weight-bold text-body-1">Overall Platform Status</div>
-                      <div class="text-caption text-medium-emphasis">All core services and health probes passed successfully</div>
+                      <div class="font-weight-bold text-body-1">
+                        Overall Platform Status
+                      </div>
+                      <div class="text-caption text-medium-emphasis">
+                        All core services and health probes passed successfully
+                      </div>
                     </div>
                   </div>
-                  <v-chip color="success" variant="flat" size="small">Healthy</v-chip>
+                  <v-chip
+                    color="success"
+                    variant="flat"
+                    size="small"
+                  >
+                    Healthy
+                  </v-chip>
                 </div>
 
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
                   <div class="d-flex align-center ga-3">
-                    <v-avatar color="primary" variant="tonal" size="40" rounded="lg">
-                      <v-icon icon="mdi-database-check" color="primary" />
+                    <v-avatar
+                      color="primary"
+                      variant="tonal"
+                      size="40"
+                      rounded="lg"
+                    >
+                      <v-icon
+                        icon="mdi-database-check"
+                        color="primary"
+                      />
                     </v-avatar>
                     <div>
-                      <div class="font-weight-bold text-body-1">Database Connection</div>
-                      <div class="text-caption text-medium-emphasis font-monospace">MySQL ping response time < 2ms</div>
+                      <div class="font-weight-bold text-body-1">
+                        Database Connection
+                      </div>
+                      <div class="text-caption text-medium-emphasis font-monospace">
+                        MySQL ping response time &lt; 2ms
+                      </div>
                     </div>
                   </div>
-                  <v-chip color="success" variant="tonal" size="small">Online</v-chip>
+                  <v-chip
+                    color="success"
+                    variant="tonal"
+                    size="small"
+                  >
+                    Online
+                  </v-chip>
                 </div>
 
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
                   <div class="d-flex align-center ga-3">
-                    <v-avatar color="info" variant="tonal" size="40" rounded="lg">
-                      <v-icon icon="mdi-redis" color="info" />
+                    <v-avatar
+                      color="info"
+                      variant="tonal"
+                      size="40"
+                      rounded="lg"
+                    >
+                      <v-icon
+                        icon="mdi-redis"
+                        color="info"
+                      />
                     </v-avatar>
                     <div>
-                      <div class="font-weight-bold text-body-1">Redis Queue & Cache</div>
-                      <div class="text-caption text-medium-emphasis font-monospace">Responding on TCP port 6379</div>
+                      <div class="font-weight-bold text-body-1">
+                        Redis Queue & Cache
+                      </div>
+                      <div class="text-caption text-medium-emphasis font-monospace">
+                        Responding on TCP port 6379
+                      </div>
                     </div>
                   </div>
-                  <v-chip color="info" variant="tonal" size="small">Connected</v-chip>
+                  <v-chip
+                    color="info"
+                    variant="tonal"
+                    size="small"
+                  >
+                    Connected
+                  </v-chip>
                 </div>
 
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
                   <div class="d-flex align-center ga-3">
-                    <v-avatar color="warning" variant="tonal" size="40" rounded="lg">
-                      <v-icon icon="mdi-email-sync" color="warning" />
+                    <v-avatar
+                      color="warning"
+                      variant="tonal"
+                      size="40"
+                      rounded="lg"
+                    >
+                      <v-icon
+                        icon="mdi-email-sync"
+                        color="warning"
+                      />
                     </v-avatar>
                     <div>
-                      <div class="font-weight-bold text-body-1">Mail Service (Mailpit)</div>
-                      <div class="text-caption text-medium-emphasis">Active & Ready for outgoing test mail interception</div>
+                      <div class="font-weight-bold text-body-1">
+                        Mail Service (Mailpit)
+                      </div>
+                      <div class="text-caption text-medium-emphasis">
+                        Active & Ready for outgoing test mail interception
+                      </div>
                     </div>
                   </div>
-                  <v-chip color="warning" variant="tonal" size="small">Active</v-chip>
+                  <v-chip
+                    color="warning"
+                    variant="tonal"
+                    size="small"
+                  >
+                    Active
+                  </v-chip>
                 </div>
 
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
                   <div class="d-flex align-center ga-3">
-                    <v-avatar color="success" variant="tonal" size="40" rounded="lg">
-                      <v-icon icon="mdi-clock-check" color="success" />
+                    <v-avatar
+                      color="success"
+                      variant="tonal"
+                      size="40"
+                      rounded="lg"
+                    >
+                      <v-icon
+                        icon="mdi-clock-check"
+                        color="success"
+                      />
                     </v-avatar>
                     <div>
-                      <div class="font-weight-bold text-body-1">Scheduler & Cron</div>
-                      <div class="text-caption text-medium-emphasis font-monospace">Last execution check: < 1 min ago</div>
+                      <div class="font-weight-bold text-body-1">
+                        Scheduler & Cron
+                      </div>
+                      <div class="text-caption text-medium-emphasis font-monospace">
+                        Last execution check: &lt; 1 min ago
+                      </div>
                     </div>
                   </div>
-                  <v-chip color="success" variant="tonal" size="small">Operational</v-chip>
+                  <v-chip
+                    color="success"
+                    variant="tonal"
+                    size="small"
+                  >
+                    Operational
+                  </v-chip>
                 </div>
               </div>
             </v-window-item>
@@ -459,7 +651,11 @@ onMounted(() => {
 
         <v-card-actions class="px-6 py-4">
           <v-spacer />
-          <v-btn color="primary" variant="flat" @click="detailsDialog = false">
+          <v-btn
+            color="primary"
+            variant="flat"
+            @click="detailsDialog = false"
+          >
             Close Diagnostics
           </v-btn>
         </v-card-actions>

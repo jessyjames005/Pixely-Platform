@@ -19,7 +19,10 @@ onMounted(async () => {
   <section class="pa-4 pa-md-8">
     <div class="d-flex align-center justify-space-between mb-8 flex-wrap ga-4">
       <div>
-        <h1 class="text-h4 font-weight-bold mb-1" style="color: rgb(var(--v-theme-on-background));">
+        <h1
+          class="text-h4 font-weight-bold mb-1"
+          style="color: rgb(var(--v-theme-on-background));"
+        >
           {{ t('cinema-movie.public.title', 'Public Cinema & Screening Agenda') }}
         </h1>
         <p class="text-body-2 text-medium-emphasis">
@@ -35,8 +38,21 @@ onMounted(async () => {
           style="max-width: 220px;"
           :label="t('cinema-movie.public.filter_date', 'Screening date')"
         />
-        <v-btn variant="outlined" size="small" @click="router.push({ name: 'cinema.login' })">Connexion</v-btn>
-        <v-btn color="primary" variant="flat" size="small" @click="router.push({ name: 'cinema.register' })">S'inscrire</v-btn>
+        <v-btn
+          variant="outlined"
+          size="small"
+          @click="router.push({ name: 'cinema.login' })"
+        >
+          Connexion
+        </v-btn>
+        <v-btn
+          color="primary"
+          variant="flat"
+          size="small"
+          @click="router.push({ name: 'cinema.register' })"
+        >
+          S'inscrire
+        </v-btn>
       </div>
     </div>
 
@@ -48,14 +64,19 @@ onMounted(async () => {
         sm="6"
         md="4"
       >
-        <v-card class="h-100 d-flex flex-column cinema-movie-card" elevation="1">
+        <v-card
+          class="h-100 d-flex flex-column cinema-movie-card"
+          elevation="1"
+        >
           <v-img
             :src="movie.poster?.url || 'https://picsum.photos/400/600'"
             height="320"
             cover
           />
           <v-card-item class="pb-2">
-            <v-card-title class="font-weight-bold text-truncate">{{ movie.originalTitle }}</v-card-title>
+            <v-card-title class="font-weight-bold text-truncate">
+              {{ movie.originalTitle }}
+            </v-card-title>
             <v-card-subtitle class="text-medium-emphasis">
               {{ movie.releaseDate || 'Upcoming' }} • {{ movie.runtimeMinutes ? `${movie.runtimeMinutes} min` : '' }}
             </v-card-subtitle>

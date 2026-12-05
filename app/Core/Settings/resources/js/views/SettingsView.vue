@@ -144,7 +144,10 @@ async function handleSaveUserSettings(): Promise<void> {
       </v-card-text>
     </v-card>
 
-    <v-card elevation="0" border>
+    <v-card
+      elevation="0"
+      border
+    >
       <v-card-title class="text-subtitle-1 font-weight-bold py-3">
         {{ $t('core.settings.title.my_preferences', 'My preferences') }}
       </v-card-title>

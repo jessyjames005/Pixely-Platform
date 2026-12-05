@@ -15,28 +15,69 @@ const searchQuery = ref('')
   <header class="pixely-movies-navbar">
     <div class="pixely-movies-navbar__inner">
       <div class="pixely-movies-navbar__left">
-        <RouterLink to="/pixely-movies" class="pixely-movies-navbar__logo">
+        <RouterLink
+          to="/pixely-movies"
+          class="pixely-movies-navbar__logo"
+        >
           <span class="pixely-movies-logo-text">Pixely Movies</span>
         </RouterLink>
         <nav class="pixely-movies-navbar__links">
-          <RouterLink to="/pixely-movies" class="pixely-movies-nav-link">{{ t('cinema-movie.public.films', 'Films') }}</RouterLink>
-          <RouterLink to="/pixely-movies" class="pixely-movies-nav-link">{{ t('cinema-movie.public.tv_shows', 'TV Shows') }}</RouterLink>
-          <RouterLink to="/pixely-movies/people" class="pixely-movies-nav-link">{{ t('cinema-movie.public.people', 'Artistes') }}</RouterLink>
-          <RouterLink to="/pixely-movies" class="pixely-movies-nav-link">{{ t('cinema-movie.public.awards', 'Awards') }}</RouterLink>
-          <RouterLink to="/pixely-movies" class="pixely-movies-nav-link">{{ t('cinema-movie.public.more', 'More') }}</RouterLink>
+          <RouterLink
+            to="/pixely-movies"
+            class="pixely-movies-nav-link"
+          >
+            {{ t('cinema-movie.public.films', 'Films') }}
+          </RouterLink>
+          <RouterLink
+            to="/pixely-movies"
+            class="pixely-movies-nav-link"
+          >
+            {{ t('cinema-movie.public.tv_shows', 'TV Shows') }}
+          </RouterLink>
+          <RouterLink
+            to="/pixely-movies/people"
+            class="pixely-movies-nav-link"
+          >
+            {{ t('cinema-movie.public.people', 'Artistes') }}
+          </RouterLink>
+          <RouterLink
+            to="/pixely-movies"
+            class="pixely-movies-nav-link"
+          >
+            {{ t('cinema-movie.public.awards', 'Awards') }}
+          </RouterLink>
+          <RouterLink
+            to="/pixely-movies"
+            class="pixely-movies-nav-link"
+          >
+            {{ t('cinema-movie.public.more', 'More') }}
+          </RouterLink>
         </nav>
       </div>
 
       <div class="pixely-movies-navbar__right">
-        <button class="pixely-movies-icon-btn" aria-label="Add Movie" @click="$emit('open-wizard')" title="Ajouter un film">
+        <button
+          class="pixely-movies-icon-btn"
+          aria-label="Add Movie"
+          title="Ajouter un film"
+          @click="$emit('open-wizard')"
+        >
           <v-icon icon="mdi-plus" />
         </button>
         <span class="pixely-movies-lang-badge">FR</span>
-        <button class="pixely-movies-icon-btn" aria-label="Notifications">
+        <button
+          class="pixely-movies-icon-btn"
+          aria-label="Notifications"
+        >
           <v-icon icon="mdi-bell" />
         </button>
-        <div class="pixely-movies-user-avatar">J</div>
-        <button class="pixely-movies-icon-btn" aria-label="Search">
+        <div class="pixely-movies-user-avatar">
+          J
+        </div>
+        <button
+          class="pixely-movies-icon-btn"
+          aria-label="Search"
+        >
           <v-icon icon="mdi-magnify" />
         </button>
       </div>
