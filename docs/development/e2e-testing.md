@@ -15,8 +15,17 @@ inspect the latest report. For the shortest local feedback loop, run
 `npm run test:e2e:chromium`; run the full Chromium + Firefox suite before merging
 or when validating browser compatibility.
 
-Authenticated tests use the `admin@pixely.test` persona defined by the
-`E2eUserSeeder`. Supply `E2E_PASSWORD` at runtime; the password is not stored in
+Authenticated tests use two personas defined by the `E2eUserSeeder`
+(`tests/E2E/fixtures/personas.ts`):
+
+- `ADMIN_PERSONA` — `admin@pixely.test` (role `admin`, every permission). Its
+  e-mail may be overridden with `E2E_USER_EMAIL`.
+- `EDITOR_PERSONA` — `editor@pixely.test` (role `editor`: `gallery.photos.view`
+  and `gallery.photos.manage` only). Its e-mail is fixed and is **not** read from
+  `E2E_USER_EMAIL`, which CI sets to the administrator; reading it would silently
+  turn permission tests into admin tests.
+
+Supply `E2E_PASSWORD` at runtime; the password is not stored in
 source control. Tests creating persistent content must use unique values so the
 two browser projects can run concurrently.
 
@@ -27,6 +36,30 @@ host and port must be listed in `SANCTUM_STATEFUL_DOMAINS` (for example,
 alone is not treated as proof of authentication. API session, cookie and CSRF
 middleware must be supplied by `statefulApi()` only, not duplicated manually in
 the API middleware group or on individual auth routes.
+
+## Writing stable specs
+
+- **Navigation:** runtime extension entries (Gallery, Music, CinemaMovie...) are
+  nested under the collapsed "Extensions" group of the administration sidebar.
+  Call `AdminDashboardPage.openExtensionsMenu()` before asserting on them. The
+  group is shown whenever at least one extension entry is permitted, even without
+  `system.extensions.view`.
+- **Tabbed screens:** CinemaMovie administration is split into Movies, Genres and
+  Users tabs. Open the relevant tab (`CinemaMoviePage.openGenresTab()`) before
+  using its content.
+- **External data:** never assert on content fetched from third parties. The
+  public Music page is built from YouTube-backed endpoints
+  (`/api/v1/public/music/playlists`, `/playlist-videos`); `MusicPublic.spec.ts`
+  serves deterministic fixtures with `page.route()`. Fixture tracks omit
+  `youtube_video_id` so the external IFrame player is not loaded.
+- **Public routes:** `/` redirects to Pixely Movies (`/pixely-movies`); the
+  website's own home page is `/home`.
+- **Login:** always use `LoginPage.login()`, which waits for the authentication
+  response and verifies the session, before navigating elsewhere.
+- **Locators:** an assertion such as `toBeVisible()` fails in strict mode when a
+  locator matches several elements; assert a container, a count, or use `.first()`.
+- **Accessible names:** icon-only buttons need an `aria-label` from the i18n
+  catalogue, as page objects locate them by role and name.
 
 ## Isolated local environment
 
@@ -52,6 +85,7 @@ docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml up -d
 docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml exec app-e2e composer install
 docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml exec app-e2e php artisan migrate:fresh --seed --force
 docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml exec app-e2e php artisan pixely:extension:migrate CinemaMovie
+docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml exec app-e2e php artisan pixely:extension:migrate Music
 docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml exec app-e2e php artisan db:seed --class=E2eUserSeeder --force
 ```
 

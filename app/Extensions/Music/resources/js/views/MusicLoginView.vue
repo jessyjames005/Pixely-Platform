@@ -6,6 +6,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { translate as t } from '@shared/plugins/i18n'
+import PixelySymbol from '@design-system/components/PixelySymbol.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -19,7 +20,7 @@ const errorMessage = ref('')
 const twoFactorRequired = ref(false)
 const twoFactorCode = ref('')
 
-async function handleLogin(): void {
+async function handleLogin(): Promise<void> {
   loading.value = true
   errorMessage.value = ''
   try {
@@ -58,7 +59,9 @@ function handleOAuth(provider: 'google' | 'github'): void {
   <div class="music-auth-container d-flex align-center justify-center min-vh-100 bg-grey-lighten-4">
     <v-card class="w-100 pa-8" max-width="480" elevation="2" rounded="xl">
       <div class="text-center mb-6">
-        <div class="zm-brand-mark mx-auto mb-3" style="width: 48px; height: 48px; font-size: 1.25rem;">PM</div>
+        <div class="zm-brand-mark mx-auto mb-3 d-flex align-center justify-center" style="width: 48px; height: 48px; background: #7029E8; border-radius: 12px;">
+          <PixelySymbol variant="white" size="26" alt="Pixely P" />
+        </div>
         <h1 class="text-h5 font-weight-bold">Pixely Music - Connexion</h1>
         <p class="text-body-2 text-medium-emphasis">Connectez-vous à votre espace musique</p>
       </div>
@@ -105,12 +108,12 @@ function handleOAuth(provider: 'google' | 'github'): void {
         </template>
 
         <v-btn
-          color="#00d26a"
+          color="#7029E8"
           block
           size="large"
           type="submit"
           :loading="loading"
-          class="font-weight-bold mb-4"
+          class="font-weight-bold mb-4 text-white"
         >
           {{ twoFactorRequired ? 'Vérifier le code 2FA' : 'Se connecter' }}
         </v-btn>
@@ -126,7 +129,7 @@ function handleOAuth(provider: 'google' | 'github'): void {
 
       <div class="text-center mt-6">
         <span class="text-body-2 text-medium-emphasis">Pas encore de compte ? </span>
-        <router-link to="/music/register" class="text-success font-weight-bold text-decoration-none">S'inscrire</router-link>
+        <router-link to="/music/register" class="font-weight-bold text-decoration-none" style="color: #7029E8;">S'inscrire</router-link>
       </div>
     </v-card>
   </div>
@@ -139,7 +142,7 @@ function handleOAuth(provider: 'google' | 'github'): void {
 }
 .zm-brand-mark {
   border-radius: 12px;
-  background: #00d26a;
+  background: #7029E8;
   color: #ffffff;
   display: grid;
   place-items: center;

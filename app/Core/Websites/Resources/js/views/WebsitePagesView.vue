@@ -3,8 +3,14 @@ import { computed, onMounted, ref } from 'vue'
 import { useWebsiteStore } from '../store/website.store'
 import type { PageStatus, WebsitePage } from '../models/website'
 import { ApiClientError } from '@shared/services/apiClient'
+import { PixelyPageHeader } from '@design-system'
+import { useNotify } from '@shared/composables/useNotify'
+import { useConfirmDialog } from '@shared/composables/useConfirmDialog'
 
 const store = useWebsiteStore()
+const notify = useNotify()
+const { confirm } = useConfirmDialog()
+
 const search = ref('')
 const dialog = ref(false)
 const editing = ref<WebsitePage | null>(null)
@@ -42,8 +48,10 @@ async function save(): Promise<void> {
   try {
     if (editing.value) {
       await store.updatePage(editing.value.id, form.value)
+      notify.success('Page updated successfully.')
     } else {
       await store.createPage(form.value)
+      notify.success('Page created successfully.')
     }
     dialog.value = false
   } catch (cause) {
@@ -54,9 +62,16 @@ async function save(): Promise<void> {
 }
 
 async function remove(page: WebsitePage): Promise<void> {
-  if (!window.confirm(`Delete “${page.title}”?`)) return
+  const confirmed = await confirm({
+    title: 'Delete page',
+    message: `Delete “${page.title}”? This action cannot be undone.`,
+    confirmText: 'Delete',
+  })
+  if (!confirmed) return
+
   try {
     await store.deletePage(page.id)
+    notify.success('Page deleted.')
   } catch (cause) {
     error.value = cause instanceof ApiClientError ? cause.message : 'Unable to delete the page.'
   }
@@ -70,25 +85,22 @@ onMounted(reload)
 </script>
 
 <template>
-  <section>
-    <div class="d-flex align-center mb-6 ga-3">
-      <div>
-        <h1 class="text-h5 font-weight-bold">
-          Website pages
-        </h1>
-        <p class="text-body-2 text-medium-emphasis">
-          Manage the pages exposed by the Website Engine.
-        </p>
-      </div>
-      <v-spacer />
-      <v-btn
-        color="primary"
-        prepend-icon="mdi-plus"
-        @click="openCreate"
-      >
-        New page
-      </v-btn>
-    </div>
+  <section class="website-pages-view">
+    <PixelyPageHeader
+      title="Website pages"
+      description="Manage the pages exposed by the Website Engine (single-site installation context)."
+    >
+      <template #actions>
+        <v-btn
+          color="primary"
+          prepend-icon="mdi-plus"
+          variant="flat"
+          @click="openCreate"
+        >
+          New page
+        </v-btn>
+      </template>
+    </PixelyPageHeader>
 
     <v-alert
       v-if="error"
@@ -99,13 +111,15 @@ onMounted(reload)
       {{ error }}
     </v-alert>
 
-    <v-card>
-      <v-card-text>
+    <v-card elevation="0" border>
+      <v-card-text class="pb-2">
         <v-text-field
           v-model="search"
           label="Search pages"
           prepend-inner-icon="mdi-magnify"
           clearable
+          density="compact"
+          variant="outlined"
           hide-details
           @keyup.enter="reload"
         />
@@ -114,11 +128,18 @@ onMounted(reload)
         :headers="headers"
         :items="store.pages"
         :loading="store.loadingPages"
+        item-value="id"
       >
+        <template #no-data>
+          <div class="py-6 text-center text-medium-emphasis">
+            No pages found in this site installation.
+          </div>
+        </template>
         <template #item.status="{ item }">
           <v-chip
             size="small"
             :color="item.status === 'published' ? 'success' : undefined"
+            variant="tonal"
           >
             {{ item.status }}
           </v-chip>
@@ -128,12 +149,15 @@ onMounted(reload)
             icon="mdi-pencil"
             variant="text"
             size="small"
+            aria-label="Edit page"
             @click="openEdit(item)"
           />
           <v-btn
             icon="mdi-delete"
             variant="text"
             size="small"
+            color="error"
+            aria-label="Delete page"
             @click="remove(item)"
           />
         </template>
@@ -143,35 +167,44 @@ onMounted(reload)
     <v-dialog
       v-model="dialog"
       max-width="620"
+      persistent
     >
-      <v-card>
-        <v-card-title>{{ isEditing ? 'Edit page' : 'New page' }}</v-card-title>
-        <v-card-text class="d-flex flex-column ga-3">
+      <v-card :title="isEditing ? 'Edit page' : 'New page'">
+        <v-card-text class="d-flex flex-column ga-3 pt-3">
           <v-text-field
             v-model="form.title"
             label="Title"
             autofocus
+            density="compact"
+            variant="outlined"
           />
           <v-text-field
             v-model="form.slug"
             label="Slug"
             hint="Leave empty to generate it from the title."
             persistent-hint
+            density="compact"
+            variant="outlined"
           />
           <v-select
             v-model="form.status"
             label="Status"
             :items="['draft', 'published', 'archived']"
+            density="compact"
+            variant="outlined"
           />
           <v-text-field
             v-model="form.template"
             label="Template"
+            density="compact"
+            variant="outlined"
           />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
           <v-btn
             variant="text"
+            :disabled="saving"
             @click="dialog = false"
           >
             Cancel

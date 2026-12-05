@@ -3,8 +3,8 @@
 This roadmap defines the planned evolution of Pixely Platform from the initial platform foundation to a stable, extensible platform with a complete administration interface, developer tooling and multiple example extensions.
 
 
-> **Current planning baseline — Planning Global V4.0 (17 November 2026).**  
-> This V4 section is the authoritative execution sequence and supersedes older proposed sprint orders and future-capability checklists wherever they conflict. Historical milestone checklists below are retained for traceability; they are not a second active backlog. Implementation status is based on the supplied repository snapshot (`797ee43`) and must be revalidated against CI before a release is declared.
+> **Current planning baseline — Planning Global V4.0 (refreshed 2 December 2026).**
+> The V4 execution sequence below is authoritative and supersedes older sprint orders and future-capability checklists wherever they conflict. Historical checklists remain for traceability, not as a second active backlog. The current branch includes P2 and the committed P3.1–P3.3 implementation; P3 remains open pending regression validation and lot close.
 
 ## Current product and architecture baseline
 
@@ -16,18 +16,100 @@ This roadmap defines the planned evolution of Pixely Platform from the initial p
 - **Website Engine:** shared pages, menus, blocks, templates/layouts, preview, publication, URLs, redirects and SEO.
 - **Extensions:** domain capabilities remain independently owned and integrated through explicit SDK contracts.
 - **Frontend:** Vue 3, TypeScript and Vuetify with Pixely tokens, Material Design 3 principles and Storybook.
-- **OpenAPI:** PHP Attributes are the source of truth; `zircote/swagger-php` generates `docs/api/openapi.yml`; Swagger UI is the official UI. Never maintain the generated YAML manually.
+- **OpenAPI:** Dedoc Scramble generates the API specification from the application routes/controllers (`php artisan scramble:export`); the generated `docs/api/openapi.json` is not edited manually. Swagger UI is the official UI.
 
-## Verified starting point (repository snapshot)
+## Current implementation inventory and delivery status
+
+The repository currently contains the following platform areas. Presence in the tree does not imply that every area is production-ready; maturity, test coverage, release gates, and deferred work are recorded below and in the relevant workstream sections.
+
+### Core platform
+
+- **Core namespaces present:** `AdminSearch` (P3.1–P3.3 delivered; P3 close pending), `Api`, `Auth`, `Contracts`, `Extensions`, `Facades`, `Kernel`, `Providers`, `Registry`, `Roles`, `Settings`, `Surface`, `Tooling`, `Translations`, `Updates`, `Users`, `Versioning`, and `Websites`.
+- **Identity and access:** authentication, user/profile management, roles and permissions, session/surface authorization, and localization/settings.
+- **Extension runtime:** SDK v2 contracts and capabilities, discovery and lifecycle, extension state, migrations/upgrades, configuration, permissions, and administration.
+- **Distribution and operations:** signed extension Registry, package discovery, controlled installation/update flows, update history, tooling, and diagnostics.
+- **Website Engine:** single-site pages, menus/navigation, blocks, publication/preview, URLs, SEO, and public rendering.
+- **Shared API and UI foundations:** API/error/query infrastructure, OpenAPI/Swagger UI, Design System, Storybook, and the P2 Admin Shell.
+- **AdminSearch:** authenticated search API, explicit Core and enabled-extension providers, and command-palette integration are committed. Final focused regression execution and P3 close remain pending.
+
+### Extensions present in the repository
+
+`CinemaMovie`, `ExamplePage`, `Files`, `Gallery`, `Lyrics`, `Music`, `Translations`, and `Tuleap`.
+
+These extensions are at different maturity levels. CinemaMovie is the SDK reference implementation; Files, Gallery, Translations, and Tuleap provide delivered platform capabilities; Music and Lyrics are early deliveries subject to the product, reliability, and rights gates below. `ExamplePage` demonstrates the public Website Engine integration contract.
+
+### Current work and remaining release gates
+
+| Workstream | Current status |
+|---|---|
+| P2 Admin Shell | Delivered and committed: server-filtered navigation, breadcrumbs, command palette, protected admin routes, and allowlisted extension routes. |
+| P3 Global administration search | **In progress — P3.4 close pending.** P3.1–P3.3 are committed. Provider/API documentation and roadmap/changelog updates are present. Focused backend and frontend regression tests exist, but were not run as requested. Targeted frontend ESLint and `git diff --check` passed; full quality/CI validation and test execution remain pending, so P3 is not closed. |
+| P4–P9 approved UI implementation sequence | **P4 user-validated; P5 Admin Shell in progress.** The authorization-guard preflight is resolved with focused regression coverage. Full CI was not rerun after P4's final correction; see the sequence below. |
+| U18 stable-release preparation | U18.1–U18.4 implementation is recorded as complete; release documentation, demonstrated backup/restore, a green browser E2E run, and clean lint/static-analysis gates remain release work. |
+| S3 Website Engine / S4 public extension contracts | Delivered; see the V4 sequence and corresponding sections. |
+| S5–S11 Gallery and R1 | Upcoming after the stabilisation/release gates. |
+| S12–S14 R2 interaction and moderation | Planned after R1. |
+| S15–S18 R3 photo editing | Planned after R2 and a product/technical study. |
+| After R3 | Blog, Form Builder, Online Store, Media Converter, and other extensions require the sequencing and domain assessments described below. |
+| Music and Lyrics productisation | Deferred until the platform stabilisation gate and the explicit licensing/reliability assessment; not the active sprint. |
+
+P2 validation evidence: the backend suite passed with 756 tests (1 warning, 1 skipped), and frontend Vitest passed with 77 tests across 13 files. The repository-wide PHPStan and TypeScript checks still report pre-existing errors; ESLint reports warnings, and the dedicated E2E stack was unavailable. These are known quality/release debt, not evidence that the full CI suite is green. P3 work must not introduce new failures in the changed areas.
+
+### P3 — Global administration search (in progress)
+
+**Goal:** extend the P2 Ctrl/Cmd+K navigation palette into a permission-aware search across administration resources from Core and enabled extensions.
+
+P2 currently searches visible navigation destinations only. P3 adds resource results through explicit search providers; Core must not inspect arbitrary database tables or infer searchable fields. Each provider owns its searchable fields, authorization checks and destination. Settings search may expose setting names and descriptions, but never secret values or configuration contents.
+
+#### Lots
+
+- **P3.1 — Search API and provider contract (committed; focused validation passed):** authenticated `/api/v1/admin/search`, bounded results, explicit provider registration, and Core providers for users, roles, settings, extensions, Website Engine pages and menus. Focused feature tests passed (8 tests, 47 assertions) and targeted PHP_CodeSniffer passed. The full CI suite was not run for this lot.
+- **P3.2 — Extension search providers (committed; focused validation passed):** explicit provider tags are added by each extension's existing service provider, which the Kernel registers only for enabled extensions. Providers cover Files filenames, Gallery photo titles, CinemaMovie original/translated movie titles, genre names and Cinema user names, Music track/album/artist/genre names and Music user names, Lyrics artist/title/source metadata, and enabled extension translation module/group/key labels. Separate user records require both their existing `*.users.view` permission and the main admin route's view permission; search and result summaries use names only, never email or account credentials. Other results use their corresponding resource view permission and existing admin route. CinemaMovie screenings/events are deferred because they have no admin API or admin destination. Tuleap search is deferred because it has no dedicated data-view permission: team names are personal data, retrospective text is sensitive, configuration values are prohibited, and project/milestone records originate from remote Tuleap data. ExamplePage is explicitly excluded because it owns no admin resources, navigation, permissions, or admin destination. No Tuleap or ExamplePage provider is registered. Focused API/provider tests passed (12 tests, 136 assertions across the two targeted files); targeted PHP_CodeSniffer passed. No full test suite or broader CI gate was run.
+- **P3.3 — Command palette integration (committed; focused tests not run):** the existing Ctrl/Cmd+K palette queries the API with debouncing and stale-response protection, groups resource results by domain separately from visible navigation, supports accessible keyboard selection, and presents loading, empty and visible error states. Focused frontend tests are present but were not run as requested. Targeted ESLint passed; `npm run check` was unavailable in the container and type-checking reported a pre-existing locale typing error. Full quality/CI validation remains pending.
+- **P3.4 — Documentation and sprint close (documentation present; validation pending):** provider/API behavior, provider inventory, security boundaries and regression-test locations are documented in `docs/development/admin-search.md` and linked from the frontend architecture guide. Focused backend and frontend regression coverage is present in the listed test files, including authorization, sensitive-data exclusion, result bounds, stale responses, safe destinations and palette option ordering. Tests were not run as requested; therefore P3.4 and the P3 sprint are not validated or closed.
+
+**Acceptance criteria:** the resource inventory is explicit and covers the agreed Core administration resources and searchable resources in each enabled extension; every included resource has a provider; results are limited to resources the current user may view; sensitive setting values are never returned; the palette handles keyboard interaction and loading, empty and error states without hiding failures.
+
+**Dependencies:** P3.2 and P3.3 depend on the P3.1 contract. P3.4 follows all implementation lots. The user approved this scope and lot sequence; P3 proceeds one lot at a time, with validation before starting the next lot.
+
+### P4–P9 — Approved UI implementation sequence
+
+**Goal:** evolve the existing admin UI through a validated Design System, shell,
+dashboard, extension pilot, extension discovery/management and progressive
+migration sequence. The approved order is authoritative for this UI workstream;
+future lots remain planned until individually started and validated.
+
+| Lot | Scope | Status | Dependency / gate |
+|---|---|---|---|
+| **P4 — Design System** | Canonical tokens and generated stylesheet, centralized theme preference resolution, stable public component imports, Storybook theme controls, focused tests and decision documentation. | **Completed & Validated.** | Approved P3.1 architecture report. |
+| **P5 — Admin Shell** | Refine the approved admin shell experience using P4 public tokens and components. Preserve route, auth and SDK/navigation contracts. | **Completed & Validated.** | P4 user validation. |
+| **P6 — Dashboard** | Implement the approved dashboard experience within the existing application architecture with interactive diagnostics modals. | **Completed & Validated.** | P5 validated; use the established shell and Design System. |
+| **P7 — Extension pilot** | Deliver the selected extension UI pilot through supported public Design System and extension integration contracts (CinemaMovie). | **Completed & Validated.** | P5 and P6 validated. |
+| **P8 — Extension Manager and Marketplace** | Implement the extension management and marketplace UI based on the validated pilot and existing extension lifecycle/distribution contracts. | **Completed & Validated.** | P7 validated. |
+| **P10 — Admin Redesign Suite (P10.1–P10.9)** | Redesign and modernization of Website pages/menus, Extension Manager, Marketplace, Users & Permissions, Gallery, Settings, and global UI harmonization. | **Completed & Validated.** | P4–P8 validated. |
+| **P9 / P11 — Progressive migration and Public surface redesign** | Final validation across the delivered admin sequence and public surface redesign (P11). | **In progress / Planned.** | Admin UI sequence validated. |
+
+P4 is not a shell redesign and does not authorize changes to route/auth guards,
+extension SDK contracts or navigation behavior. The P5 authorization preflight
+is resolved: authenticated users without `system.admin.access` are sent to
+`account.dashboard`, with focused redirect regression coverage in
+`resources/js/router/routeGuard.test.ts`. P4 user validation is recorded, but
+full CI was not rerun after its final theme-scope correction. Each lot remains
+subject to its own acceptance and validation gate; no future lot is considered
+complete by this plan.
+
+## Verified starting point
 
 - U16 — CinemaMovie reference extension: **complete in the roadmap and represented by the delivered code/test infrastructure**.
 - U17.1 — Storybook installation and Vite/Vue/Vuetify integration: **completed**.
 - U17.2 — Pixely Design System foundations and shared UI wrappers: **completed**.
 - U17.3 — Stories for Core and extension components, including the Cinema calendar component: **completed**.
 - U17.4 — clean Storybook production build, state/accessibility review, usage documentation and sprint close: **completed and verified via `npm run build-storybook`**.
-- U18: **lots U18.1–U18.4 completed** (installation, migrations, security/API, extension SDK, quality/CI). Release documentation and demonstrated backup/restore remain pending for final closure.
+- Extensions delivered ahead of the sequence (Nov. 2026): **Music**, **Lyrics**, **ExamplePage**, and the public Pixely Movies experience of CinemaMovie. Music and Lyrics are early deliveries; their business, licensing and technical assessment (see *After R3*) remains to be completed.
+- Browser E2E (Playwright, Chromium + Firefox): **22 failures diagnosed and fixed on 30 November 2026** (navigation, personas, tabbed CinemaMovie screen, public routes, deterministic Music fixtures); to be revalidated by a green CI run. The job stays non-blocking until then.
+- U18: **implementation lots U18.1–U18.4 are recorded complete**, but the release close remains open: release documentation, demonstrated backup/restore, a green browser E2E run, and clean lint/static-analysis gates are still pending.
 
-The snapshot's latest commit is `797ee4382217ac0d5a426933dcc73a398373e85a` (`feat(design-system): add PixelyCalendar component and Storybook stories`). This identifies the source snapshot only; it does not prove a green remote CI run.
+The current committed baseline is `e5f452406707c92309fa18df7fe64dd4091174c0` (`feat(admin): add P2 admin shell navigation`). This identifies the local baseline only; it does not prove a green remote CI run.
 
 ## V4 execution sequence
 
@@ -68,11 +150,11 @@ The snapshot's latest commit is `797ee4382217ac0d5a426933dcc73a398373e85a` (`fea
     - [x] Enable/disable lifecycle verification without breaking core functionality or existing roles.
     - [ ] Versioned upgrade step execution and rollback verification (not yet covered).
 - [x] **API:** verify generated OpenAPI from PHP Attributes (`php artisan scramble:export`), official Swagger UI, error format and versioning (`SwaggerUiTest`, `StrictErrorEnvelopeTest`).
-- [x] **Quality:** reproducible backend, frontend build (`npm run build`), Storybook build (`npm run build-storybook`) and CI gates verified. Frontend E2E/Playwright not run in this lot; lint/static-analysis not run.
+- [x] **Builds:** reproducible backend, frontend (`npm run build`) and Storybook (`npm run build-storybook`) builds were verified. The full quality gate is not green: the backend suite passed with 756 tests (1 warning, 1 skipped), frontend Vitest passed with 77 tests across 13 files, while PHPStan and `vue-tsc` report existing repository errors and ESLint reports warnings. Frontend E2E/Playwright was not run because the dedicated stack was unavailable; a green E2E CI run remains pending.
 - [x] **Operations:** verify mail (Mailpit), workers, scheduler, cache, logs and health checks. Backup and demonstrated restore not yet performed.
 - [ ] **Release documentation:** install/update/rollback guide, troubleshooting, release notes and feature/limitation matrix not yet written.
 
-**Exit evidence:** backend + console test suites green; frontend + Storybook production builds green; no open critical defect from verified coverage. Pending: release documentation, backup/restore demonstration, frontend E2E, lint/static-analysis gates.
+**Exit evidence:** backend + console test suites green; frontend + Storybook production builds green; no open critical defect from verified coverage. Pending: release documentation, backup/restore demonstration, green CI run of the frontend E2E suite, lint/static-analysis gates.
 
 ### S3 — Website Engine (single-site)
 
@@ -128,9 +210,166 @@ The snapshot's latest commit is `797ee4382217ac0d5a426933dcc73a398373e85a` (`fea
 - **Form Builder:** typed forms, validation, submissions, anti-spam, notifications and export.
 - **Online Store:** products, variants, pricing, taxes, inventory, cart, orders, delivery and refunds; use specialist payment providers rather than building a payment processor in Core.
 - **Media Converter:** asynchronous conversion, formats, limits, history and retry.
-- Other extensions (including Music) require a separate business, licensing and technical assessment.
+- Other extensions require a separate business, licensing and technical assessment. Music and Lyrics already exist as early deliveries and are subject to that assessment (rights gate on catalogue ingestion, YouTube terms, lyrics provider licensing).
 
 Order: CinemaMovie as SDK reference → Gallery as first complete product extension → Blog after editorial workflow validation → Online Store after security, audit and external payment integrations are mature.
+
+### Music & Lyrics — productisation (existing extensions; planned after the platform stabilisation gate)
+
+**Scope and ownership verified in this repository snapshot**
+
+- `app/Extensions/Music` already owns the internal catalogue (`Track`, `Artist`, `Album`, `Genre`), catalogue ingestion, YouTube references, public music pages and a rights/visibility gate. Extend this extension rather than creating a second music catalogue.
+- `app/Extensions/Lyrics` already owns lyrics retrieval, the provider aggregation service, lyrics storage and the Lyrics API. Its current provider orchestration is implemented in `LyricsAggregatorService`; this is the natural home for provider adapters, lyrics versions, transcription, lyric translation, review and synchronization.
+- `app/Extensions/Translations` manages interface/content translation strings for extensions. It is **not** the destination for song-lyric translations; those must remain attached to a specific original lyrics version in `Lyrics`.
+- `app/Extensions/Files` is the existing file-storage capability. Music/Lyrics should use its supported storage contracts where appropriate, not create a parallel general-purpose file manager.
+- No separate Charts, Karaoke, AI or MusicMetadata extension is justified at this stage. Keep these capabilities in Music/Lyrics until a later domain boundary is demonstrated.
+
+**Guardrails before implementation**
+
+- Audit the existing Music and Lyrics migrations, APIs, frontend routes, tests and provider terms before changing schemas or duplicating features.
+- Keep YouTube playback through the official embedded player. Never extract/download YouTube audio for transcription. Transcription must use user-supplied audio or another source for which processing rights are established.
+- Treat copyright/licensing as a publication gate, separate from technical validation. A provider response or AI-generated transcript does not itself grant reproduction, translation, synchronization, export or redistribution rights.
+- Preserve the existing Music ingestion rights gate (`unknown` rights must not become public). Add explicit per-action rights decisions for lyrics and derived versions.
+- Use Laravel queues/jobs for costly or long-running AI, import and synchronization work; apply quotas, retries, idempotency, caching where provider terms permit, and cost monitoring.
+- Keep original lyrics immutable when corrected, translated or synchronized. Every derived version must reference its source version and retain provenance.
+
+#### MU/LX0 — Audit and stabilise the delivered Music/Lyrics foundations (P0)
+
+- [ ] Inventory current Music and Lyrics routes, migrations, models, services, frontend pages, permissions and tests; map each existing capability to this roadmap before implementation.
+- [ ] Audit every configured lyrics provider (LRCLIB, Lrcmux, Genius, YouTube Music, NetEase, Megalobiz, Musixmatch, Apple Music): official access method, terms, rate limits, attribution, storage/cache rules and permitted display/use. Disable any source whose access or reuse is not compliant.
+- [ ] Replace silent provider failures and fabricated fallback suggestions/results with explicit empty/error states, structured logs and observable provider outcomes.
+- [ ] Add provider contract tests, timeouts, retry/backoff, per-provider health/circuit-breaker behavior and deterministic test fixtures.
+- [ ] Verify Music's source/rights/visibility rules for upload, local-file and YouTube-reference ingestion; ensure no code path treats a YouTube reference as an authorized audio file.
+- [ ] Document supported provider capabilities (plain lyrics, line-timed lyrics, word-timed lyrics, metadata, languages) and a deterministic selection/quality policy.
+
+**Exit evidence:** provider inventory and rights review documented; no fabricated data in production paths; Music/Lyrics regression tests green; provider failures are visible and isolated.
+
+#### MU1 — Provider adapters and reliable catalogue matching (P0)
+
+**Owner:** `Lyrics` for lyrics-provider contracts/adapters/orchestration; `Music` for canonical track identity and metadata.
+
+- [ ] Introduce a `LyricsProviderInterface` (search, fetch, capabilities, attribution/provenance) and one adapter per approved provider; remove provider-specific HTTP logic from the aggregator.
+- [ ] Keep a provider manager/aggregator in `Lyrics` with configurable priority, fallback, per-provider enablement and normalized results.
+- [ ] Match provider results to the canonical `Music` track using available identifiers (ISRC where available), artist/title normalization, duration and album metadata; never rely on title alone when ambiguity exists.
+- [ ] Store external provider IDs and provenance without making external IDs the platform's primary keys.
+- [ ] Distinguish plain, line-synchronized and word-synchronized results; preserve raw provider payload only where provider terms allow it.
+- [ ] Add duplicate detection and an explicit ambiguous-match outcome rather than attaching uncertain lyrics to the wrong track.
+
+**Exit evidence:** adapters can be enabled/disabled independently; provider contract tests pass; ambiguous matches are not silently published; one canonical Music track can retain multiple permitted provider references.
+
+#### MU2 — Canonical catalogue and metadata completion (P0/P1)
+
+**Owner:** `Music` (extend existing catalogue; do not create another catalogue extension).
+
+- [ ] Audit existing `Track`, `Artist`, `Album` and `Genre` fields and ingestion constraints before adding fields.
+- [ ] Add normalized external references and identifiers (ISRC, UPC/EAN and provider IDs) with uniqueness scoped to identifier type/source.
+- [ ] Enrich metadata where licensed/available: original release date/year, album release date, reissue date, duration, genre, label, country and featured artists.
+- [ ] Keep original track release, album release, reissue and video publication dates distinct; YouTube publication date must never be treated as the original release date.
+- [ ] Add provenance, confidence and source timestamps to imported metadata; define conflict resolution and manual override rules.
+- [ ] Ensure metadata imports are idempotent and do not overwrite verified/manual values without an explicit policy.
+
+**Exit evidence:** stable internal track/artist/album IDs; deduplication tests; provenance for imported fields; no date conflation.
+
+#### LX1 — Lyrics versions, segments and rights model (P1)
+
+**Owner:** `Lyrics`, with track identity and audio-source rights referenced from `Music`.
+
+- [ ] Evolve the current single-record lyrics storage into versioned lyrics records linked to a canonical Music track.
+- [ ] Store language, source/provider, source reference, author/editor, creation time, status, version number and synchronization level.
+- [ ] Store lyric segments separately, with stable ordering and timestamps in integer milliseconds; support plain text, line-level timing and future word-level timing.
+- [ ] Define workflow statuses (candidate, draft, needs review, approved, published, disputed, removed) independently from legal rights statuses.
+- [ ] Add per-version rights/provenance and allowed actions (display, translate, synchronize, export, share); block publication/actions unless explicitly permitted.
+- [ ] Preserve edit history and allow rollback without overwriting the original provider/AI candidate.
+
+**Exit evidence:** multiple language/source/editor versions can coexist for one track; rights checks are enforced server-side; version and audit tests pass.
+
+#### LX2 — AI transcription and language detection (P1; only after MU1 and rights gate)
+
+**Owner:** `Lyrics` for workflow/transcription; `Music` for authorized source selection and track association.
+
+- [ ] Define eligible audio sources: user upload or an independently authorized audio asset only. Do not use YouTube extraction.
+- [ ] Add an asynchronous transcription job pipeline (Laravel Queue/Redis where configured), progress/status tracking, cancellation, retry and idempotency.
+- [ ] Prepare authorized audio with FFmpeg (format, duration, size and resource limits); isolate temporary files and clean them up.
+- [ ] Integrate a replaceable speech-to-text provider behind a service contract; evaluate model quality, supported languages, file limits, retention/privacy and cost before selecting a production model.
+- [ ] Detect language per segment where possible and support multilingual tracks; store confidence as an estimate, not a guarantee.
+- [ ] Save output as an unpublished candidate with provenance; require human review and rights approval before publication.
+- [ ] Add quotas, cost ceilings, rate limits, failure handling and metrics (success rate, latency, cost per minute/track).
+
+**Exit evidence:** end-to-end job tests on authorized fixtures; no public auto-publication; retry/cost controls and cleanup verified.
+
+#### LX3 — Lyrics translation (P1; after LX1)
+
+**Owner:** `Lyrics` (not the platform `Translations` extension).
+
+- [ ] Add a translation service/provider contract and asynchronous translation job.
+- [ ] Link every translation to an exact source lyrics version, source language and target language; never overwrite the original.
+- [ ] Support an initial EN/FR/ES language set, then expand based on demand and provider quality.
+- [ ] Provide clearly labelled faithful translation and optional singable adaptation modes; identify AI-generated/unreviewed content.
+- [ ] Preserve segment/line alignment where available and record model/provider, prompt/config version and review status.
+- [ ] Enforce separate rights permission for translation and publication; allow human correction and version history.
+
+**Exit evidence:** translation cannot detach from its source version; original remains unchanged; language, rights and review states are tested.
+
+#### LX4 — Manual correction and moderation workflow (P1; after LX1)
+
+**Owner:** `Lyrics`.
+
+- [ ] Build an editor for line add/remove/reorder, text correction, verse/chorus/repetition grouping, speaker labels and timestamps.
+- [ ] Show source text and edited version side by side; preserve immutable source and full edit history.
+- [ ] Add review/approval permissions, reviewer identity, dispute/report flow and audit trail.
+- [ ] Distinguish voice diarization (separating voices) from real-person identification; do not infer a singer's identity from audio alone. Use verified track metadata or human confirmation for named performers.
+- [ ] Provide preview against the associated authorized player/audio source.
+
+**Exit evidence:** editor permissions and revision history tested; reviewers can approve/reject; original candidate remains recoverable.
+
+#### LX5 — Synchronization (P1 line-level; P2 word-level)
+
+**Owner:** `Lyrics`; player time integration is consumed by `Music`.
+
+- [ ] Implement line-level synchronization first, using integer millisecond timestamps and LRC import/export where rights permit.
+- [ ] Support manual offset adjustment, line editing, active-line highlighting and automatic scroll.
+- [ ] Define a normalized internal segment format; add import/export adapters for LRC, SRT and VTT only where appropriate and licensed.
+- [ ] Add word-level alignment as a later increment, with confidence and manual correction; do not block line-level delivery on word timing.
+- [ ] Test drift, seeks, pause/resume, variable playback rate and missing/overlapping timestamps.
+
+**Exit evidence:** deterministic synchronization tests and accessible player behavior; LRC round-trip tests; word-level remains explicitly optional.
+
+#### MU3 — Player and karaoke experience (P2; after LX5 line-level)
+
+**Owner:** `Music` for player/public experience; `Lyrics` exposes approved timed lyrics through a stable contract/API.
+
+- [ ] Integrate the official YouTube IFrame player for YouTube tracks and the platform player only for audio sources the platform is allowed to serve.
+- [ ] Add a dedicated karaoke view with synchronized lyrics, active-line highlighting, full-screen mode, text-size controls and language selection.
+- [ ] Add line-by-line mode first; word-by-word mode only when reliable word timestamps exist.
+- [ ] Support duet/speaker labels when reviewed metadata exists; avoid claiming real-world singer identification from diarization.
+- [ ] Add playlists/favorites for karaoke only after core playback and rights rules are stable.
+- [ ] Defer instrumental extraction, voice recording and performance sharing until separate rights, privacy, security and moderation assessments are complete.
+
+**Exit evidence:** player/lyrics synchronization works across supported sources; public API exposes only approved content; responsive/accessibility/E2E tests pass.
+
+#### MU4 — France charts, album charts and historical timeline (P2; separate from lyrics delivery)
+
+**Owner:** `Music` (charts are music-domain data; no new extension initially).
+
+- [ ] Audit Apple Music/Shazam and other candidate chart sources for official API availability, territory coverage, historical depth, attribution and snapshot-retention rights.
+- [ ] Implement chart imports as asynchronous, idempotent jobs with source, territory, chart type, period/date and import timestamp.
+- [ ] Store immutable dated chart snapshots and entries; never overwrite previous rankings when a new chart arrives.
+- [ ] Add Top France tracks, daily/weekly views, position movement, new entries and exits only where the source provides comparable periods.
+- [ ] Add Top Albums France/international and filters by year, decade and genre where source data supports them.
+- [ ] Build a decade/year timeline (1970s onward) only from documented historical chart sources; do not fabricate historical rankings from current popularity.
+- [ ] Keep chart ranking methodology and source visible to users; distinguish source ranking from in-app popularity.
+
+**Exit evidence:** repeatable imports; historical snapshots immutable; chart values traceable to licensed sources; no invented historical positions.
+
+#### MU5 — Observability, security and release readiness (cross-cutting; required for each lot)
+
+- [ ] Add structured logs and metrics for provider availability, match confidence, transcription/translation jobs, queue latency, failures, retries and AI cost.
+- [ ] Add API authorization, rate limits, upload validation, file-size/duration limits, temporary-file cleanup and secret management tests.
+- [ ] Add unit, feature, provider-contract, frontend and Playwright E2E tests for critical user journeys.
+- [ ] Document provider/API credentials, operational controls, data retention, rights workflow, user notices and incident/removal process.
+- [ ] Record benchmark data and quality thresholds before enabling expensive AI jobs broadly.
+
+**Delivery order:** MU/LX0 → MU1 → MU2 + LX1 → LX2 → LX3 + LX4 → LX5 → MU3 → MU4. MU5 is continuous and is an exit requirement for every lot. The order is dependency-driven, not a calendar commitment.
 
 ### Pre-V1.0 — Release candidate
 
@@ -1367,7 +1606,7 @@ Reviewed as visual/UX references for the future Pixely Design System (not to be 
 
 ---
 
-# Future Extensions
+# Historical Future Extensions — reassessed by the V4 sequence above
 
 Pixely Platform is designed to support multiple independent extensions.
 
@@ -1500,7 +1739,9 @@ Implements the Translation Management UI already specified under Administration 
 
 ---
 
-# Long-Term Platform Goals
+# Long-Term Platform Goals — unprioritized backlog
+
+> These goals are directional and are not active sprint commitments. The ordered V4 sequence and current work table above take precedence.
 
 ### Extension Ecosystem
 
@@ -1587,7 +1828,9 @@ Implements the Translation Management UI already specified under Administration 
 
 ---
 
-# Current Execution Order
+# Archived Execution Order — October 2026 snapshot (superseded by V4)
+
+> Historical traceability only. Do not use this sequence to determine current priorities; use the V4 execution sequence and current work table above.
 
 DONE (out of the original sequence)
  │
@@ -1639,7 +1882,9 @@ Sample Cinema Extension + frontend training
  ▼
 Gallery Administration (visual, albums, tags, search, EXIF)
 
-# Current Progress
+# Archived Progress Snapshot — October 2026 (superseded by V4)
+
+> Historical implementation snapshot only. Its feature descriptions and next-development focus predate CinemaMovie, Music/Lyrics, U18, Storybook, and the P2 Admin Shell.
 
 The Pixely Platform currently has a functional extension foundation with:
 
@@ -1764,7 +2009,7 @@ The roadmap should be updated progressively as each sprint is completed.
 * [x] Add unit tests for command construction and failure handling
 * [ ] Integrate Composer/npm operations, lockfile snapshots/recovery, and cross-container orchestration (future U6 scope; deferred)
 
-## U6 — Unified Update Command and History (in progress)
+## U6 — Unified Update Command and History (historical status: partially delivered; remaining scope deferred)
 
 ### U6.1 — Read-only extension discovery and history
 

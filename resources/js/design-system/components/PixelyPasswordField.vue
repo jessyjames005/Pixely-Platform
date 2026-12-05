@@ -25,6 +25,9 @@ defineEmits<{
     :autocomplete="autocomplete"
     :error-messages="errorMessages"
     type="password"
+    variant="outlined"
+    color="primary"
+    density="comfortable"
     append-inner-icon="mdi-eye-outline"
     @update:model-value="$emit('update:modelValue', $event)"
   />

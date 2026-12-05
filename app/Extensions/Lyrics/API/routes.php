@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\Route;
 
 // Public read-only endpoints (no auth required for public music players)
 Route::prefix('public/lyrics')->middleware('throttle:120,1')->group(function (): void {
-    Route::get('/', [LyricsController::class, 'index']);
-    Route::get('/suggestion', [LyricsController::class, 'suggestion']);
-    Route::get('/available', [LyricsController::class, 'available']);
+    Route::get('/', [LyricsController::class, 'publicIndex']);
+    Route::get('/suggestion', [LyricsController::class, 'publicSuggestion']);
+    Route::get('/available', [LyricsController::class, 'publicAvailable']);
 });
 
 // Admin / Authenticated endpoints

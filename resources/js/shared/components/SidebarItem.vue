@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { navLabel } from '@shared/navigation/types'
+import { navLabel, navBadge } from '@shared/navigation/types'
 import type { NavItem } from '@shared/navigation/types'
 
 interface Props {
@@ -72,9 +72,17 @@ function childClasses(): Record<string, unknown> {
           :class="itemClasses()"
           :prepend-icon="item.icon"
           :title="navLabel(item)"
-          :to="item.to"
         >
           <template #append>
+            <v-chip
+              v-if="navBadge(item) !== undefined"
+              size="x-small"
+              variant="flat"
+              color="primary"
+              class="mr-2 font-weight-bold"
+            >
+              {{ navBadge(item) }}
+            </v-chip>
             <v-icon
               icon="mdi-chevron-right"
               size="18"
@@ -113,6 +121,15 @@ function childClasses(): Record<string, unknown> {
         @keydown.space.prevent="toggle"
       >
         <template #append>
+          <v-chip
+            v-if="navBadge(item) !== undefined"
+            size="x-small"
+            variant="flat"
+            color="primary"
+            class="mr-2 font-weight-bold"
+          >
+            {{ navBadge(item) }}
+          </v-chip>
           <v-icon
             :icon="isOpen ? 'mdi-chevron-down' : 'mdi-chevron-right'"
             size="18"
@@ -143,30 +160,16 @@ function childClasses(): Record<string, unknown> {
     :prepend-icon="item.icon"
     :title="navLabel(item)"
     :to="item.to"
-  />
+  >
+    <template v-if="navBadge(item) !== undefined" #append>
+      <v-chip
+        size="x-small"
+        variant="flat"
+        color="primary"
+        class="font-weight-bold"
+      >
+        {{ navBadge(item) }}
+      </v-chip>
+    </template>
+  </v-list-item>
 </template>
-
-<style scoped>
-.sidebar-item {
-  border-radius: 4px;
-}
-.sidebar-item.active {
-  background-color: rgba(var(--v-theme-primary), 0.12);
-  border-right: 2px solid rgb(var(--v-theme-primary));
-}
-.sidebar-group .sidebar-item {
-  font-weight: 600;
-}
-.sidebar-child {
-  border-radius: 0 4px 4px 0;
-  font-weight: 400;
-}
-.sidebar-child.active {
-  background-color: rgba(var(--v-theme-primary), 0.08);
-}
-.sidebar-flyout {
-  background-color: rgb(var(--v-theme-surface));
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  min-width: 200px;
-}
-</style>

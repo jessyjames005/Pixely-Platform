@@ -20,13 +20,13 @@ const emit = defineEmits<{ action: [] }>()
 <template>
   <v-card
     class="pixely-empty-state text-center py-12 px-6"
-    :style="{ borderRadius: '16px', backgroundColor: '#F9FAFB' }"
+    :style="{ borderRadius: '16px', backgroundColor: 'rgb(var(--v-theme-surface-variant))' }"
     elevation="0"
   >
     <v-icon
       :icon="icon"
       size="64"
-      color="textMuted"
+      color="on-surface-variant"
       class="mb-4"
     />
     <h3 class="text-h6 font-weight-medium mb-2">

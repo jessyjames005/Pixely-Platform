@@ -19,12 +19,6 @@ parameters:
 			path: app/Core/Api/Query/ApiQueryParser.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Contracts\\Foundation\\Application\:\:\$router\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Core/Auth/Providers/AuthServiceProvider.php
-
-		-
 			message: '#^Strict comparison using \=\=\= between string and null will always evaluate to false\.$#'
 			identifier: identical.alwaysFalse
 			count: 1
@@ -53,24 +47,6 @@ parameters:
 			identifier: property.onlyWritten
 			count: 1
 			path: app/Core/Extensions/Http/Controllers/ExtensionInstallController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Contracts\\Foundation\\Application\:\:\$router\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Core/Extensions/Providers/ExtensionManagementServiceProvider.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Contracts\\Foundation\\Application\:\:\$router\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Core/Roles/Providers/RoleServiceProvider.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Contracts\\Foundation\\Application\:\:\$router\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Core/Settings/Providers/SettingsServiceProvider.php
 
 		-
 			message: '#^Offset ''rows'' on array\{name\: string, schema\: string\|null, schema_qualified_name\: string, size\: int\|null, comment\: string\|null, collation\: string\|null, engine\: string\|null\} on left side of \?\? does not exist\.$#'
@@ -121,58 +97,16 @@ parameters:
 			path: app/Core/Tooling/Http/Controllers/RedisController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Contracts\\Foundation\\Application\:\:\$router\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Core/Tooling/Providers/ToolingServiceProvider.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Contracts\\Foundation\\Application\:\:\$router\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Core/Translations/Providers/CoreTranslationsServiceProvider.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Contracts\\Foundation\\Application\:\:\$router\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Core/Users/Providers/UserServiceProvider.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Contracts\\Foundation\\Application\:\:\$router\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Core/Websites/Providers/WebsiteEngineServiceProvider.php
-
-		-
-			message: '#^Access to an undefined property Spatie\\Permission\\Models\\Permission\:\:\$is_core\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Core/Roles/Http/Controllers/PermissionController.php
-
-		-
-			message: '#^Access to an undefined property App\\Extensions\\Gallery\\Models\\Photo\:\:\$filename\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Extensions/Gallery/Http/Controllers/Api/GalleryController.php
-
-		-
 			message: '#^Access to an undefined property App\\Extensions\\Gallery\\Models\\Photo\:\:\$thumbnail_filename\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Extensions/Gallery/Http/Controllers/Api/GalleryController.php
 
 		-
-			message: '#^Access to an undefined property App\\Extensions\\Gallery\\Models\\Photo\:\:\$filename\.$#'
+			message: '#^Access to an undefined property Spatie\\Permission\\Models\\Permission\:\:\$is_core\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Extensions/Gallery/Services/GalleryService.php
-
-		-
-			message: '#^Access to an undefined property App\\Extensions\\Gallery\\Models\\Photo\:\:\$filename\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Extensions/Gallery/Upgrades/AddSlugAndFileSizeStep.php
+			path: app/Core/Roles/Http/Controllers/PermissionController.php
 
 		-
 			message: '#^Access to an undefined property App\\Extensions\\Tuleap\\Models\\AppConfig\:\:\$value\.$#'
@@ -251,6 +185,12 @@ parameters:
 			identifier: property.phpDocType
 			count: 1
 			path: app/Models/User.php
+
+		-
+			message: '#^Call to an undefined method Pest\\PendingCalls\\TestCall\:\:getJson\(\).$#'
+			identifier: method.notFound
+			count: 13
+			path: app/Extensions/Lyrics/tests/Functional/LyricsApiTest.php
 
 		-
 			message: '#^Class App\\Providers\\ExtensionServiceProvider not found\.$#'

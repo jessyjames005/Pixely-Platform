@@ -1,16 +1,13 @@
 <script setup lang="ts">
-defineProps<{
-  title?: string
-  subtitle?: string
-  heading?: string
-  description?: string
-}>()
+import type { PixelyCardProps } from './props'
+
+defineProps<PixelyCardProps>()
 </script>
 
 <template>
   <v-card
     class="pixely-card"
-    :style="{ borderRadius: '16px', padding: '20px' }"
+    :style="{ borderRadius: 'var(--px-radius-lg)', padding: '24px', backgroundColor: 'rgb(var(--v-theme-surface))' }"
     elevation="0"
     border
   >

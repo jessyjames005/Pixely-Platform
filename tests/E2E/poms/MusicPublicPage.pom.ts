@@ -7,6 +7,7 @@ export class MusicPublicPage extends BasePage {
   readonly decadeCards: Locator
   readonly topChartsHeading: Locator
   readonly topChartsGrid: Locator
+  readonly topChartsCards: Locator
   readonly nowPlayingSection: Locator
   readonly playerBar: Locator
   readonly favoriteButtons: Locator
@@ -17,7 +18,8 @@ export class MusicPublicPage extends BasePage {
     this.pageHeading = page.getByRole('heading', { level: 1 })
     this.decadeCards = page.locator('.decade-card')
     this.topChartsHeading = page.getByRole('heading', { name: 'Top Charts', exact: true })
-    this.topChartsGrid = page.locator('.top-charts-grid .album-card')
+    this.topChartsGrid = page.locator('.top-charts-grid')
+    this.topChartsCards = page.locator('.top-charts-grid .album-card')
     this.nowPlayingSection = page.getByTestId('now-playing-section')
     this.playerBar = page.getByTestId('player-bar')
     this.favoriteButtons = page.locator('.favorite-btn')

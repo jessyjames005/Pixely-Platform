@@ -15,3 +15,11 @@ it('declares the lyrics extension manifest correctly', function (): void {
         ->and($manifest->name)->toBe('Lyrics')
         ->and($manifest->minimum_kernel_version)->toBe('1.0.0');
 });
+
+it('keeps the public lyrics provider allowlist empty by default', function (): void {
+    // Public exposure requires an explicit runtime setting after rights review.
+    $extension = new LyricsExtension();
+
+    expect($extension->defaultConfiguration()['public_provider_allowlist'])->toBe([])
+        ->and($extension->settings()['public_provider_allowlist']['options'])->toBe(['lrclib']);
+});

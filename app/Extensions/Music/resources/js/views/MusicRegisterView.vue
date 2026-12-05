@@ -5,6 +5,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useApi } from '@shared/composables/useApi'
+import PixelySymbol from '@design-system/components/PixelySymbol.vue'
 
 const router = useRouter()
 const name = ref('')
@@ -44,7 +45,9 @@ async function handleRegister(): Promise<void> {
   <div class="music-auth-container d-flex align-center justify-center min-vh-100 bg-grey-lighten-4">
     <v-card class="w-100 pa-8" max-width="480" elevation="2" rounded="xl">
       <div class="text-center mb-6">
-        <div class="zm-brand-mark mx-auto mb-3" style="width: 48px; height: 48px; font-size: 1.25rem;">PM</div>
+        <div class="zm-brand-mark mx-auto mb-3 d-flex align-center justify-center" style="width: 48px; height: 48px; background: #7029E8; border-radius: 12px;">
+          <PixelySymbol variant="white" size="26" alt="Pixely P" />
+        </div>
         <h1 class="text-h5 font-weight-bold">Pixely Music - Inscription</h1>
         <p class="text-body-2 text-medium-emphasis">Créez votre compte dédié à l'extension Musique</p>
       </div>
@@ -87,12 +90,12 @@ async function handleRegister(): Promise<void> {
         />
 
         <v-btn
-          color="#00d26a"
+          color="#7029E8"
           block
           size="large"
           type="submit"
           :loading="loading"
-          class="font-weight-bold mb-4"
+          class="font-weight-bold mb-4 text-white"
         >
           S'inscrire
         </v-btn>
@@ -100,7 +103,7 @@ async function handleRegister(): Promise<void> {
 
       <div class="text-center mt-6">
         <span class="text-body-2 text-medium-emphasis">Déjà un compte ? </span>
-        <router-link to="/music/login" class="text-success font-weight-bold text-decoration-none">Se connecter</router-link>
+        <router-link to="/music/login" class="font-weight-bold text-decoration-none" style="color: #7029E8;">Se connecter</router-link>
       </div>
     </v-card>
   </div>
@@ -113,7 +116,7 @@ async function handleRegister(): Promise<void> {
 }
 .zm-brand-mark {
   border-radius: 12px;
-  background: #00d26a;
+  background: #7029E8;
   color: #ffffff;
   display: grid;
   place-items: center;

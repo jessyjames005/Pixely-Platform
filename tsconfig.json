@@ -8,6 +8,8 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "paths": {
+      "@design-system": ["./resources/js/design-system/index.ts"],
+      "@design-system/*": ["./resources/js/design-system/*"],
       "@shared/*": ["./resources/js/shared/*"],
       "@core/auth/*": ["./app/Core/Auth/resources/js/*"],
       "@core/users/*": ["./app/Core/Users/resources/js/*"],
@@ -19,7 +21,9 @@
       "@core/extensions/*": ["./app/Core/Extensions/resources/js/*"],
       "@extensions/translations/*": ["./app/Extensions/Translations/resources/js/*"],
       "@extensions/files/*": ["./app/Extensions/Files/resources/js/*"],
-      "@extensions/cinema-movie/*": ["./app/Extensions/CinemaMovie/resources/js/*"]
+      "@extensions/cinema-movie/*": ["./app/Extensions/CinemaMovie/resources/js/*"],
+      "@extensions/music/*": ["./app/Extensions/Music/resources/js/*"],
+      "@extensions/lyrics/*": ["./app/Extensions/Lyrics/resources/js/*"]
     }
   },
   "include": [

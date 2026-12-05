@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Extensions\Contracts\ExtensionStateRepositoryInterface;
+use App\Core\Extensions\Configuration\ExtensionConfigurationRepositoryInterface;
 use App\Core\Extensions\Repositories\InMemoryExtensionStateRepository;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -231,4 +232,28 @@ it('validates typed extension settings before saving configuration', function ()
     ], [
         'Accept' => 'application/vnd.api+json',
     ])->assertStatus(422);
+});
+
+it('saves only declared values in the lyrics public provider allowlist', function () {
+    // The string-array setting validates provider IDs on each item, not against the array itself.
+    $user = User::factory()->create();
+    $user->givePermissionTo('system.extensions.manage');
+    $this->actingAs($user);
+
+    $this->putJson('/api/v1/extensions/lyrics/config', [
+        'public_provider_allowlist' => ['lrclib'],
+    ], [
+        'Accept' => 'application/vnd.api+json',
+    ])
+        ->assertOk()
+        ->assertJsonPath('data.values.public_provider_allowlist', ['lrclib']);
+
+    $this->putJson('/api/v1/extensions/lyrics/config', [
+        'public_provider_allowlist' => ['unverified-provider'],
+    ], [
+        'Accept' => 'application/vnd.api+json',
+    ])->assertUnprocessable();
+
+    expect(app(ExtensionConfigurationRepositoryInterface::class)->load('lyrics')['public_provider_allowlist'])
+        ->toBe(['lrclib']);
 });

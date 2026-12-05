@@ -99,8 +99,15 @@ final class LyricsExtension implements ExtensionConfigurableInterface, Extension
             ],
             'enable_ai_translation' => [
                 'type' => 'boolean',
-                'label' => 'Enable Real-Time AI Translation & Romanization',
+                'label' => 'Enable Translation & Romanization',
                 'default' => false,
+            ],
+            'public_provider_allowlist' => [
+                'type' => 'string[]',
+                'label' => 'Public Lyrics Provider Allowlist',
+                'description' => 'Keep empty until public reuse and display rights are documented.',
+                'default' => [],
+                'options' => ['lrclib'],
             ],
         ];
     }
@@ -110,6 +117,7 @@ final class LyricsExtension implements ExtensionConfigurableInterface, Extension
         return [
             'default_provider' => 'lrclib',
             'enable_ai_translation' => false,
+            'public_provider_allowlist' => [],
         ];
     }
 

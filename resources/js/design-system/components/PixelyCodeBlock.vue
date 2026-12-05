@@ -14,7 +14,7 @@ withDefaults(
 <template>
   <v-card
     class="pixely-code-block"
-    :style="{ borderRadius: '12px', backgroundColor: '#1F2A44' }"
+    :style="{ borderRadius: '12px', backgroundColor: 'rgb(var(--v-theme-surface-variant))' }"
     elevation="0"
   >
     <div class="d-flex align-center justify-space-between px-3 py-2 border-b border-opacity-10 border-white">
@@ -22,7 +22,7 @@ withDefaults(
       <v-btn
         size="x-small"
         variant="text"
-        color="white"
+        color="primary"
         @click="navigator.clipboard.writeText(code)"
       >
         <v-icon
@@ -33,7 +33,7 @@ withDefaults(
       </v-btn>
     </div>
     <pre
-      class="pa-3 text-body-2 text-white"
+      class="pa-3 text-body-2 text-on-surface"
       style="margin: 0; overflow-x: auto;"
     ><code>{{ code }}</code></pre>
   </v-card>

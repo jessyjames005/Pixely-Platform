@@ -9,6 +9,7 @@ export class PublicWebsitePage extends BasePage {
   readonly homeLink: Locator
   readonly notFoundMessage: Locator
   readonly notFoundDetail: Locator
+  readonly moviesLogo: Locator
 
   constructor(page: Page) {
     super(page)
@@ -19,9 +20,16 @@ export class PublicWebsitePage extends BasePage {
     this.homeLink = page.getByRole('link', { name: 'Home', exact: true })
     this.notFoundMessage = page.getByText('Page not found')
     this.notFoundDetail = page.getByText('The requested resource could not be found.')
+    this.moviesLogo = page.locator('.pixely-movies-navbar__logo')
   }
 
+  /** Opens the website's own CMS home page (the explicit /home slug). */
   async gotoHome(): Promise<void> {
+    await this.open('/home')
+  }
+
+  /** Opens "/", which the router redirects to the Pixely Movies surface. */
+  async gotoRoot(): Promise<void> {
     await this.open('/')
   }
 

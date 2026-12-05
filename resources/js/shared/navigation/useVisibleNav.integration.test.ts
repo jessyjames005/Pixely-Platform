@@ -96,6 +96,25 @@ describe('useVisibleNav (integration)', () => {
     expect(tos).toContain('/admin/extensions')
   })
 
+  it('filters an unknown extension destination from visible navigation', () => {
+    // The API may describe an enabled unknown extension, but without a bundled route
+    // it cannot be navigated to and must not appear in the drawer or command palette.
+    state.extensions = [
+      { id: encodeExtId('unknown-extension'), enabled: true, name: 'Unknown', version: '1.0.0', dependencies: [] },
+      { id: encodeExtId('gallery'), enabled: true, name: 'Gallery', version: '1.0.0', dependencies: [] },
+    ]
+    state.navigation = [
+      { label: 'Known Core Settings', to: '/admin/settings', icon: 'mdi-cog' },
+      { label: 'Unknown Extension', to: '/admin/unknown-extension', icon: 'mdi-puzzle', extensionId: 'unknown-extension' },
+      { label: 'Gallery', to: '/admin/gallery', icon: 'mdi-image-multiple', extensionId: 'gallery' },
+    ]
+    const wrapper = mount(Harness)
+    const tos = wrapper.findAll('[data-to]').map((e: any) => e.attributes('data-to'))
+    expect(tos).not.toContain('/admin/unknown-extension')
+    expect(tos).toContain('/admin/settings')
+    expect(tos).toContain('/admin/gallery')
+  })
+
   it('hides extension-backed items for a user lacking system.extensions.view', () => {
     state.can = false
     const wrapper = mount(Harness)

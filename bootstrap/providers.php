@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 return [
     App\Core\Auth\Providers\AuthServiceProvider::class,
+    // Global search owns its explicit Core provider registry and API route.
+    App\Core\AdminSearch\Providers\AdminSearchServiceProvider::class,
     App\Core\Extensions\Providers\ExtensionManagementServiceProvider::class,
     App\Core\Providers\PixelyServiceProvider::class,
     App\Core\Registry\Providers\RegistryServiceProvider::class,

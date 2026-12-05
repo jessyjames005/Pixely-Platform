@@ -78,7 +78,7 @@ function formatMs(ms: number | null | undefined): string {
 .zm-small-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  border-color: #00d26a;
+  border-color: #7029E8;
 }
 .zm-small-card-art {
   width: 100%;
@@ -107,7 +107,7 @@ function formatMs(ms: number | null | undefined): string {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #00d26a;
+  background: #7029E8;
   color: white;
   display: grid;
   place-items: center;
