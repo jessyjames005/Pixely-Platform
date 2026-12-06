@@ -64,6 +64,12 @@ Each extension asset directory contains:
 5. `symbol.svg` — Standalone extension symbol.
 6. `favicon.svg` — Square favicon.
 
+The compact symbols retain the shared geometric Pixely P and add a small
+extension-specific pictogram within the lower-right badge area. The combined
+[P13 identity preview](../../public/brand/extensions/p13-brand-preview.svg)
+shows the primary logo variants, extension marks, and public/admin identity
+applications.
+
 ## Vue Components
 
 The design system provides three reusable branding components exported via `@design-system`:

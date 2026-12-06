@@ -51,24 +51,21 @@ mechanism for managing multiple independent websites.
 
 ## Frontend route registry
 
-Some built-in extensions declare frontend routes in their own
-`resources/js/routes.ts` files. Core has a static loader allowlist and a
-tested synchronization helper in
-`resources/js/router/extensionRouteRegistry.ts`, but the application does not
-currently call that helper. Runtime registration through this helper is
-therefore not active yet; the current application router also declares some
-extension views directly.
+Built-in extensions can declare frontend routes in their own
+`resources/js/routes.ts` files. The authenticated route guard loads the
+server-filtered `/api/v1/extensions/navigation` response and passes the
+resulting extension IDs to `syncExtensionRoutes()` in
+`resources/js/router/extensionRouteRegistry.ts`. The registry only loads
+modules from Core's static allowlist and removes routes for extensions no
+longer present in the filtered navigation.
 
-When Core wires the helper into the router, it must synchronize routes only
-from the authenticated user's server-filtered
-`/api/v1/extensions/navigation` response. API data may select a known
-extension ID, but must never provide an import path or executable module.
-Backend authorization remains authoritative; frontend route metadata is not
-an authorization boundary.
+API data may select a known extension ID, but must never provide an import path
+or executable module. Backend authorization remains authoritative; frontend
+route metadata is not an authorization boundary.
 
 This frontend helper is distinct from `ExtensionRoutesInterface`, which
-declares backend API route files. Future integration must preserve the static
-allowlist and remove stale routes when an extension is no longer available.
+declares backend API route files. Both registration paths remain controlled by
+Core.
 
 
 ## Trusted frontend block renderer contract

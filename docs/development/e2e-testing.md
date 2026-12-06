@@ -52,8 +52,8 @@ the API middleware group or on individual auth routes.
   (`/api/v1/public/music/playlists`, `/playlist-videos`); `MusicPublic.spec.ts`
   serves deterministic fixtures with `page.route()`. Fixture tracks omit
   `youtube_video_id` so the external IFrame player is not loaded.
-- **Public routes:** `/` redirects to Pixely Movies (`/pixely-movies`); the
-  website's own home page is `/home`.
+- **Public routes:** `/` renders the Pixely Platform home page.
+  `/pixely-movies` and `/pixely-music` are separate public extension routes.
 - **Login:** always use `LoginPage.login()`, which waits for the authentication
   response and verifies the session, before navigating elsewhere.
 - **Locators:** an assertion such as `toBeVisible()` fails in strict mode when a
@@ -63,50 +63,39 @@ the API middleware group or on individual auth routes.
 
 ## Isolated local environment
 
-The local E2E Compose project is separate from the development Compose project.
-It uses database `pixely_e2e`, its own MySQL volume, Redis, PHP-FPM, Nginx, and a
-Playwright image containing the matching Chromium and Firefox browsers. The
-development Compose stack has no E2E runner attached to its database.
+E2E runs only on the dedicated `pixely-e2e` Compose stack. Reuse its existing
+`pixely-e2e-app-e2e-1`, `pixely-e2e-nginx-e2e-1`, and
+`pixely-e2e-playwright-1` containers; do not create one-off Playwright
+containers or another Compose project. The stack uses its isolated
+`pixely_e2e` database, separate from development data.
 
-Create `.env.e2e` from the example, set distinct local-only database passwords
-and `E2E_PASSWORD`, and fill in an `APP_KEY` generated for this environment.
-This file is ignored by Git. After starting the services, a key can be generated
-inside the E2E PHP container with `php artisan key:generate --show`; copy it into
-`.env.e2e` and recreate `app-e2e` so the container receives it.
+Prepare the database inside the existing E2E application container:
 
 ```powershell
-Copy-Item .env.e2e.example .env.e2e
+docker exec pixely-e2e-app-e2e-1 composer install
+docker exec pixely-e2e-app-e2e-1 php artisan migrate:fresh --seed --force
+docker exec pixely-e2e-app-e2e-1 php artisan pixely:extension:migrate CinemaMovie
+docker exec pixely-e2e-app-e2e-1 php artisan pixely:extension:migrate Music
+docker exec pixely-e2e-app-e2e-1 php artisan db:seed --class=E2eUserSeeder --force
 ```
 
-Start the isolated services and prepare only their database:
+`migrate:fresh` is destructive. Run it only through the dedicated E2E
+application container, never against development data.
+
+Run all specs in both browsers from the existing Playwright service:
 
 ```powershell
-docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml up -d --build mysql-e2e redis-e2e app-e2e nginx-e2e
-docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml exec app-e2e composer install
-docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml exec app-e2e php artisan migrate:fresh --seed --force
-docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml exec app-e2e php artisan pixely:extension:migrate CinemaMovie
-docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml exec app-e2e php artisan pixely:extension:migrate Music
-docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml exec app-e2e php artisan db:seed --class=E2eUserSeeder --force
-```
-
-`migrate:fresh` is destructive. Run it only against the isolated `pixely_e2e`
-database shown in `.env.e2e`, never against development data.
-
-Run all specs in both browsers:
-
-```powershell
-docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml run --rm playwright
+docker exec pixely-e2e-playwright-1 npx playwright test
 ```
 
 Run only one browser by overriding the runner command:
 
 ```powershell
-docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml run --rm playwright npm run test:e2e:chromium
-docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml run --rm playwright npm run test:e2e:firefox
+docker exec pixely-e2e-playwright-1 npm run test:e2e:chromium
+docker exec pixely-e2e-playwright-1 npm run test:e2e:firefox
 ```
 
-The default runner command installs Node dependencies, builds the frontend, and
-runs Playwright. Playwright uses an 8-second assertion timeout, an 8-second action
+Playwright uses an 8-second assertion timeout, an 8-second action
 timeout, a 15-second navigation timeout, and at most one CI retry. These limits
 make broken selectors and authentication failures fail promptly; tests that
 represent a genuinely slower workflow should declare a local, explicit timeout

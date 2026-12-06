@@ -81,15 +81,23 @@ import { useRolesStore } from '@core/roles/store/roles.store'
 import { useGalleryStore } from '@extensions/gallery/store/gallery.store'
 ```
 
-| Alias                  | Resolves to                                    |
-| ----------------------- | ------------------------------------------------ |
-| `@shared`                 | `resources/js/shared`                             |
-| `@core/auth`              | `app/Core/Auth/resources/js`                      |
-| `@core/users`             | `app/Core/Users/resources/js`                     |
-| `@core/roles`             | `app/Core/Roles/resources/js`                     |
-| `@core/settings`          | `app/Core/Settings/resources/js`                  |
-| `@extensions/gallery`     | `app/Extensions/Gallery/resources/js`             |
-
+| Alias | Resolves to |
+| --- | --- |
+| `@design-system` | `resources/js/design-system` |
+| `@shared` | `resources/js/shared` |
+| `@core/auth` | `app/Core/Auth/resources/js` |
+| `@core/users` | `app/Core/Users/resources/js` |
+| `@core/roles` | `app/Core/Roles/resources/js` |
+| `@core/settings` | `app/Core/Settings/resources/js` |
+| `@core/websites` | `app/Core/Websites/Resources/js` |
+| `@core/extensions` | `app/Core/Extensions/resources/js` |
+| `@extensions/gallery` | `app/Extensions/Gallery/resources/js` |
+| `@extensions/tuleap` | `app/Extensions/Tuleap/resources/js` |
+| `@extensions/translations` | `app/Extensions/Translations/resources/js` |
+| `@extensions/files` | `app/Extensions/Files/resources/js` |
+| `@extensions/cinema-movie` | `app/Extensions/CinemaMovie/resources/js` |
+| `@extensions/music` | `app/Extensions/Music/resources/js` |
+| `@extensions/lyrics` | `app/Extensions/Lyrics/resources/js` |
 **Every new Core module or extension must add its own alias** in both `vite.config.js` (`resolve.alias`) and `tsconfig.json` (`compilerOptions.paths`) as part of its first frontend commit.
 
 ---
