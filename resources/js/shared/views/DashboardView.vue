@@ -4,6 +4,8 @@ import { useApi } from '../composables/useApi'
 import { useSettingsStore } from '@core/settings/store/settings.store'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { PixelyPageHeader, PixelyStatCard } from '@design-system'
+import { extensionAccents } from '@design-system/tokens/design-tokens'
+import { RouterLink } from 'vue-router'
 
 const settingsStore = useSettingsStore()
 const authStore = useAuthStore()
@@ -11,6 +13,15 @@ const { execute: fetchPlatform, loading: refreshing } = useApi(settingsStore.fet
 
 const detailsDialog = ref(false)
 const activeTab = ref('status')
+
+// Reuse the canonical extension palette so dashboard shortcuts match their public identities.
+const dashboardExtensions = [
+  { name: 'Gallery', icon: 'mdi-image-multiple', color: extensionAccents.light.gallery.primary, to: '/admin/extensions' },
+  { name: 'Blog', icon: 'mdi-text-box-multiple', color: extensionAccents.light.blog.primary, to: '/admin/extensions' },
+  { name: 'Store', icon: 'mdi-cart-outline', color: extensionAccents.light.store.primary, to: '/admin/extensions' },
+  { name: 'Music', icon: 'mdi-music-note', color: extensionAccents.light.music.primary, to: '/pixely-music' },
+  { name: 'Movies', icon: 'mdi-movie-open', color: extensionAccents.light.movies.accent, to: '/pixely-movies' },
+]
 
 function openCardDetails(tab: string): void {
   activeTab.value = tab
@@ -27,8 +38,8 @@ onMounted(() => {
 <template>
   <div class="dashboard-view">
     <PixelyPageHeader
-      title="Dashboard"
-      description="Overview of your Pixely platform, system health, metrics, and administrative quick actions."
+      title="Bienvenue sur Pixely Platform 🎉"
+      description="Gérez votre site et vos extensions depuis un espace unique."
     >
       <template #actions>
         <v-btn
@@ -122,6 +133,49 @@ onMounted(() => {
         />
       </v-col>
     </v-row>
+
+    <!-- These shortcuts carry each extension's accent into the administration dashboard. -->
+    <section
+      class="dashboard-extensions mb-6"
+      aria-labelledby="dashboard-extensions-title"
+    >
+      <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-3">
+        <div>
+          <h2
+            id="dashboard-extensions-title"
+            class="text-h6 font-weight-bold"
+          >
+            Vos extensions
+          </h2>
+          <p class="text-body-2 text-medium-emphasis mb-0">
+            Un accès rapide à votre écosystème Pixely.
+          </p>
+        </div>
+        <v-btn
+          to="/admin/extensions"
+          variant="text"
+          color="primary"
+          append-icon="mdi-arrow-right"
+        >
+          Tout voir
+        </v-btn>
+      </div>
+      <div class="dashboard-extensions__grid">
+        <RouterLink
+          v-for="extension in dashboardExtensions"
+          :key="extension.name"
+          :to="extension.to"
+          class="dashboard-extensions__item"
+          :style="{ '--extension-color': extension.color }"
+        >
+          <span class="dashboard-extensions__icon"><v-icon
+            :icon="extension.icon"
+            size="23"
+          /></span>
+          <span>{{ extension.name }}</span>
+        </RouterLink>
+      </div>
+    </section>
 
     <!-- Quick Management & Overview Section -->
     <v-row>
@@ -665,6 +719,48 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/* Keep the brand shortcuts compact and usable across dashboard breakpoints. */
+.dashboard-extensions__grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.dashboard-extensions__item {
+  display: flex;
+  min-height: 84px;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.85rem;
+  border: 1px solid #e4e6ef;
+  border-radius: 0.85rem;
+  color: #101b3a;
+  background: #fff;
+  font-weight: 650;
+  text-decoration: none;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.dashboard-extensions__item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgb(16 27 58 / 9%);
+}
+
+.dashboard-extensions__icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--extension-color);
+  background: color-mix(in srgb, var(--extension-color) 12%, white);
+}
+
+@media (max-width: 700px) {
+  .dashboard-extensions__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 .font-monospace {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   font-size: 0.875rem;

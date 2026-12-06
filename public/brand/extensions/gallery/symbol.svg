@@ -1,12 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 120" role="img" aria-labelledby="title desc">
-<title id="title">Pixely Gallery Symbol</title>
-<desc id="desc">Pixely Gallery standalone symbol.</desc>
-<defs>
-  <linearGradient id="gallerySymGrad" x1="20" y1="14" x2="95" y2="100" gradientUnits="userSpaceOnUse">
-    <stop stop-color="#fb7185"/>
-    <stop offset="1" stop-color="#be123c"/>
-  </linearGradient>
-</defs>
-<path d="M25 91V36C25 23.85 34.85 14 47 14H67C83.57 14 97 27.43 97 44C97 60.57 83.57 74 67 74H49V91L25 105V91Z M49 38V50H66C69.31 50 72 47.31 72 44C72 40.69 69.31 38 66 38H49Z" fill="url(#gallerySymGrad)" fill-rule="evenodd"/>
-<rect x="11" y="18" width="12" height="12" rx="3" fill="#be123c"/>
+  <title id="title">Pixely Gallery</title>
+  <desc id="desc">The Pixely P symbol with a clear photo and aperture badge.</desc>
+  <defs>
+    <linearGradient id="pixelyGalleryMark" x1="20" y1="14" x2="95" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#08B9F2"/>
+      <stop offset=".48" stop-color="#1768F5"/>
+      <stop offset="1" stop-color="#7029E8"/>
+    </linearGradient>
+  </defs>
+  <path d="M25 91V36C25 23.85 34.85 14 47 14H67C83.57 14 97 27.43 97 44C97 60.57 83.57 74 67 74H49V91L25 105V91Z M49 38V50H66C69.31 50 72 47.31 72 44C72 40.69 69.31 38 66 38H49Z" fill="url(#pixelyGalleryMark)" fill-rule="evenodd"/>
+  <rect x="11" y="18" width="12" height="12" rx="3" fill="#08B9F2"/>
+  <g transform="translate(73 78)">
+    <rect width="31" height="31" rx="9" fill="#BE123C" stroke="#FFFFFF" stroke-width="3"/>
+    <rect x="6.5" y="7" width="18" height="16" rx="2.5" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <circle cx="19.5" cy="11.5" r="2" fill="#FFFFFF"/>
+    <path d="m8 21 5.2-5 3.2 3 2-2 4.6 4" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 </svg>

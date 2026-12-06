@@ -32,6 +32,17 @@ describe('isExtensionEnabled', () => {
     expect(isExtensionEnabled(extensions as any, 'gallery' as never)).toBe(true)
     expect(isExtensionEnabled(extensions as any, 'no-such' as never)).toBe(false)
   })
+
+  it('matches plain extension slugs returned by the extension manager API', () => {
+    // The manager endpoint uses a plain slug as `id`, unlike JSON:API resources.
+    const managerExtensions = [
+      { id: 'gallery', enabled: true, name: 'Gallery', version: '1.0.0', dependencies: [] },
+      { id: 'music', enabled: false, name: 'Music', version: '1.0.0', dependencies: [] },
+    ]
+
+    expect(isExtensionEnabled(managerExtensions as any, 'gallery')).toBe(true)
+    expect(isExtensionEnabled(managerExtensions as any, 'music')).toBe(false)
+  })
 })
 
 describe('filterItem', () => {

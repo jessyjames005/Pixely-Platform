@@ -7,7 +7,7 @@
  */
 import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import PixelySymbol from './PixelySymbol.vue'
+import PixelyLogo from './PixelyLogo.vue'
 import { translate as t } from '@shared/plugins/i18n'
 
 const props = withDefaults(
@@ -65,16 +65,25 @@ const localQuery = computed({
           to="/"
           class="pixely-public-header__brand"
         >
-          <div class="pixely-public-header__symbol">
-            <PixelySymbol variant="white" size="20" alt="Pixely" />
-          </div>
-          <span class="pixely-brand-wordmark">Pixely</span>
-          <span class="pixely-extension-badge" v-if="props.extensionName">{{ props.extensionName }}</span>
+          <PixelyLogo
+            class="pixely-public-header__logo"
+            variant="white"
+            width="148"
+            height="40"
+            alt="Pixely Platform"
+          />
+          <span
+            v-if="props.extensionName"
+            class="pixely-extension-badge"
+          >{{ props.extensionName }}</span>
         </RouterLink>
 
         <nav class="pixely-public-header__nav hidden-sm-down">
           <slot name="nav">
-            <template v-for="(link, i) in props.navLinks" :key="i">
+            <template
+              v-for="(link, i) in props.navLinks"
+              :key="i"
+            >
               <RouterLink
                 v-if="link.to"
                 :to="link.to"
@@ -88,9 +97,16 @@ const localQuery = computed({
         </nav>
       </div>
 
-      <div class="pixely-public-header__center" v-if="props.showSearch">
+      <div
+        v-if="props.showSearch"
+        class="pixely-public-header__center"
+      >
         <div class="pixely-public-search">
-          <v-icon icon="mdi-magnify" size="18" class="search-icon" />
+          <v-icon
+            icon="mdi-magnify"
+            size="18"
+            class="search-icon"
+          />
           <input
             v-model="localQuery"
             type="search"
@@ -102,31 +118,62 @@ const localQuery = computed({
       </div>
 
       <div class="pixely-public-header__right">
-        <slot name="actions"></slot>
+        <slot name="actions" />
 
-        <span class="pixely-lang-badge" aria-label="Language">{{ props.language }}</span>
+        <span
+          class="pixely-lang-badge"
+          aria-label="Language"
+        >{{ props.language }}</span>
 
         <template v-if="props.isAuthenticated">
-          <v-menu v-model="accountMenuOpen" location="bottom end">
+          <v-menu
+            v-model="accountMenuOpen"
+            location="bottom end"
+          >
             <template #activator="{ props: menuProps }">
               <button
                 v-bind="menuProps"
                 class="pixely-user-avatar-btn"
                 aria-label="User account"
               >
-                <img v-if="props.userAvatar" :src="props.userAvatar" class="avatar-img" alt="Avatar">
-                <span v-else class="avatar-initials">{{ (props.userName || 'U').charAt(0).toUpperCase() }}</span>
+                <img
+                  v-if="props.userAvatar"
+                  :src="props.userAvatar"
+                  class="avatar-img"
+                  alt="Avatar"
+                >
+                <span
+                  v-else
+                  class="avatar-initials"
+                >{{ (props.userName || 'U').charAt(0).toUpperCase() }}</span>
               </button>
             </template>
-            <v-card min-width="200" class="pa-2">
+            <v-card
+              min-width="200"
+              class="pa-2"
+            >
               <v-list density="compact">
                 <v-list-item @click="emit('profile')">
-                  <template #prepend><v-icon icon="mdi-account-outline" size="small" /></template>
+                  <template #prepend>
+                    <v-icon
+                      icon="mdi-account-outline"
+                      size="small"
+                    />
+                  </template>
                   <v-list-item-title>{{ t('core.profile.action.my_profile', 'My Profile') }}</v-list-item-title>
                 </v-list-item>
                 <v-divider class="my-1" />
-                <v-list-item @click="emit('logout')" class="text-error">
-                  <template #prepend><v-icon icon="mdi-logout" size="small" color="error" /></template>
+                <v-list-item
+                  class="text-error"
+                  @click="emit('logout')"
+                >
+                  <template #prepend>
+                    <v-icon
+                      icon="mdi-logout"
+                      size="small"
+                      color="error"
+                    />
+                  </template>
                   <v-list-item-title>{{ t('core.auth.action.logout', 'Logout') }}</v-list-item-title>
                 </v-list-item>
               </v-list>
@@ -154,8 +201,8 @@ const localQuery = computed({
 
         <button
           class="pixely-mobile-menu-toggle hidden-md-and-up"
-          @click="mobileMenuOpen = !mobileMenuOpen"
           aria-label="Toggle menu"
+          @click="mobileMenuOpen = !mobileMenuOpen"
         >
           <v-icon :icon="mobileMenuOpen ? 'mdi-close' : 'mdi-menu'" />
         </button>
@@ -163,9 +210,16 @@ const localQuery = computed({
     </div>
 
     <!-- Mobile Navigation Drawer / Dropdown -->
-    <div v-if="mobileMenuOpen" class="pixely-mobile-dropdown" :style="{ backgroundColor: props.extensionAccent }">
+    <div
+      v-if="mobileMenuOpen"
+      class="pixely-mobile-dropdown"
+      :style="{ backgroundColor: props.extensionAccent }"
+    >
       <nav class="pixely-mobile-nav">
-        <template v-for="(link, i) in props.navLinks" :key="i">
+        <template
+          v-for="(link, i) in props.navLinks"
+          :key="i"
+        >
           <RouterLink
             v-if="link.to"
             :to="link.to"
@@ -209,14 +263,16 @@ const localQuery = computed({
 .pixely-public-header__brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   text-decoration: none;
   color: #ffffff;
   font-weight: 800;
   font-size: 1.25rem;
 }
-.pixely-brand-wordmark {
-  letter-spacing: 0.5px;
+.pixely-public-header__logo {
+  flex: 0 0 auto;
+  width: 148px;
+  height: 40px;
 }
 .pixely-extension-badge {
   font-size: 0.85rem;
@@ -299,6 +355,14 @@ const localQuery = computed({
   color: #ffffff;
   font-size: 1.5rem;
   cursor: pointer;
+}
+
+@media (max-width: 700px) {
+  .pixely-public-header { padding-inline: 14px; }
+  .pixely-public-header__logo { width: 124px; height: auto; }
+  .pixely-public-header__left,
+  .pixely-public-header__right { gap: 10px; }
+  .pixely-extension-badge { font-size: .75rem; }
 }
 .pixely-mobile-dropdown {
   position: absolute;

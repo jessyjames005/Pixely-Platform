@@ -1,4 +1,4 @@
-// Vue Router configuration for the administration area
+// Vue Router configuration for public, user, and administration surfaces.
 import {
   createRouter,
   createWebHistory,
@@ -19,6 +19,7 @@ import ProfileView from '@core/users/views/ProfileView.vue'
 import WebsitePagesView from "@core/websites/views/WebsitePagesView.vue";
 import WebsiteMenusView from "@core/websites/views/WebsiteMenusView.vue";
 import PublicPageView from "@core/websites/views/PublicPageView.vue";
+import PlatformHomeView from "@shared/views/PlatformHomeView.vue";
 import UserLayout from "@core/users/layouts/UserLayout.vue";
 import UserDashboardView from "@core/users/views/UserDashboardView.vue";
 import UserPreferencesView from "@core/users/views/UserPreferencesView.vue";
@@ -84,7 +85,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: "/",
     name: "public.home",
-    redirect: { name: "pixely-movies.home" },
+    component: PlatformHomeView,
     meta: { requiresAuth: false, surface: 'public' as const },
   },
   {

@@ -19,7 +19,8 @@ export function isExtensionEnabled(
 ): boolean {
   return (
     extensions.find(
-      (ext) => decodeJsonApiId(ext.id, 2)?.at(1) === extensionId,
+      // The extension manager API exposes plain slugs, while JSON:API resources use encoded IDs.
+      (ext) => (decodeJsonApiId(ext.id, 2)?.at(1) ?? ext.id) === extensionId,
     )?.enabled ?? false
   )
 }

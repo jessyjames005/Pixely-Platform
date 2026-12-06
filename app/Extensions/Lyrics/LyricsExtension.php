@@ -18,7 +18,14 @@ use App\Core\Extensions\Permissions\ExtensionPermissionsInterface;
 use App\Core\Extensions\Translations\ExtensionTranslatableInterface;
 use App\Extensions\Lyrics\Providers\LyricsServiceProvider;
 
-final class LyricsExtension implements ExtensionConfigurableInterface, ExtensionInterface, ExtensionNavigationInterface, ExtensionPermissionsInterface, ExtensionRoutesInterface, ExtensionSettingsInterface, ExtensionTranslatableInterface
+final class LyricsExtension implements
+    ExtensionConfigurableInterface,
+    ExtensionInterface,
+    ExtensionNavigationInterface,
+    ExtensionPermissionsInterface,
+    ExtensionRoutesInterface,
+    ExtensionSettingsInterface,
+    ExtensionTranslatableInterface
 {
     public function manifest(): ExtensionManifest
     {
@@ -43,7 +50,7 @@ final class LyricsExtension implements ExtensionConfigurableInterface, Extension
             'id' => 'lyrics',
             'label' => 'Lyrics',
             'to' => '/admin/lyrics',
-            'icon' => 'mdi-music-note-outline',
+            'icon' => 'mdi-book-open-page-variant-outline',
             'permission' => 'lyrics.view',
             'surface' => 'admin',
             'order' => 110,

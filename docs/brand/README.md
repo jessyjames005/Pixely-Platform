@@ -35,10 +35,15 @@ Centralized in `resources/js/design-system/tokens/design-tokens.ts`:
    - Use for favicons, application icons, avatars, and compact administration sidebar rail representation.
 
 ### Administration Navigation Branding
-- **Sidebar Header**: Uses the Pixely wordmark (`<PixelyWordmark>`) without the P symbol.
-- **Light Theme**: Navy wordmark (`#101B3A`).
-- **Dark Theme**: White wordmark (`#FFFFFF`).
+- **Expanded Sidebar**: Uses the full Pixely Platform logo on the navy administration rail.
 - **Collapsed Sidebar (Rail)**: Displays the standalone geometric P symbol (`<PixelySymbol>`).
+- **Administration Content**: Keeps light, softly tinted surfaces and uses extension accent colours on extension shortcuts.
+
+### Public Platform & Extension Branding
+- **Platform Home (`/`)**: Uses the full color horizontal Pixely Platform logo, cyan-to-blue-to-violet accents, and a light surface with restrained geometric decoration.
+- **Public Extension Headers**: Use the white Pixely Platform logo on the extension's accent background, followed by the extension name.
+- **Extension Cards**: Use distinct extension pictograms and the canonical accent from `extensionAccents`; keep the Pixely P logo itself shared across the platform.
+- **Responsive Layout**: The platform hero and extension grid collapse to a single or two-column layout on narrow screens.
 
 ### Extension Branding Rules & Official Assets (P13.2A)
 Each extension preserves the common Pixely visual identity:
