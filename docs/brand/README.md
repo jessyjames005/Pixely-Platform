@@ -44,7 +44,7 @@ Centralized in `resources/js/design-system/tokens/design-tokens.ts`:
 Each extension preserves the common Pixely visual identity:
 - Common Pixely geometric P symbol (`PixelySymbol`).
 - Extension-specific pictogram (e.g., music note for Music).
-- Distinct extension accent colour (Pixely Violet `#7029E8` for Music).
+- Centralized extension accent colours (Movies cyan/teal, Music violet, Gallery rose, Blog turquoise, Store orange) defined in `design-tokens.ts` (`extensionAccents`) with light and dark theme semantic mappings.
 - Consistent typography and visual proportions.
 
 ## Vue Components

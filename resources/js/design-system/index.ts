@@ -32,6 +32,7 @@ export {
   PixelyLogo,
   PixelyPageHeader,
   PixelyPasswordField,
+  PixelyPublicHeader,
   PixelyStatCard,
   PixelySymbol,
   PixelyWordmark,

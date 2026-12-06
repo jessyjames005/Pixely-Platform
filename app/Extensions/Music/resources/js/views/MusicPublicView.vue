@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { translate as t } from '@shared/plugins/i18n'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { useEngagementStore } from '@core/users/store/engagement.store'
-import PixelySymbol from '@design-system/components/PixelySymbol.vue'
+import { PixelyPublicHeader } from '@design-system'
 
 interface TrackItem {
   id: number | string
@@ -663,29 +663,21 @@ onUnmounted(() => {
     <h1 class="sr-only">
       Pixely Music
     </h1>
-    <header
-      class="zm-header"
-      role="banner"
+    <PixelyPublicHeader
+      extension-name="Music"
+      extension-accent="#7029E8"
+      v-model:search-query="searchQuery"
+      search-placeholder="Rechercher musiques ou vidéos YouTube..."
+      :is-authenticated="Boolean(authStore.user)"
+      :user-name="authStore.user?.name"
+      @search="searchYouTube"
+      @login="router.push({ name: 'music.login' })"
+      @register="router.push({ name: 'music.register' })"
+      @logout="authStore.logout(); router.push('/music')"
+      @profile="router.push('/admin/profile')"
     >
-      <div class="zm-header-left">
-        <div
-          class="zm-brand"
-          data-testid="zm-brand"
-          role="link"
-          tabindex="0"
-          @click="closeCategory"
-        >
-          <div class="zm-brand-mark">
-            <PixelySymbol
-              variant="white"
-              size="18"
-              alt="Pixely P"
-            />
-          </div>
-          <span class="zm-brand-name">Pixely</span>
-          <span class="zm-brand-suffix">Music</span>
-        </div>
-        <nav class="zm-nav-tabs">
+      <template #nav>
+        <div class="zm-nav-tabs">
           <button
             class="zm-nav-tab"
             :class="{ active: activeTab === 'videos' && !selectedCategory }"
@@ -700,47 +692,9 @@ onUnmounted(() => {
           >
             Musiques
           </button>
-        </nav>
-      </div>
-
-      <div class="zm-header-center">
-        <div class="zm-search">
-          <v-icon
-            size="18"
-            color="#6b7280"
-          >
-            mdi-magnify
-          </v-icon>
-          <input
-            v-model="searchQuery"
-            type="search"
-            class="zm-search-input"
-            placeholder="Rechercher musiques ou vidéos YouTube..."
-            @keyup.enter="searchYouTube"
-          >
         </div>
-      </div>
-
-      <div class="zm-header-right">
-        <v-btn
-          variant="text"
-          size="small"
-          class="zm-btn-login"
-          @click="router.push({ name: 'music.login' })"
-        >
-          Connexion
-        </v-btn>
-        <v-btn
-          color="#7029E8"
-          variant="tonal"
-          size="small"
-          class="zm-btn-signup"
-          @click="router.push({ name: 'music.register' })"
-        >
-          S'inscrire
-        </v-btn>
-      </div>
-    </header>
+      </template>
+    </PixelyPublicHeader>
 
     <div class="zm-shell">
       <aside

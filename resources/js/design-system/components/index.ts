@@ -13,6 +13,7 @@ export { default as PixelyCodeBlock } from './PixelyCodeBlock.vue'
 export { default as PixelyLogo } from './PixelyLogo.vue'
 export { default as PixelySymbol } from './PixelySymbol.vue'
 export { default as PixelyWordmark } from './PixelyWordmark.vue'
+export { default as PixelyPublicHeader } from './PixelyPublicHeader.vue'
 
 export { default as PixelyCalendar } from './calendar/PixelyCalendar.vue'
 
