@@ -40,12 +40,24 @@ Centralized in `resources/js/design-system/tokens/design-tokens.ts`:
 - **Dark Theme**: White wordmark (`#FFFFFF`).
 - **Collapsed Sidebar (Rail)**: Displays the standalone geometric P symbol (`<PixelySymbol>`).
 
-### Extension Branding Rules
+### Extension Branding Rules & Official Assets (P13.2A)
 Each extension preserves the common Pixely visual identity:
 - Common Pixely geometric P symbol (`PixelySymbol`).
-- Extension-specific pictogram (e.g., music note for Music).
-- Centralized extension accent colours (Movies cyan/teal, Music violet, Gallery rose, Blog turquoise, Store orange) defined in `design-tokens.ts` (`extensionAccents`) with light and dark theme semantic mappings.
-- Consistent typography and visual proportions.
+- Extension-specific accent colours centralized in `design-tokens.ts` (`extensionAccents`).
+- Official SVG extension brand assets located under `public/brand/extensions/`:
+  - **Pixely Movies** (`public/brand/extensions/movies/`): Navy / Cyan accent (`#032541` / `#01b4e4`)
+  - **Pixely Music** (`public/brand/extensions/music/`): Violet accent (`#7029E8`)
+  - **Pixely Gallery** (`public/brand/extensions/gallery/`): Rose accent (`#be123c`)
+  - **Pixely Blog** (`public/brand/extensions/blog/`): Cyan / Turquoise accent (`#08b9f2`)
+  - **Pixely Store** (`public/brand/extensions/store/`): Amber / Gold accent (`#b76e00`)
+
+Each extension asset directory contains:
+1. `logo.svg` — Primary color hybrid logo lockup.
+2. `logo-light.svg` — Optimized for light backgrounds.
+3. `logo-dark.svg` — Optimized for dark/navy backgrounds.
+4. `logo-monochrome.svg` — Single-color variant.
+5. `symbol.svg` — Standalone extension symbol.
+6. `favicon.svg` — Square favicon.
 
 ## Vue Components
 
