@@ -13,6 +13,7 @@ import { translate as t } from '@shared/plugins/i18n'
 const props = withDefaults(
   defineProps<{
     extensionName: string
+    homeTo?: string
     extensionAccent?: string
     navLinks?: Array<{ label: string; to?: string; active?: boolean }>
     showSearch?: boolean
@@ -25,6 +26,7 @@ const props = withDefaults(
   }>(),
   {
     extensionAccent: '#032541',
+    homeTo: '/',
     navLinks: () => [],
     showSearch: true,
     searchPlaceholder: 'Rechercher...',
@@ -71,7 +73,7 @@ const localQuery = computed({
     <div class="pixely-public-header__inner">
       <div class="pixely-public-header__left">
         <RouterLink
-          to="/"
+          :to="props.homeTo"
           class="pixely-public-header__brand"
         >
           <img

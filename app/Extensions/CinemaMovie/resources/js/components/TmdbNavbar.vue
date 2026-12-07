@@ -25,10 +25,11 @@ const navLinks = computed(() => [
 
 <template>
   <PixelyPublicHeader
+    v-model:search-query="searchQuery"
+    home-to="/pixely-movies"
     extension-name="Movies"
     extension-accent="#032541"
     :nav-links="navLinks"
-    v-model:search-query="searchQuery"
     :is-authenticated="Boolean(authStore.user)"
     :user-name="authStore.user?.name"
     @login="router.push({ name: 'cinema.login' })"
@@ -41,7 +42,7 @@ const navLinks = computed(() => [
         class="pixely-movies-icon-btn"
         aria-label="Add Movie"
         title="Ajouter un film"
-        @click="$emit('open-wizard')"
+        @click="emit('open-wizard')"
       >
         <v-icon icon="mdi-plus" />
       </button>

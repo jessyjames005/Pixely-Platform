@@ -4,6 +4,8 @@
  */
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import AuthCard from '@core/auth/components/AuthCard.vue'
+import { extensionAccents } from '@design-system/tokens/design-tokens'
 
 const router = useRouter()
 const name = ref('')
@@ -40,105 +42,89 @@ async function handleRegister(): Promise<void> {
 </script>
 
 <template>
-  <div class="cinema-auth-container d-flex align-center justify-center min-vh-100 bg-grey-lighten-4">
-    <v-card
-      class="w-100 pa-8"
-      max-width="480"
-      elevation="2"
-      rounded="xl"
+  <AuthCard
+    title="Créer un compte Pixely Movies"
+    subtitle="Rejoignez votre espace cinéma et préparez vos prochaines séances."
+    brand-logo="/brand/extensions/movies/logo-dark.svg"
+    mobile-logo="/brand/extensions/movies/logo-light.svg"
+    logo-alt="Pixely Movies"
+    brand-eyebrow="PIXELY MOVIES"
+    brand-heading="Le prochain grand film est ici."
+    brand-description="Créez votre compte pour retrouver vos films, vos découvertes et vos prochaines séances."
+    brand-footer="Le cinéma, à portée de découverte."
+    form-eyebrow="VOTRE ESPACE CINÉMA"
+    home-href="/pixely-movies"
+    home-label="Retour à Pixely Movies"
+    :accent-color="extensionAccents.light.movies.primary"
+    :accent-glow-color="extensionAccents.dark.movies.accent"
+  >
+    <v-alert
+      v-if="errorMessage"
+      type="error"
+      density="compact"
+      class="mb-4"
     >
-      <div class="text-center mb-6">
-        <div
-          class="cinema-brand-mark mx-auto mb-3"
-          style="width: 48px; height: 48px; font-size: 1.25rem;"
-        >
-          🎬
-        </div>
-        <h1 class="text-h5 font-weight-bold">
-          Pixely Cinema - Inscription
-        </h1>
-        <p class="text-body-2 text-medium-emphasis">
-          Créez votre compte dédié au cinéma
-        </p>
-      </div>
+      {{ errorMessage }}
+    </v-alert>
 
-      <v-alert
-        v-if="errorMessage"
-        type="error"
-        density="compact"
-        class="mb-4"
+    <v-form @submit.prevent="handleRegister">
+      <v-text-field
+        v-model="name"
+        variant="outlined"
+        label="Nom complet"
+        prepend-inner-icon="mdi-account-outline"
+        required
+        class="mb-3"
+      />
+      <v-text-field
+        v-model="email"
+        label="Adresse email"
+        type="email"
+        variant="outlined"
+        prepend-inner-icon="mdi-email-outline"
+        required
+        class="mb-3"
+      />
+      <v-text-field
+        v-model="password"
+        label="Mot de passe"
+        type="password"
+        variant="outlined"
+        prepend-inner-icon="mdi-lock-outline"
+        required
+        class="mb-3"
+      />
+      <v-text-field
+        v-model="passwordConfirmation"
+        label="Confirmer le mot de passe"
+        type="password"
+        variant="outlined"
+        prepend-inner-icon="mdi-lock-check-outline"
+        required
+        class="mb-6"
+      />
+
+      <v-btn
+        :color="extensionAccents.light.movies.primary"
+        block
+        size="large"
+        type="submit"
+        :loading="loading"
+        class="font-weight-bold mb-4 text-white"
       >
-        {{ errorMessage }}
-      </v-alert>
+        S'inscrire
+      </v-btn>
+    </v-form>
 
-      <v-form @submit.prevent="handleRegister">
-        <v-text-field
-          v-model="name"
-          label="Nom complet"
-          prepend-inner-icon="mdi-account-outline"
-          required
-          class="mb-3"
-        />
-        <v-text-field
-          v-model="email"
-          label="Adresse email"
-          type="email"
-          prepend-inner-icon="mdi-email-outline"
-          required
-          class="mb-3"
-        />
-        <v-text-field
-          v-model="password"
-          label="Mot de passe"
-          type="password"
-          prepend-inner-icon="mdi-lock-outline"
-          required
-          class="mb-3"
-        />
-        <v-text-field
-          v-model="passwordConfirmation"
-          label="Confirmer le mot de passe"
-          type="password"
-          prepend-inner-icon="mdi-lock-check-outline"
-          required
-          class="mb-6"
-        />
-
-        <v-btn
-          color="#5b5bf5"
-          block
-          size="large"
-          type="submit"
-          :loading="loading"
-          class="font-weight-bold mb-4 text-white"
-        >
-          S'inscrire
-        </v-btn>
-      </v-form>
-
-      <div class="text-center mt-6">
-        <span class="text-body-2 text-medium-emphasis">Déjà un compte ? </span>
-        <router-link
-          to="/cinema-movie/login"
-          class="text-primary font-weight-bold text-decoration-none"
-        >
-          Se connecter
-        </router-link>
-      </div>
-    </v-card>
-  </div>
+    <div class="text-center mt-6">
+      <span class="text-body-2 text-medium-emphasis">Déjà un compte ? </span>
+      <router-link
+        to="/pixely-movies/login"
+        class="font-weight-bold text-decoration-none"
+        :style="{ color: extensionAccents.light.movies.primary }"
+      >
+        Se connecter
+      </router-link>
+    </div>
+  </AuthCard>
 </template>
-
-<style scoped>
-.cinema-auth-container {
-  min-height: 100dvh;
-  background: #f9fafb;
-}
-.cinema-brand-mark {
-  border-radius: 12px;
-  background: #5b5bf5;
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-}
-</style>

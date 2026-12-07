@@ -5,6 +5,7 @@ import { translate as t } from '@shared/plugins/i18n'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { useEngagementStore } from '@core/users/store/engagement.store'
 import { PixelyPublicHeader } from '@design-system'
+import { extensionAccents } from '@design-system/tokens/design-tokens'
 
 interface TrackItem {
   id: number | string
@@ -197,7 +198,8 @@ async function loadDefaultPlaylist(): Promise<void> {
       checkLyricsAvailability(t)
     }
     if (!currentTrack.value && items.length) {
-      selectTrack(items[0])
+      // Preload the first title as a cue so the player remains paused until a visitor presses play.
+      selectTrack(items[0], false)
     }
   } catch {
     videos.value = []
@@ -330,7 +332,7 @@ function destroyPlayer(): void {
   }
 }
 
-function initPlayer(videoId?: string): void {
+function initPlayer(videoId?: string, autoplay = true): void {
   destroyPlayer()
   const el = document.getElementById('yt-player')
   if (!el) return
@@ -339,7 +341,7 @@ function initPlayer(videoId?: string): void {
     width: '100%',
     videoId: videoId ?? '',
     playerVars: {
-      autoplay: 0,
+      autoplay: autoplay ? 1 : 0,
       controls: 1,
       rel: 0,
       showinfo: 0,
@@ -379,12 +381,15 @@ function initPlayer(videoId?: string): void {
   })
 }
 
-function loadVideo(videoId: string): void {
+function loadVideo(videoId: string, autoplay = true): void {
   if (!ytPlayer) {
-    initPlayer(videoId)
+    initPlayer(videoId, autoplay)
     return
   }
-  try { ytPlayer.loadVideoById(videoId) } catch { /* ignore */ }
+  try {
+    if (autoplay) ytPlayer.loadVideoById(videoId)
+    else ytPlayer.cueVideoById(videoId)
+  } catch { /* ignore */ }
 }
 
 function startProgressTimer(): void {
@@ -473,19 +478,21 @@ async function toggleFavorite(track: TrackItem | null | undefined): Promise<void
   }
 }
 
-function selectTrack(track: TrackItem): void {
+function selectTrack(track: TrackItem, autoplay = true): void {
   currentTrack.value = track
-  isPlaying.value = true
+  isPlaying.value = autoplay
   currentTime.value = 0
   duration.value = track.duration_ms ? track.duration_ms / 1000 : 224
   checkLyricsAvailability(track)
   nextTick(() => {
     const videoId = track.youtube_video_id ?? ''
     if (!videoId) return
-    loadVideo(videoId)
-    setTimeout(() => {
-      try { ytPlayer?.playVideo() } catch { /* ignore */ }
-    }, 300)
+    loadVideo(videoId, autoplay)
+    if (autoplay) {
+      setTimeout(() => {
+        try { ytPlayer?.playVideo() } catch { /* ignore */ }
+      }, 300)
+    }
   })
 }
 
@@ -509,12 +516,34 @@ function seekTo(event: MouseEvent): void {
   try { ytPlayer?.seekTo(seconds, true) } catch { /* ignore */ }
 }
 
+// Let keyboard users nudge the fixed player timeline in five-second increments.
+function seekBy(offsetSeconds: number): void {
+  currentTime.value = Math.min(Math.max(currentTime.value + offsetSeconds, 0), duration.value)
+  try { ytPlayer?.seekTo(currentTime.value, true) } catch { /* ignore */ }
+}
+
 function toggleShuffle(): void {
   isShuffled.value = !isShuffled.value
 }
 
 function toggleRepeat(): void {
   isRepeating.value = !isRepeating.value
+}
+
+function toggleMute(): void {
+  volume.value = volume.value > 0 ? 0 : 1
+}
+
+async function toggleFullscreen(): Promise<void> {
+  const playerFrame = ytPlayer?.getIframe() as HTMLElement | undefined
+  if (!playerFrame) return
+
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await playerFrame.requestFullscreen()
+  } catch {
+    // Keep playback controls usable when the browser blocks fullscreen access.
+  }
 }
 
 function nextTrack(): void {
@@ -659,21 +688,25 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="zm-app">
+  <div
+    class="zm-app"
+    :style="{ '--music-accent': extensionAccents.light.music.primary }"
+  >
     <h1 class="sr-only">
       Pixely Music
     </h1>
     <PixelyPublicHeader
-      extension-name="Music"
-      extension-accent="#7029E8"
       v-model:search-query="searchQuery"
+      home-to="/pixely-music"
+      extension-name="Music"
+      :extension-accent="extensionAccents.light.music.primary"
       search-placeholder="Rechercher musiques ou vidéos YouTube..."
       :is-authenticated="Boolean(authStore.user)"
       :user-name="authStore.user?.name"
       @search="searchYouTube"
       @login="router.push({ name: 'music.login' })"
       @register="router.push({ name: 'music.register' })"
-      @logout="authStore.logout(); router.push('/music')"
+      @logout="authStore.logout(); router.push('/pixely-music')"
       @profile="router.push('/admin/profile')"
     >
       <template #nav>
@@ -833,7 +866,7 @@ onUnmounted(() => {
               </div>
               <div class="zm-playlist-actions">
                 <v-btn
-                  color="#7029E8"
+                  :color="extensionAccents.light.music.primary"
                   class="zm-play-all-btn text-white"
                   @click="selectedCategory.tracks?.length && selectTrack(selectedCategory.tracks[0])"
                 >
@@ -1126,52 +1159,179 @@ onUnmounted(() => {
       </v-card>
     </v-dialog>
 
+    <!-- Three stable zones keep track details, transport controls, and volume easy to find. -->
     <footer
       class="zm-player-bar"
       data-testid="player-bar"
     >
-      <div class="zm-player-art">
-        <img
-          v-if="currentTrack?.artwork_url"
-          :src="currentTrack.artwork_url"
-          class="zm-art"
-        >
-        <div
-          v-else
-          class="zm-art zm-art-empty"
-        >
-          🎵
+      <div class="zm-player-track">
+        <div class="zm-player-art">
+          <img
+            v-if="currentTrack?.artwork_url"
+            :src="currentTrack.artwork_url"
+            class="zm-art"
+            alt=""
+          >
+          <div
+            v-else
+            class="zm-art zm-art-empty"
+            aria-hidden="true"
+          >
+            ♫
+          </div>
+        </div>
+        <div class="zm-player-track-info">
+          <div class="zm-player-title">
+            {{ decodeHtml(currentTrack?.title) || 'Aucun titre' }}
+          </div>
+          <div class="zm-player-artist">
+            {{ decodeHtml(currentTrack?.artist?.name) || 'Artiste inconnu' }}
+          </div>
         </div>
       </div>
-      <div class="zm-player-info flex-1">
-        <div class="zm-player-title">
-          {{ decodeHtml(currentTrack?.title) || 'Aucun titre' }}
-        </div>
-        <div class="zm-player-artist">
-          {{ decodeHtml(currentTrack?.artist?.name) || 'Artiste inconnu' }}
+
+      <div class="zm-player-center">
+        <div
+          class="zm-player-controls"
+          role="group"
+          aria-label="Commandes de lecture"
+        >
+          <v-btn
+            variant="text"
+            icon
+            size="small"
+            class="zm-icon-btn"
+            aria-label="Titre précédent"
+            @click="prevTrack"
+          >
+            <v-icon size="20">
+              mdi-skip-previous
+            </v-icon>
+          </v-btn>
+          <v-btn
+            variant="flat"
+            icon
+            size="small"
+            class="zm-icon-btn zm-play-btn"
+            :aria-label="isPlaying ? 'Mettre en pause' : 'Reprendre la lecture'"
+            :disabled="!currentTrack"
+            @click="togglePlay"
+          >
+            <v-icon size="21">
+              {{ isPlaying ? 'mdi-pause' : 'mdi-play' }}
+            </v-icon>
+          </v-btn>
+          <v-btn
+            variant="text"
+            icon
+            size="small"
+            class="zm-icon-btn"
+            aria-label="Titre suivant"
+            @click="nextTrack"
+          >
+            <v-icon size="20">
+              mdi-skip-next
+            </v-icon>
+          </v-btn>
         </div>
         <div class="zm-player-progress-row">
+          <span class="zm-player-time">{{ formatTime(currentTime) }}</span>
           <div
             class="zm-progress-track"
+            role="slider"
+            aria-label="Position de lecture"
+            :aria-valuenow="currentTime"
+            :aria-valuemax="duration"
+            tabindex="0"
             @click="seekTo"
+            @keydown.left.prevent="seekBy(-5)"
+            @keydown.right.prevent="seekBy(5)"
           >
             <div
               class="zm-progress-fill"
               :style="{ width: (currentTime / Math.max(duration, 1) * 100) + '%' }"
             />
           </div>
-          <div class="zm-player-time">
-            {{ formatTime(currentTime) }} / {{ formatTime(duration) }}
-          </div>
+          <span class="zm-player-time">{{ formatTime(duration) }}</span>
         </div>
       </div>
-      <div class="zm-player-actions">
+
+      <div
+        class="zm-player-actions"
+        role="group"
+        aria-label="Options du lecteur"
+      >
+        <v-btn
+          variant="text"
+          icon
+          size="small"
+          class="zm-icon-btn"
+          aria-label="Plein écran"
+          title="Plein écran"
+          :disabled="!currentTrack"
+          @click="toggleFullscreen"
+        >
+          <v-icon size="20">
+            mdi-fullscreen
+          </v-icon>
+        </v-btn>
+        <v-btn
+          variant="text"
+          icon
+          size="small"
+          class="zm-icon-btn"
+          aria-label="Répéter la file"
+          title="Répéter la file"
+          :color="isRepeating ? extensionAccents.dark.music.accent : '#d1d5db'"
+          @click="toggleRepeat"
+        >
+          <v-icon size="20">
+            mdi-repeat
+          </v-icon>
+        </v-btn>
+        <v-btn
+          variant="text"
+          icon
+          size="small"
+          class="zm-icon-btn"
+          aria-label="Lecture aléatoire"
+          title="Lecture aléatoire"
+          :color="isShuffled ? extensionAccents.dark.music.accent : '#d1d5db'"
+          @click="toggleShuffle"
+        >
+          <v-icon size="20">
+            mdi-shuffle-variant
+          </v-icon>
+        </v-btn>
+        <v-btn
+          variant="text"
+          icon
+          size="small"
+          class="zm-icon-btn"
+          :aria-label="volume > 0 ? 'Couper le son' : 'Activer le son'"
+          :title="volume > 0 ? 'Couper le son' : 'Activer le son'"
+          @click="toggleMute"
+        >
+          <v-icon size="20">
+            {{ volume > 0 ? 'mdi-volume-high' : 'mdi-volume-off' }}
+          </v-icon>
+        </v-btn>
+        <input
+          v-model.number="volume"
+          class="zm-volume-slider"
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          aria-label="Volume"
+        >
         <v-btn
           variant="text"
           icon
           size="small"
           class="zm-icon-btn favorite-btn"
-          :color="isFavorited(currentTrack) ? '#ef4444' : '#9ca3af'"
+          :color="isFavorited(currentTrack) ? '#ef4444' : '#d1d5db'"
+          aria-label="Ajouter aux favoris"
           title="Favori"
           @click.stop="toggleFavorite(currentTrack)"
         >
@@ -1243,7 +1403,7 @@ onUnmounted(() => {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: #7029E8;
+  background: var(--music-accent);
   color: #ffffff;
   display: grid;
   place-items: center;
@@ -1252,7 +1412,7 @@ onUnmounted(() => {
 }
 
 .zm-brand-name { color: #111827; }
-.zm-brand-suffix { color: #7029E8; }
+.zm-brand-suffix { color: var(--music-accent); }
 
 .zm-nav-tabs {
   display: flex;
@@ -1278,7 +1438,7 @@ onUnmounted(() => {
 
 .zm-nav-tab.active {
   background: #F3EEFF;
-  color: #7029E8;
+  color: var(--music-accent);
 }
 
 .zm-search {
@@ -1515,7 +1675,7 @@ onUnmounted(() => {
 
 .zm-see-more-inner {
   text-align: center;
-  color: #7029E8;
+  color: var(--music-accent);
   font-weight: 700;
   display: flex;
   flex-direction: column;
@@ -1574,7 +1734,7 @@ onUnmounted(() => {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #7029E8;
+  background: var(--music-accent);
   color: white;
   display: grid;
   place-items: center;
@@ -1619,7 +1779,7 @@ onUnmounted(() => {
   align-self: flex-start;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #7029E8;
+  color: var(--music-accent);
   background: transparent;
   border: none;
   cursor: pointer;
@@ -1762,7 +1922,7 @@ onUnmounted(() => {
 .album-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  border-color: #7029E8;
+  border-color: var(--music-accent);
 }
 
 .zm-small-card-art {
@@ -1781,7 +1941,7 @@ onUnmounted(() => {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #7029E8;
+  background: var(--music-accent);
   color: white;
   display: grid;
   place-items: center;
@@ -1810,18 +1970,20 @@ onUnmounted(() => {
   text-overflow: ellipsis;
 }
 
+/* Center the track timeline in a fixed-width column so song duration never shifts its layout. */
 .zm-player-bar {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  height: 64px;
+  min-height: 100px;
   background: #111827;
   color: #ffffff;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(360px, 560px) minmax(220px, 1fr);
   align-items: center;
-  gap: 16px;
-  padding: 0 24px;
+  gap: 20px;
+  padding: 8px 24px;
   z-index: 50;
 }
 
@@ -1832,6 +1994,21 @@ onUnmounted(() => {
   overflow: hidden;
   background: #374151;
   flex-shrink: 0;
+}
+
+.zm-player-track,
+.zm-player-actions {
+  display: flex;
+  align-items: center;
+}
+
+.zm-player-track {
+  min-width: 0;
+  gap: 12px;
+}
+
+.zm-player-track-info {
+  min-width: 0;
 }
 
 .zm-player-title {
@@ -1855,6 +2032,27 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   margin-top: 2px;
+  width: 100%;
+}
+
+.zm-player-center {
+  width: 100%;
+  min-width: 0;
+  grid-column: 2;
+  justify-self: center;
+}
+
+.zm-player-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.zm-play-btn {
+  color: #fff;
+  background: var(--music-accent);
 }
 
 .zm-progress-track {
@@ -1866,7 +2064,7 @@ onUnmounted(() => {
 
 .zm-progress-fill {
   height: 100%;
-  background: #7029E8;
+  background: var(--music-accent);
   transition: width 0.4s ease;
 }
 
@@ -1877,15 +2075,83 @@ onUnmounted(() => {
 }
 
 .zm-player-actions {
-  display: flex;
-  gap: 12px;
-  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  justify-self: end;
+}
+
+@media (width <= 720px) {
+  .zm-player-bar {
+    grid-template-columns: minmax(120px, 1fr) minmax(180px, 1.2fr) auto;
+    gap: 8px;
+    padding-inline: 10px;
+  }
+
+  .zm-player-track {
+    gap: 8px;
+  }
+
+  .zm-player-art {
+    width: 38px;
+    height: 38px;
+  }
+
+  .zm-player-actions {
+    gap: 0;
+  }
+
+  .zm-volume-slider {
+    width: 58px;
+  }
+
+  .zm-player-title {
+    font-size: .75rem;
+  }
+
+  .zm-player-artist {
+    font-size: .65rem;
+  }
+
+  .zm-player-time {
+    min-width: 30px;
+    font-size: .62rem;
+  }
+}
+
+@media (width <= 520px) {
+  .zm-player-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 88px;
+  }
+
+  .zm-player-center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .zm-player-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .zm-player-actions .zm-icon-btn:nth-of-type(1),
+  .zm-player-actions .zm-icon-btn:nth-of-type(2),
+  .zm-player-actions .zm-icon-btn:nth-of-type(3),
+  .zm-player-actions .favorite-btn,
+  .zm-volume-slider {
+    display: none;
+  }
+
+  .zm-player-time {
+    min-width: 32px;
+    font-size: .58rem;
+  }
 }
 
 .zm-volume-slider {
   width: 100px;
   height: 4px;
-  accent-color: #7029E8;
+  accent-color: var(--music-accent);
   cursor: pointer;
   flex-shrink: 0;
 }

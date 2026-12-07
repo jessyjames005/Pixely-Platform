@@ -5,6 +5,8 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@core/auth/store/auth.store'
+import AuthCard from '@core/auth/components/AuthCard.vue'
+import { extensionAccents } from '@design-system/tokens/design-tokens'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -52,145 +54,132 @@ function handleOAuth(provider: 'google' | 'github'): void {
 </script>
 
 <template>
-  <div class="cinema-auth-container d-flex align-center justify-center min-vh-100 bg-grey-lighten-4">
-    <v-card
-      class="w-100 pa-8"
-      max-width="480"
-      elevation="2"
-      rounded="xl"
+  <AuthCard
+    title="Connexion à Pixely Movies"
+    subtitle="Connectez-vous pour retrouver votre espace cinéma."
+    brand-logo="/brand/extensions/movies/logo-dark.svg"
+    mobile-logo="/brand/extensions/movies/logo-light.svg"
+    logo-alt="Pixely Movies"
+    brand-eyebrow="PIXELY MOVIES"
+    brand-heading="Le prochain grand film est ici."
+    brand-description="Explorez les films, découvrez de nouveaux univers et trouvez votre prochaine séance."
+    brand-footer="Le cinéma, à portée de découverte."
+    form-eyebrow="VOTRE ESPACE CINÉMA"
+    home-href="/pixely-movies"
+    home-label="Retour à Pixely Movies"
+    :accent-color="extensionAccents.light.movies.primary"
+    :accent-glow-color="extensionAccents.dark.movies.accent"
+  >
+    <v-alert
+      v-if="errorMessage"
+      type="error"
+      density="compact"
+      class="mb-4"
     >
-      <div class="text-center mb-6">
-        <div
-          class="cinema-brand-mark mx-auto mb-3"
-          style="width: 48px; height: 48px; font-size: 1.25rem;"
-        >
-          🎬
-        </div>
-        <h1 class="text-h5 font-weight-bold">
-          Pixely Cinema - Connexion
-        </h1>
-        <p class="text-body-2 text-medium-emphasis">
-          Connectez-vous à l'espace Films & Séances
-        </p>
-      </div>
+      {{ errorMessage }}
+    </v-alert>
 
-      <v-alert
-        v-if="errorMessage"
-        type="error"
-        density="compact"
-        class="mb-4"
-      >
-        {{ errorMessage }}
-      </v-alert>
-
-      <v-form @submit.prevent="handleLogin">
-        <template v-if="!twoFactorRequired">
-          <v-text-field
-            v-model="email"
-            label="Adresse email"
-            type="email"
-            prepend-inner-icon="mdi-email-outline"
-            required
-            class="mb-3"
-          />
-          <v-text-field
-            v-model="password"
-            label="Mot de passe"
-            type="password"
-            prepend-inner-icon="mdi-lock-outline"
-            required
-            class="mb-3"
-          />
-          <div class="d-flex align-center justify-space-between mb-4">
-            <v-checkbox
-              v-model="remember"
-              label="Se souvenir de moi"
-              hide-details
-              density="compact"
-            />
-          </div>
-        </template>
-
-        <template v-else>
-          <v-alert
-            type="info"
+    <v-form @submit.prevent="handleLogin">
+      <template v-if="!twoFactorRequired">
+        <v-text-field
+          v-model="email"
+          label="Adresse email"
+          type="email"
+          variant="outlined"
+          prepend-inner-icon="mdi-email-outline"
+          required
+          class="mb-3"
+        />
+        <v-text-field
+          v-model="password"
+          label="Mot de passe"
+          type="password"
+          variant="outlined"
+          prepend-inner-icon="mdi-lock-outline"
+          required
+          class="mb-3"
+        />
+        <div class="d-flex align-center justify-space-between mb-4">
+          <v-checkbox
+            v-model="remember"
+            label="Se souvenir de moi"
+            hide-details
             density="compact"
-            class="mb-4"
-          >
-            Veuillez entrer votre code 2FA / TOTP.
-          </v-alert>
-          <v-text-field
-            v-model="twoFactorCode"
-            label="Code 2FA (6 chiffres)"
-            prepend-inner-icon="mdi-shield-check-outline"
-            maxlength="6"
-            required
-            class="mb-4"
           />
-        </template>
+        </div>
+      </template>
 
-        <v-btn
-          color="#5b5bf5"
-          block
-          size="large"
-          type="submit"
-          :loading="loading"
-          class="font-weight-bold mb-4 text-white"
+      <template v-else>
+        <v-alert
+          type="info"
+          density="compact"
+          class="mb-4"
         >
-          {{ twoFactorRequired ? 'Vérifier 2FA' : 'Se connecter' }}
-        </v-btn>
-      </v-form>
+          Veuillez entrer votre code 2FA / TOTP.
+        </v-alert>
+        <v-text-field
+          v-model="twoFactorCode"
+          label="Code 2FA (6 chiffres)"
+          prepend-inner-icon="mdi-shield-check-outline"
+          variant="outlined"
+          maxlength="6"
+          required
+          class="mb-4"
+        />
+      </template>
 
-      <div
-        v-if="!twoFactorRequired"
-        class="mt-4"
+      <v-btn
+        :color="extensionAccents.light.movies.primary"
+        block
+        size="large"
+        type="submit"
+        :loading="loading"
+        class="font-weight-bold mb-4 text-white"
       >
-        <div class="text-center text-caption text-medium-emphasis mb-3">
-          Ou via OAuth
-        </div>
-        <div class="d-flex ga-3">
-          <v-btn
-            variant="outlined"
-            block
-            prepend-icon="mdi-google"
-            @click="handleOAuth('google')"
-          >
-            Google
-          </v-btn>
-          <v-btn
-            variant="outlined"
-            block
-            prepend-icon="mdi-github"
-            @click="handleOAuth('github')"
-          >
-            GitHub
-          </v-btn>
-        </div>
-      </div>
+        {{ twoFactorRequired ? 'Vérifier 2FA' : 'Se connecter' }}
+      </v-btn>
+    </v-form>
 
-      <div class="text-center mt-6">
-        <span class="text-body-2 text-medium-emphasis">Pas de compte ? </span>
-        <router-link
-          to="/cinema-movie/register"
-          class="text-primary font-weight-bold text-decoration-none"
+    <div
+      v-if="!twoFactorRequired"
+      class="mt-4"
+    >
+      <div class="auth-oauth-divider text-center text-caption text-medium-emphasis mb-3">
+        Ou continuer avec
+      </div>
+      <div class="auth-oauth-icons">
+        <v-btn
+          variant="outlined"
+          icon
+          class="auth-oauth-icon"
+          aria-label="Continuer avec Google"
+          title="Google"
+          @click="handleOAuth('google')"
         >
-          S'inscrire
-        </router-link>
+          <v-icon icon="mdi-google" />
+        </v-btn>
+        <v-btn
+          variant="outlined"
+          icon
+          class="auth-oauth-icon"
+          aria-label="Continuer avec GitHub"
+          title="GitHub"
+          @click="handleOAuth('github')"
+        >
+          <v-icon icon="mdi-github" />
+        </v-btn>
       </div>
-    </v-card>
-  </div>
-</template>
+    </div>
 
-<style scoped>
-.cinema-auth-container {
-  min-height: 100dvh;
-  background: #f9fafb;
-}
-.cinema-brand-mark {
-  border-radius: 12px;
-  background: #5b5bf5;
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-}
-</style>
+    <div class="text-center mt-6">
+      <span class="text-body-2 text-medium-emphasis">Pas de compte ? </span>
+      <router-link
+        to="/pixely-movies/register"
+        class="font-weight-bold text-decoration-none"
+        :style="{ color: extensionAccents.light.movies.primary }"
+      >
+        S'inscrire
+      </router-link>
+    </div>
+  </AuthCard>
+</template>

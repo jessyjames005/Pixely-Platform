@@ -40,29 +40,68 @@ const publicSites = [
         to="/"
         aria-label="Pixely Platform, accueil"
       >
-        <PixelyLogo width="176" height="48" alt="Pixely Platform" />
+        <PixelyLogo
+          width="176"
+          height="48"
+          alt="Pixely Platform"
+        />
       </RouterLink>
-      <nav class="site-directory__nav" aria-label="Navigation principale">
+      <nav
+        class="site-directory__nav"
+        aria-label="Navigation principale"
+      >
         <a href="#sites">Sites publics</a>
-        <RouterLink to="/login">Connexion</RouterLink>
-        <RouterLink class="site-directory__admin" to="/admin">Administration <span aria-hidden="true">↗</span></RouterLink>
+        <RouterLink to="/login">
+          Connexion
+        </RouterLink>
+        <RouterLink
+          class="site-directory__admin"
+          to="/admin"
+        >
+          Administration <span aria-hidden="true">↗</span>
+        </RouterLink>
       </nav>
     </header>
 
-    <section class="site-directory__intro" aria-labelledby="directory-title">
-      <p class="site-directory__eyebrow"><span /> L’UNIVERS PIXELY</p>
-      <h1 id="directory-title">Un point de départ.<br><span>Plusieurs univers.</span></h1>
-      <p class="site-directory__lead">Retrouvez ici les expériences publiques Pixely et choisissez votre prochaine destination.</p>
-      <div class="site-directory__count"><strong>{{ publicSites.length }}</strong> sites publics disponibles <span aria-hidden="true">·</span> de nouveaux univers à explorer</div>
-      <div class="site-directory__orb site-directory__orb--one" aria-hidden="true" />
-      <div class="site-directory__orb site-directory__orb--two" aria-hidden="true" />
+    <section
+      class="site-directory__intro"
+      aria-labelledby="directory-title"
+    >
+      <p class="site-directory__eyebrow">
+        <span /> L’UNIVERS PIXELY
+      </p>
+      <h1 id="directory-title">
+        Un point de départ.<br><span>Plusieurs univers.</span>
+      </h1>
+      <p class="site-directory__lead">
+        Retrouvez ici les expériences publiques Pixely et choisissez votre prochaine destination.
+      </p>
+      <div class="site-directory__count">
+        <strong>{{ publicSites.length }}</strong> sites publics disponibles <span aria-hidden="true">·</span> de nouveaux univers à explorer
+      </div>
+      <div
+        class="site-directory__orb site-directory__orb--one"
+        aria-hidden="true"
+      />
+      <div
+        class="site-directory__orb site-directory__orb--two"
+        aria-hidden="true"
+      />
     </section>
 
-    <section id="sites" class="site-directory__sites" aria-labelledby="sites-title">
+    <section
+      id="sites"
+      class="site-directory__sites"
+      aria-labelledby="sites-title"
+    >
       <div class="site-directory__section-heading">
         <div>
-          <p class="site-directory__eyebrow">CHOISISSEZ VOTRE UNIVERS</p>
-          <h2 id="sites-title">Les sites publics</h2>
+          <p class="site-directory__eyebrow">
+            CHOISISSEZ VOTRE UNIVERS
+          </p>
+          <h2 id="sites-title">
+            Les sites publics
+          </h2>
         </div>
         <span class="site-directory__available"><i /> {{ publicSites.length }} expériences en ligne</span>
       </div>
@@ -79,21 +118,35 @@ const publicSites = [
         >
           <div class="site-card__copy">
             <div class="site-card__identity">
-              <span class="site-card__mark"><img :src="site.logo" :alt="`Logo ${site.name}`"></span>
+              <span class="site-card__mark"><img
+                :src="site.logo"
+                :alt="`Logo ${site.name}`"
+              ></span>
               <span class="site-card__category">{{ site.category }}</span>
             </div>
             <h3>{{ site.name }}</h3>
             <p>{{ site.description }}</p>
           </div>
 
-          <div class="site-card__preview" aria-hidden="true">
+          <div
+            class="site-card__preview"
+            aria-hidden="true"
+          >
             <div class="site-card__preview-topbar">
               <span class="site-card__preview-dots"><i /><i /><i /></span>
               <span class="site-card__preview-url">pixely.local{{ site.path }}</span>
-              <v-icon icon="mdi-arrow-top-right" size="15" />
+              <v-icon
+                icon="mdi-arrow-top-right"
+                size="15"
+              />
             </div>
             <div class="site-card__preview-content">
-              <div class="site-card__preview-brand"><img :src="site.logo" alt=""><span class="site-card__preview-menu"><i /><i /><i /></span></div>
+              <div class="site-card__preview-brand">
+                <img
+                  :src="site.logo"
+                  alt=""
+                ><span class="site-card__preview-menu"><i /><i /><i /></span>
+              </div>
               <div class="site-card__preview-hero">
                 <div class="site-card__preview-text">
                   <span class="site-card__preview-kicker">{{ site.category }}</span>
@@ -102,24 +155,37 @@ const publicSites = [
                   <b>Explorer <span aria-hidden="true">→</span></b>
                 </div>
                 <div class="site-card__preview-art">
-                  <v-icon :icon="site.icon" size="58" />
+                  <v-icon
+                    :icon="site.icon"
+                    size="58"
+                  />
                   <span class="site-card__preview-art-orb" />
                 </div>
               </div>
-              <div class="site-card__preview-shelf"><i /><i /><i /><i /></div>
+              <div class="site-card__preview-shelf">
+                <i /><i /><i /><i />
+              </div>
             </div>
             <span class="site-card__preview-number">0{{ index + 1 }}</span>
           </div>
 
-          <div class="site-card__footer"><span><i /> Site public disponible</span><strong>Visiter le site <span aria-hidden="true">↗</span></strong></div>
+          <div class="site-card__footer">
+            <span><i /> Site public disponible</span><strong>Visiter le site <span aria-hidden="true">↗</span></strong>
+          </div>
         </RouterLink>
       </div>
     </section>
 
     <footer class="site-directory__footer">
-      <PixelyLogo width="138" height="38" alt="Pixely Platform" />
+      <PixelyLogo
+        width="138"
+        height="38"
+        alt="Pixely Platform"
+      />
       <span>Créez. Étendez. Partagez.</span>
-      <RouterLink to="/admin">Accéder à votre espace <span aria-hidden="true">↗</span></RouterLink>
+      <RouterLink to="/admin">
+        Accéder à votre espace <span aria-hidden="true">↗</span>
+      </RouterLink>
     </footer>
   </main>
 </template>

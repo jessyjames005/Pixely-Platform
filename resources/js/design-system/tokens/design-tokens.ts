@@ -70,14 +70,14 @@ export const themes = {
 export const extensionAccents = {
   light: {
     movies: { primary: '#032541', accent: '#01b4e4', secondary: '#90cea1' },
-    music: { primary: '#7029E8', accent: '#9D66FF', secondary: '#8295BE' },
+    music: { primary: '#168A58', accent: '#2FAF78', secondary: '#6D8D7D' },
     gallery: { primary: '#be123c', accent: '#e11d48', secondary: '#fb7185' },
     blog: { primary: '#08b9f2', accent: '#22d3ee', secondary: '#67e8f9' },
     store: { primary: '#b76e00', accent: '#f59e0b', secondary: '#fbbf24' },
   },
   dark: {
     movies: { primary: '#0d3b66', accent: '#38bdf8', secondary: '#86efac' },
-    music: { primary: '#9D66FF', accent: '#B285FF', secondary: '#A4B5D6' },
+    music: { primary: '#53C98F', accent: '#8BE3B0', secondary: '#A4B5D6' },
     gallery: { primary: '#e11d48', accent: '#fb7185', secondary: '#fda4af' },
     blog: { primary: '#38bdf8', accent: '#7dd3fc', secondary: '#bae6fd' },
     store: { primary: '#f59e0b', accent: '#fbbf24', secondary: '#fde68a' },

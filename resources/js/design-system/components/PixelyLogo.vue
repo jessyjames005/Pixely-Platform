@@ -18,9 +18,10 @@ const props = withDefaults(
 const src = computed(() => {
   switch (props.variant) {
     case 'dark-background':
-      return '/brand/logos/pixely-logo-dark-background.svg'
+      // The version query refreshes browsers that cached the former SVG with an opaque backdrop.
+      return '/brand/logos/pixely-logo-dark-background.svg?v=transparent-2'
     case 'white':
-      return '/brand/logos/pixely-logo-white.svg'
+      return '/brand/logos/pixely-logo-white.svg?v=transparent-2'
     case 'monochrome':
       return '/brand/logos/pixely-logo-monochrome.svg'
     case 'color':
