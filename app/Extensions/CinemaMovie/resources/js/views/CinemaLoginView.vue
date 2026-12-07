@@ -129,7 +129,7 @@ function handleOAuth(provider: 'google' | 'github'): void {
       </template>
 
       <v-btn
-        :color="extensionAccents.light.movies.primary"
+        :style="{ backgroundColor: extensionAccents.light.movies.primary, color: '#fff' }"
         block
         size="large"
         type="submit"

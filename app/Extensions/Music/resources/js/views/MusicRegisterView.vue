@@ -105,7 +105,7 @@ async function handleRegister(): Promise<void> {
       />
 
       <v-btn
-        :color="extensionAccents.light.music.primary"
+        :style="{ backgroundColor: extensionAccents.light.music.primary, color: '#fff' }"
         block
         size="large"
         type="submit"

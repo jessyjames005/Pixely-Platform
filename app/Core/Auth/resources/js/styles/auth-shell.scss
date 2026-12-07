@@ -186,8 +186,13 @@
   color: #cbd5e1;
 }
 
-.auth-shell__form .v-field--focused .v-field__outline {
-  color: var(--auth-accent);
+.auth-shell .auth-shell__form .v-field.v-field--focused.v-field--variant-outlined {
+  outline: none;
+  box-shadow: none;
+}
+
+.auth-shell .auth-shell__form .v-field.v-field--focused.v-field--variant-outlined .v-field__outline {
+  color: transparent;
 }
 
 .auth-shell__form .auth-oauth-icon {
