@@ -47,6 +47,15 @@ const emit = defineEmits<{
 
 const mobileMenuOpen = ref(false)
 const accountMenuOpen = ref(false)
+// Match each public extension with its transparent, light-on-accent identity logo.
+const extensionLogo = computed(() => {
+  const logos: Record<string, string> = {
+    movies: '/brand/extensions/movies/logo-dark.svg',
+    music: '/brand/extensions/music/logo-dark.svg',
+  }
+
+  return logos[props.extensionName.trim().toLowerCase()] ?? null
+})
 const localQuery = computed({
   get: () => props.searchQuery,
   set: (val) => emit('update:searchQuery', val),
@@ -65,7 +74,16 @@ const localQuery = computed({
           to="/"
           class="pixely-public-header__brand"
         >
+          <img
+            v-if="extensionLogo"
+            class="pixely-public-header__logo"
+            :src="extensionLogo"
+            :alt="`Pixely ${props.extensionName}`"
+            width="148"
+            height="40"
+          >
           <PixelyLogo
+            v-else
             class="pixely-public-header__logo"
             variant="white"
             width="148"

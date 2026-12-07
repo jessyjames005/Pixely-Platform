@@ -83,6 +83,11 @@ function togglePasswordVisibility(): void {
     :title="step === 'credentials'
       ? $t('core.auth.title.sign_in', 'Sign in')
       : $t('core.auth.title.two_factor_challenge', 'Two-factor authentication')"
+    :subtitle="step === 'credentials'
+      ? $t('core.auth.msg.sign_in_subtitle', 'Connectez-vous pour retrouver votre espace de travail.')
+      : useRecoveryCode
+        ? $t('core.auth.msg.enter_recovery_code', 'Saisissez l’un de vos codes de récupération.')
+        : $t('core.auth.msg.enter_authenticator_code', 'Saisissez le code à 6 chiffres affiché par votre application d’authentification.')"
   >
     <v-form
       v-if="step === 'credentials'"
@@ -147,12 +152,6 @@ function togglePasswordVisibility(): void {
       v-else
       @submit.prevent="handleChallenge"
     >
-      <p class="mb-4">
-        {{ useRecoveryCode
-          ? $t('core.auth.msg.enter_recovery_code', 'Enter one of your recovery codes.')
-          : $t('core.auth.msg.enter_authenticator_code', 'Enter the 6-digit code from your authenticator app.') }}
-      </p>
-
       <v-text-field
         v-model="code"
         :label="useRecoveryCode

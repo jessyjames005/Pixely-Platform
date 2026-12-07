@@ -22,7 +22,10 @@ async function handleSubmit(): Promise<void> {
 </script>
 
 <template>
-  <AuthCard :title="$t('core.auth.title.forgot_password', 'Forgot your password?')">
+  <AuthCard
+    :title="$t('core.auth.title.forgot_password', 'Mot de passe oublié ?')"
+    :subtitle="$t('core.auth.msg.forgot_password_intro', 'Saisissez votre adresse email : nous vous enverrons un lien pour choisir un nouveau mot de passe.')"
+  >
     <template v-if="sent">
       <v-alert
         type="success"
@@ -38,9 +41,6 @@ async function handleSubmit(): Promise<void> {
       v-else
       @submit.prevent="handleSubmit"
     >
-      <p class="mb-4">
-        {{ $t('core.auth.msg.forgot_password_intro', 'Enter your email address and we will send you a link to choose a new password.') }}
-      </p>
       <v-text-field
         v-model="email"
         :label="$t('core.entities.object.user.email.label', 'Email')"
