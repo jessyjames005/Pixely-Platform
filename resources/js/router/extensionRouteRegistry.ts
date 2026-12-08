@@ -19,6 +19,7 @@ export const extensionRouteLoaders: ExtensionRouteLoaders = {
   tuleap: () => import('@extensions/tuleap/routes'),
   'cinema-movie': () => import('@extensions/cinema-movie/routes'),
   music: () => import('@extensions/music/routes'),
+  'media-converter': () => import('@extensions/media-converter/routes'),
   lyrics: () => import('@extensions/lyrics/routes'),
 }
 

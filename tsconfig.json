@@ -23,7 +23,8 @@
       "@extensions/files/*": ["./app/Extensions/Files/resources/js/*"],
       "@extensions/cinema-movie/*": ["./app/Extensions/CinemaMovie/resources/js/*"],
       "@extensions/music/*": ["./app/Extensions/Music/resources/js/*"],
-      "@extensions/lyrics/*": ["./app/Extensions/Lyrics/resources/js/*"]
+      "@extensions/lyrics/*": ["./app/Extensions/Lyrics/resources/js/*"],
+      "@extensions/media-converter/*": ["./app/Extensions/MediaConverter/resources/js/*"]
     }
   },
   "include": [
