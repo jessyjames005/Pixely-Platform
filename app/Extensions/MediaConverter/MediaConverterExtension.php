@@ -41,13 +41,15 @@ final class MediaConverterExtension implements ExtensionInterface, ExtensionRout
     }
 
     /**
-     * No additional service providers are needed in the first delivery.
+     * Declare the extension service provider.
      *
      * @return array<class-string>
      */
     public function providers(): array
     {
-        return [];
+        return [
+            \App\Extensions\MediaConverter\Providers\MediaConverterServiceProvider::class,
+        ];
     }
 
     /**
