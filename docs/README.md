@@ -20,8 +20,10 @@ against the current source code and the current guides below.
 
 - `api/` — API examples, query conventions and OpenAPI workflow.
 - `architecture/` — platform architecture, extension contracts, lifecycle,
-  update manager, diagrams and ADRs.
-- `brand/` — Pixely brand and extension identity assets.
+  update manager, diagrams and ADRs, including [ADR-0012 — extension brand
+  assets](architecture/adr/ADR-0012-extension-brand-asset-contract.md).
+- `brand/` — [Pixely Brand Identity](brand/README.md), core logo guidance and
+  extension identity assets.
 - `development/` — contributor workflow, CI and browser testing.
 - `design-system/` — UI tokens and design rules.
 - `handbook/` — operational guides for Core and extension developers.

@@ -55,6 +55,31 @@ the preferred typeface, with system sans-serif fallbacks; no remote font
 import is used.
 The public website retains its separate, minimal theme foundation.
 
+## Extension identity tokens
+
+`extensionAccents` in `resources/js/design-system/tokens/design-tokens.ts` is
+the source for extension-specific UI colors. Public extension headers, auth
+screens, and administration shortcuts should use these tokens instead of
+reintroducing local palette values.
+
+| Extension | Light primary | Light accent | Dark primary | Dark accent |
+| --- | --- | --- | --- | --- |
+| Movies | `#032541` | `#01B4E4` | `#0D3B66` | `#38BDF8` |
+| Music | `#168A58` | `#2FAF78` | `#53C98F` | `#8BE3B0` |
+| Gallery | `#BE123C` | `#E11D48` | `#E11D48` | `#FB7185` |
+| Blog | `#08B9F2` | `#22D3EE` | `#38BDF8` | `#7DD3FC` |
+| Store | `#B76E00` | `#F59E0B` | `#F59E0B` | `#FBBF24` |
+
+The extension logo artwork lives in `public/brand/extensions/<slug>/`; its
+controlled gradient stops may include supporting shades. Keep functional UI
+colors tied to `extensionAccents`. Public Music and Movies auth pages pass the
+site accent into the shared Core `AuthCard`; its focus border, label, and soft
+halo inherit that accent. Music uses green, while Movies uses cyan.
+
+See [Brand Identity](../brand/README.md) for asset variants and usage, and
+[ADR-0012](../architecture/adr/ADR-0012-extension-brand-asset-contract.md) for
+the shared asset contract.
+
 ## Shared CSS tokens
 
 The global stylesheet token layer is
@@ -142,6 +167,9 @@ Storybook 8 is configured for Vue 3 and Vite in `.storybook/`, with stories
 discovered in `resources/js/` and extension frontend directories. Its preview
 uses the application Vuetify instance, shared CSS token foundation and
 production theme resolver.
+The **Brand / Official extension identities** story shows the five production
+SVG identity sets and the P13.2A preview board. Storybook serves the brand
+directory from `public/brand/` at `/brand/` via `.storybook/main.ts`.
 Reusable component stories exist for selected Design System and extension
 components; this does not mean every component or state is documented.
 

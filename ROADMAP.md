@@ -38,6 +38,27 @@ The repository currently contains the following platform areas. Presence in the 
 
 These extensions are at different maturity levels. CinemaMovie is the SDK reference implementation; Files, Gallery, Translations, and Tuleap provide delivered platform capabilities; Music and Lyrics are early deliveries subject to the product, reliability, and rights gates below. `ExamplePage` demonstrates the public Website Engine integration contract.
 
+### P13 — Brand and public identity sprint
+
+**Goal:** establish a consistent Pixely brand across extension assets, public
+headers, account entry points, the Design System, and Storybook. This product
+identity work is tracked independently from the V4 platform execution sequence
+above.
+
+| Lot | Scope | Status |
+| --- | --- | --- |
+| P13.1 / P13.2 — Brand & Tokens | Core identity and centralized platform/extension palettes | Complete |
+| P13.2A — Extension Brand Assets | Five official SVG identity sets and the P13 preview board | Implemented; visual review pending |
+| P13.3 / P13.5 — Public Header | Shared public header and public identity integration | Complete |
+| P13.4 — Authentication & User Account | Branded public authentication and account surfaces | Pending per sprint plan |
+| P13.6 / P13.7 — Integration | Remaining platform and extension integration | Pending |
+| P13.8 / P13.9 — Storybook & Documentation | Brand catalog story and synchronized roadmap, changelog, ADR, and design guidance | Source updates complete; Storybook build passes with an upstream Rolldown `eval` warning; full CI remains pending |
+
+The P13.2A asset set and application work are present in the repository. Do not
+mark that lot visually approved until the brand board and the extension sites
+have completed their visual review. The pending P13.4 and P13.6/P13.7 lots remain
+open; this documentation update does not close the sprint.
+
 ### Current work and remaining release gates
 
 | Workstream | Current status |

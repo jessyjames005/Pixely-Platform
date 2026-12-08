@@ -9,6 +9,12 @@ the application. Reusable stories currently cover selected Design System and
 extension components; Storybook setup does not imply that every component or
 state has a story.
 
+The configuration also serves `public/brand/` at the Storybook `/brand/` path.
+The **Brand / Official extension identities** story uses these production SVGs
+to display light and dark logo lockups, compact symbols, favicons, and the P13
+identity board. Prefer this story when reviewing extension brand asset changes;
+it is an asset specimen, not a workflow or a second brand source of truth.
+
 Run Storybook in the existing Node development container:
 
 ```bash
@@ -56,3 +62,4 @@ production bundle.
 - [Extension Frontend Development Guide](frontend-development.md)
 - [Extension Design System Guidelines](design-system.md)
 - [Pixely Platform Design System](../../design-system/DESIGN_SYSTEM.md)
+- [Pixely Brand Identity](../../brand/README.md)

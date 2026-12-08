@@ -1,13 +1,39 @@
-## [Unreleased]
-
-### Added
-- Complete TMDB v3 API route coverage across all 28 categories in `TmdbImportService` (account, auth, certifications, changes, collections, companies, configuration, credits, discover, find, genres, guest sessions, keywords, lists, movie lists, movies, networks, people lists, people, reviews, search, trending, TV series lists, TV series, seasons, episodes, episode groups, and watch providers).
-- Public TMDB API proxy endpoints in `PublicMovieController` and registered them in CinemaMovie API routes for real data fetching.
-- Website Engine S3 foundations: scheduled publication, render cache, locale support, sitemap/robots, image blocks, hierarchical menu items.
+# Changelog
 
 All notable changes to Pixely Platform are documented in this file.
 
-## Unreleased
+## [Unreleased]
+
+### Added — P13 Brand, Storybook & documentation
+
+- Added official transparent SVG identity sets for Movies, Music, Gallery, Blog,
+  and Store. Each set includes light/dark lockups, a monochrome lockup, a
+  compact P-and-pictogram symbol, and a favicon.
+- Added the P13 identity preview board and an interactive Storybook catalog
+  that loads the production SVGs and the canonical extension accent tokens.
+- Added ADR-0012 to record the extension brand asset and token contract.
+- Updated the P13 roadmap statuses and corrected Music's documented UI palette
+  to the current green tokens. P13.2A visual review and the pending integration
+  lots remain open.
+
+### Changed
+
+- Movies and Music public auth surfaces use transparent site logo variants and
+  their own accent colors; focused fields receive a subtle animated outline,
+  label, and halo treatment. The broader P13.4 account lot remains pending.
+
+### Added — other current work
+
+- Complete TMDB v3 API route coverage across all 28 categories in
+  `TmdbImportService` (account, auth, certifications, changes, collections,
+  companies, configuration, credits, discover, find, genres, guest sessions,
+  keywords, lists, movie lists, movies, networks, people lists, people,
+  reviews, search, trending, TV series lists, TV series, seasons, episodes,
+  episode groups, and watch providers).
+- Added public TMDB API proxy endpoints in `PublicMovieController` and
+  registered them in CinemaMovie API routes for real data fetching.
+- Added Website Engine S3 foundations: scheduled publication, render cache,
+  locale support, sitemap/robots, image blocks, and hierarchical menu items.
 
 ### Added — P3 global administration search
 

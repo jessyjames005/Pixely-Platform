@@ -7,6 +7,10 @@ const config: StorybookConfig = {
     '../resources/js/**/*.stories.@(js|jsx|ts|tsx)',
     '../app/Extensions/**/resources/js/**/*.stories.@(js|jsx|ts|tsx)',
   ],
+  // Serve source brand files at the same URL path used by the application.
+  staticDirs: [
+    { from: '../public/brand', to: '/brand' },
+  ],
   addons: [
     '@storybook/addon-essentials',
   ],
