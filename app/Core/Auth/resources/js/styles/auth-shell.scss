@@ -147,7 +147,7 @@
 }
 
 .auth-shell__form-eyebrow {
-  color: var(--auth-accent);
+  color: var(--auth-accent) !important;
 }
 
 .auth-shell__heading h1 {
@@ -170,6 +170,11 @@
   min-height: 2.875rem;
   font-weight: 650;
   letter-spacing: 0;
+  color: #fff !important;
+}
+
+.auth-shell__form .v-btn[type='submit'] .v-btn__content {
+  color: #fff !important;
 }
 
 .auth-shell__form .v-btn {
@@ -180,19 +185,30 @@
   min-height: 3.25rem;
   border-radius: 0.875rem;
   background: #fff;
+  transition: box-shadow 200ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 200ms ease;
 }
 
 .auth-shell__form .v-field__outline {
   color: #cbd5e1;
+  transition: color 200ms ease;
 }
 
 .auth-shell .auth-shell__form .v-field.v-field--focused.v-field--variant-outlined {
-  outline: none;
-  box-shadow: none;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--auth-accent) 12%, transparent),
+    0 2px 8px color-mix(in srgb, var(--auth-accent) 8%, transparent) !important;
 }
 
 .auth-shell .auth-shell__form .v-field.v-field--focused.v-field--variant-outlined .v-field__outline {
-  color: transparent;
+  --v-field-border-opacity: 1;
+  --v-field-border-width: 1.5px;
+
+  color: var(--auth-accent) !important;
+}
+
+.auth-shell .auth-shell__form .v-field.v-field--focused.v-field--variant-outlined .v-label {
+  color: var(--auth-accent) !important;
+  transition: color 200ms ease;
 }
 
 .auth-shell__form .auth-oauth-icon {

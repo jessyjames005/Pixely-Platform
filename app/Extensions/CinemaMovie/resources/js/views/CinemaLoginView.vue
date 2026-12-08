@@ -67,7 +67,7 @@ function handleOAuth(provider: 'google' | 'github'): void {
     form-eyebrow="VOTRE ESPACE CINÉMA"
     home-href="/pixely-movies"
     home-label="Retour à Pixely Movies"
-    :accent-color="extensionAccents.light.movies.primary"
+    :accent-color="extensionAccents.light.movies.accent"
     :accent-glow-color="extensionAccents.dark.movies.accent"
   >
     <v-alert
