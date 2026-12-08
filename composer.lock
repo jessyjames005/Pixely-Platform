@@ -1643,16 +1643,16 @@
         },
         {
             "name": "laravel-json-api/laravel",
-            "version": "v5.3.0",
+            "version": "v5.3.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laravel-json-api/laravel.git",
-                "reference": "1b60d58ae7270522a93d2edcc9864f73d735a5d5"
+                "reference": "d236dd08cae9b9619c1ed050170feb3fd0349610"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laravel-json-api/laravel/zipball/1b60d58ae7270522a93d2edcc9864f73d735a5d5",
-                "reference": "1b60d58ae7270522a93d2edcc9864f73d735a5d5",
+                "url": "https://api.github.com/repos/laravel-json-api/laravel/zipball/d236dd08cae9b9619c1ed050170feb3fd0349610",
+                "reference": "d236dd08cae9b9619c1ed050170feb3fd0349610",
                 "shasum": ""
             },
             "require": {
@@ -1715,9 +1715,10 @@
             ],
             "support": {
                 "issues": "https://github.com/laravel-json-api/laravel/issues",
-                "source": "https://github.com/laravel-json-api/laravel/tree/v5.3.0"
+                "source": "https://github.com/laravel-json-api/laravel/tree/v5.3.1"
             },
-            "time": "2026-07-12T10:49:47+00:00"
+            "time": "2026-12-02T10:25:10+00:00",
+            "published-time": "2026-12-02T10:25:40+00:00"
         },
         {
             "name": "laravel-json-api/neomerx-json-api",
