@@ -103,9 +103,10 @@ final class ConversionProcessor
             throw new ConversionException('source_missing');
         }
 
-        // Recheck the host allowlist in the worker before making an outbound request.
+        $sourceHost = strtolower((string) parse_url($conversion->source_url, PHP_URL_HOST));
+        $isPlatform = $this->sourceUrlPolicy->isVideoPlatform($sourceHost);
+
         $sourceIp = $this->sourceUrlPolicy->assertAllowed($conversion->source_url);
-        $sourceHost = (string) parse_url($conversion->source_url, PHP_URL_HOST);
 
         $path = Storage::disk('local')->path('media-converter/source/' . $conversion->uuid . '.input');
         $directory = dirname($path);
@@ -114,37 +115,80 @@ final class ConversionProcessor
         }
 
         $maxBytes = (int) config('media-converter.max_source_bytes', 104857600);
-        try {
-            $response = Http::timeout(30)
-                ->withOptions([
-                    // Reject redirects to prevent a trusted host forwarding to a private address.
-                    'allow_redirects' => false,
-                    // Pin the reviewed public address while preserving the original HTTPS host.
-                    'curl' => [CURLOPT_RESOLVE => [$sourceHost . ':443:' . $sourceIp]],
-                    'sink' => $path,
-                    'progress' => static function (int|float|null $downloadTotal, int|float $downloaded) use ($maxBytes): void {
-                        if ($downloaded > $maxBytes) {
-                            throw new ConversionException('source_too_large');
-                        }
-                    },
-                ])
-                ->get($conversion->source_url);
-        } catch (ConversionException $exception) {
-            @unlink($path);
-            throw $exception;
-        } catch (Throwable) {
-            @unlink($path);
-            throw new ConversionException('source_unavailable');
-        }
 
-        if (! $response->successful()) {
-            @unlink($path);
-            throw new ConversionException('source_unavailable');
-        }
+        if ($isPlatform) {
+            $outputTemplate = dirname($path) . '/' . $conversion->uuid . '.%(ext)s';
+            $command = [
+                (string) config('media-converter.yt_dlp_binary', 'yt-dlp'),
+                '--no-playlist',
+                '--max-filesize', (string) $maxBytes,
+                '-f', 'best[ext=mp4]/best',
+                '-o', $outputTemplate,
+                $conversion->source_url,
+            ];
 
-        if (! is_file($path) || filesize($path) > $maxBytes) {
-            @unlink($path);
-            throw new ConversionException('source_too_large');
+            $process = new Process($command);
+            $process->setTimeout((float) config('media-converter.max_conversion_seconds', 900));
+
+            try {
+                $process->mustRun();
+            } catch (Throwable) {
+                @unlink($path);
+                throw new ConversionException('source_unavailable');
+            }
+
+            $downloadedFiles = glob(dirname($path) . '/' . $conversion->uuid . '.*');
+            $downloadedFile = null;
+            foreach (is_array($downloadedFiles) ? $downloadedFiles : [] as $file) {
+                if ($file !== $path && ! str_ends_with($file, '.input')) {
+                    $downloadedFile = $file;
+                    break;
+                }
+            }
+
+            if ($downloadedFile === null || ! is_file($downloadedFile)) {
+                @unlink($path);
+                throw new ConversionException('source_unavailable');
+            }
+
+            if (@rename($downloadedFile, $path) === false) {
+                @unlink($downloadedFile);
+                @unlink($path);
+                throw new ConversionException('source_storage_unavailable');
+            }
+        } else {
+            try {
+                $response = Http::timeout(30)
+                    ->withOptions([
+                        // Reject redirects to prevent a trusted host forwarding to a private address.
+                        'allow_redirects' => false,
+                        // Pin the reviewed public address while preserving the original HTTPS host.
+                        'curl' => [CURLOPT_RESOLVE => [$sourceHost . ':443:' . $sourceIp]],
+                        'sink' => $path,
+                        'progress' => static function (int|float|null $downloadTotal, int|float $downloaded) use ($maxBytes): void {
+                            if ($downloaded > $maxBytes) {
+                                throw new ConversionException('source_too_large');
+                            }
+                        },
+                    ])
+                    ->get($conversion->source_url);
+            } catch (ConversionException $exception) {
+                @unlink($path);
+                throw $exception;
+            } catch (Throwable) {
+                @unlink($path);
+                throw new ConversionException('source_unavailable');
+            }
+
+            if (! $response->successful()) {
+                @unlink($path);
+                throw new ConversionException('source_unavailable');
+            }
+
+            if (! is_file($path) || filesize($path) > $maxBytes) {
+                @unlink($path);
+                throw new ConversionException('source_too_large');
+            }
         }
 
         try {

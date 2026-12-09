@@ -39,4 +39,17 @@ final class SourceUrlPolicyTest extends TestCase
         $this->expectException(ConversionException::class);
         $policy->assertAllowed('not-a-url');
     }
+
+    /**
+     * Ensure YouTube and Dailymotion video platform URLs are allowed.
+     */
+    public function test_it_allows_video_platform_urls(): void
+    {
+        $policy = new SourceUrlPolicy();
+        $ip = $policy->assertAllowed('https://youtu.be/Xnx81RyIK1Y');
+        $this->assertSame('video-platform', $ip);
+
+        $ip2 = $policy->assertAllowed('https://www.dailymotion.com/video/x12345');
+        $this->assertSame('video-platform', $ip2);
+    }
 }
