@@ -29,6 +29,18 @@ const publicSites = [
     previewTitle: 'À écouter maintenant',
     previewText: 'Vos prochains morceaux préférés',
   },
+  {
+    name: 'Pixely Converter',
+    description: 'Convertissez et téléchargez vos médias en MP3 ou MP4 instantanément.',
+    path: '/pixely-converter',
+    logo: '/brand/extensions/media-converter/logo-light.svg',
+    icon: 'mdi-file-refresh',
+    accent: '#e11d48',
+    tone: 'converter',
+    category: 'Multimédia & conversion',
+    previewTitle: 'Convertisseur rapide',
+    previewText: 'MP3 & MP4 sans publicité',
+  },
 ]
 </script>
 

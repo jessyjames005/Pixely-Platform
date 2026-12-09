@@ -8,6 +8,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('./views/MediaConverterView.vue'),
     meta: { requiresPermission: 'media-converter.items.view' },
   },
+  {
+    path: '/pixely-converter',
+    name: 'media-converter.public',
+    component: () => import('./views/MediaConverterPublicView.vue'),
+    meta: { public: true },
+  },
 ]
 
 export default routes
