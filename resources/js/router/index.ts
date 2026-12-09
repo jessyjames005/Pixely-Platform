@@ -151,4 +151,36 @@ const router = createRouter({
 
 router.beforeEach(createRouteGuard(router));
 
+router.afterEach((to) => {
+  let title = 'Pixely Platform';
+  let favicon = '/brand/favicons/favicon.svg';
+
+  if (to.path.startsWith('/pixely-music')) {
+    title = 'Pixely Music — Streaming & Audio Platform';
+    favicon = '/brand/extensions/music/favicon.svg';
+  } else if (to.path.startsWith('/pixely-movies')) {
+    title = 'Pixely Movies — Cinema & Video Library';
+    favicon = '/brand/extensions/movies/favicon.svg';
+  } else if (to.path.startsWith('/pixely-converter')) {
+    title = 'Pixely Converter — Media Conversion Platform';
+    favicon = '/brand/extensions/media-converter/favicon.svg';
+  } else if (to.path.startsWith('/admin')) {
+    title = 'Pixely Administration';
+  } else if (to.path.startsWith('/account')) {
+    title = 'Pixely Account';
+  } else if (to.name === 'public.home') {
+    title = 'Pixely Platform — Modular Platform & Extensions';
+  }
+
+  document.title = title;
+
+  let link: HTMLLinkElement | null = document.querySelector("link[rel*='icon']");
+  if (!link) {
+    link = document.createElement('link');
+    link.rel = 'icon';
+    document.head.appendChild(link);
+  }
+  link.href = favicon;
+});
+
 export default router;
