@@ -32,10 +32,11 @@ const navLinks = computed(() => [
     :nav-links="navLinks"
     :is-authenticated="Boolean(authStore.user)"
     :user-name="authStore.user?.name"
+    :user-email="authStore.user?.email"
     @login="router.push({ name: 'cinema.login' })"
     @register="router.push({ name: 'cinema.register' })"
     @logout="authStore.logout(); router.push('/pixely-movies')"
-    @profile="router.push('/admin/profile')"
+    @profile="router.push('/account/profile')"
   >
     <template #actions>
       <button

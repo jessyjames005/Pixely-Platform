@@ -21,7 +21,9 @@ const props = withDefaults(
     searchQuery?: string
     isAuthenticated?: boolean
     userName?: string
+    userEmail?: string
     userAvatar?: string
+    userLoading?: boolean
     language?: string
   }>(),
   {
@@ -33,7 +35,9 @@ const props = withDefaults(
     searchQuery: '',
     isAuthenticated: false,
     userName: '',
+    userEmail: '',
     userAvatar: '',
+    userLoading: false,
     language: 'FR',
   },
 )
@@ -169,23 +173,40 @@ const localQuery = computed({
               </button>
             </template>
             <v-card
-              min-width="200"
+              min-width="220"
               class="pa-2"
             >
+              <div v-if="props.userLoading" class="px-3 py-3 text-center text-caption text-medium-emphasis">
+                Chargement...
+              </div>
+              <div v-else class="px-3 py-2 border-b mb-1">
+                <div class="font-weight-bold text-subtitle-2 text-truncate">
+                  {{ props.userName || 'Utilisateur' }}
+                </div>
+                <div v-if="props.userEmail" class="text-caption text-medium-emphasis text-truncate">
+                  {{ props.userEmail }}
+                </div>
+              </div>
               <v-list density="compact">
-                <v-list-item @click="emit('profile')">
+                <v-list-item
+                  @click="emit('profile')"
+                  tabindex="0"
+                  aria-label="Mon profil"
+                >
                   <template #prepend>
                     <v-icon
                       icon="mdi-account-outline"
                       size="small"
                     />
                   </template>
-                  <v-list-item-title>{{ t('core.profile.action.my_profile', 'My Profile') }}</v-list-item-title>
+                  <v-list-item-title>{{ t?.('core.profile.action.my_profile', 'My Profile') ?? 'Mon profil' }}</v-list-item-title>
                 </v-list-item>
                 <v-divider class="my-1" />
                 <v-list-item
                   class="text-error"
                   @click="emit('logout')"
+                  tabindex="0"
+                  aria-label="Déconnexion"
                 >
                   <template #prepend>
                     <v-icon
@@ -194,7 +215,7 @@ const localQuery = computed({
                       color="error"
                     />
                   </template>
-                  <v-list-item-title>{{ t('core.auth.action.logout', 'Logout') }}</v-list-item-title>
+                  <v-list-item-title>{{ t?.('core.auth.action.logout', 'Logout') ?? 'Déconnexion' }}</v-list-item-title>
                 </v-list-item>
               </v-list>
             </v-card>

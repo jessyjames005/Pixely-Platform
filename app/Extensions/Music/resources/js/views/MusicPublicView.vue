@@ -703,11 +703,12 @@ onUnmounted(() => {
       search-placeholder="Rechercher musiques ou vidéos YouTube..."
       :is-authenticated="Boolean(authStore.user)"
       :user-name="authStore.user?.name"
+      :user-email="authStore.user?.email"
       @search="searchYouTube"
       @login="router.push({ name: 'music.login' })"
       @register="router.push({ name: 'music.register' })"
       @logout="authStore.logout(); router.push('/pixely-music')"
-      @profile="router.push('/admin/profile')"
+      @profile="router.push('/account/profile')"
     >
       <template #nav>
         <div class="zm-nav-tabs">
