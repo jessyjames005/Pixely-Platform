@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Route;
 Route::post('/public/media-converter/conversions', [PublicConversionController::class, 'create'])
     ->middleware('throttle:5,1');
 
+Route::get('/public/media-converter/status', [PublicConversionController::class, 'systemStatus']);
+
 Route::prefix('public/media-converter/conversions')
     ->middleware('throttle:60,1')
     ->group(function (): void {

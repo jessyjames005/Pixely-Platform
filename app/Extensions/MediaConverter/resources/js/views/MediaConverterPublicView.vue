@@ -13,9 +13,20 @@ import { extensionAccents } from '@design-system/tokens/design-tokens'
 const router = useRouter()
 const authStore = useAuthStore()
 
+const ytDlpAvailable = ref<boolean | null>(null)
+
 onMounted(async () => {
   if (!authStore.initialized) {
     await authStore.checkAuth()
+  }
+  try {
+    const res = await fetch('/api/v1/public/media-converter/status', {
+      headers: { 'Accept': 'application/json' },
+    })
+    const data = await res.json()
+    ytDlpAvailable.value = data.data?.yt_dlp_available ?? false
+  } catch {
+    ytDlpAvailable.value = false
   }
 })
 
@@ -177,7 +188,17 @@ onUnmounted(() => {
 
     <main class="pc-main">
       <div class="pc-hero">
-        <div class="pc-badge">Rapide, sécurisé et sans publicité</div>
+        <div class="pc-badge d-flex align-center ga-2 flex-wrap">
+          <span>Rapide, sécurisé et sans publicité</span>
+          <v-chip
+            v-if="ytDlpAvailable !== null"
+            size="x-small"
+            :color="ytDlpAvailable ? 'success' : 'warning'"
+            variant="tonal"
+          >
+            {{ ytDlpAvailable ? 'yt-dlp disponible' : 'Mode démo (yt-dlp absent)' }}
+          </v-chip>
+        </div>
         <h2 class="pc-title">Convertisseur Multimédia Pixely</h2>
         <p class="pc-subtitle">
           Convertissez et téléchargez vos vidéos et musiques préférées en MP3 ou MP4 instantanément.

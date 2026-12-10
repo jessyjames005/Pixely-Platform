@@ -181,6 +181,38 @@ final class PublicConversionController
     }
 
     /**
+     * Check if yt-dlp and ffmpeg are available on the system.
+     */
+    public function systemStatus(): JsonResponse
+    {
+        $ytDlpBinary = config('media-converter.yt_dlp_binary', 'yt-dlp');
+        $ytDlpAvailable = false;
+        try {
+            $process = new \Symfony\Component\Process\Process([$ytDlpBinary, '--version']);
+            $process->run();
+            $ytDlpAvailable = $process->isSuccessful();
+        } catch (Throwable) {
+            $ytDlpAvailable = false;
+        }
+
+        $ffmpegAvailable = false;
+        try {
+            $process = new \Symfony\Component\Process\Process(['ffmpeg', '-version']);
+            $process->run();
+            $ffmpegAvailable = $process->isSuccessful();
+        } catch (Throwable) {
+            $ffmpegAvailable = false;
+        }
+
+        return response()->json([
+            'data' => [
+                'yt_dlp_available' => $ytDlpAvailable,
+                'ffmpeg_available' => $ffmpegAvailable,
+            ],
+        ]);
+    }
+
+    /**
      * Shape conversion status for the public API without leaking private paths.
      *
      * @return array<string, mixed>
