@@ -4,12 +4,20 @@
  * Allows users to input a media URL or search keywords, select format (MP3/MP4),
  * confirm rights, trigger conversion, track real-time progress, and download the converted file.
  */
-import { ref, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '@core/auth/store/auth.store'
 import { PixelyPublicHeader } from '@design-system'
 import { extensionAccents } from '@design-system/tokens/design-tokens'
 
 const router = useRouter()
+const authStore = useAuthStore()
+
+onMounted(async () => {
+  if (!authStore.initialized) {
+    await authStore.checkAuth()
+  }
+})
 
 // Form state
 const sourceUrl = ref('')
@@ -127,9 +135,13 @@ onUnmounted(() => {
       extension-name="Converter"
       :extension-accent="extensionAccents.light.mediaConverter?.primary ?? '#e11d48'"
       search-placeholder="Rechercher..."
-      :is-authenticated="false"
-      @login="router.push('/login')"
-      @register="router.push('/register')"
+      :is-authenticated="Boolean(authStore.user)"
+      :user-name="authStore.user?.name"
+      :user-email="authStore.user?.email"
+      @login="router.push({ name: 'converter.login' })"
+      @register="router.push({ name: 'converter.register' })"
+      @logout="authStore.logout(); router.push('/pixely-converter')"
+      @profile="router.push('/account/profile')"
     />
 
     <main class="pc-main">

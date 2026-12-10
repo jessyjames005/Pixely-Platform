@@ -125,6 +125,18 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: false, surface: 'public' as const },
   },
   {
+    path: "/pixely-converter/login",
+    name: "converter.login",
+    component: () => import('@extensions/media-converter/views/MediaConverterLoginView.vue'),
+    meta: { requiresAuth: false, surface: 'public' as const },
+  },
+  {
+    path: "/pixely-converter/register",
+    name: "converter.register",
+    component: () => import('@extensions/media-converter/views/MediaConverterRegisterView.vue'),
+    meta: { requiresAuth: false, surface: 'public' as const },
+  },
+  {
     path: "/pixely-movies/register",
     name: "cinema.register",
     component: () => import('@extensions/cinema-movie/views/CinemaRegisterView.vue'),
