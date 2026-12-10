@@ -5,7 +5,7 @@
   min-height: 100vh;
   align-items: center;
   overflow: hidden;
-  padding: clamp(1rem, 4vw, 3.5rem);
+  padding: clamp(0.75rem, 2vw, 1.75rem);
   background:
     radial-gradient(circle at 90% 8%, color-mix(in srgb, var(--auth-accent) 10%, transparent), transparent 28rem),
     rgb(var(--v-theme-background));

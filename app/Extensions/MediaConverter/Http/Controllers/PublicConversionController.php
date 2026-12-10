@@ -97,23 +97,23 @@ final class PublicConversionController
         ]);
 
         try {
-            ConvertMedia::dispatch($conversion->id)->onQueue('media-converter');
+            ConvertMedia::dispatchSync($conversion->id);
         } catch (Throwable) {
             $conversion->update([
                 'status' => 'failed',
-                'error_code' => 'queue_unavailable',
+                'error_code' => 'conversion_failed',
             ]);
 
             return response()->json([
-                'code' => 'QUEUE_UNAVAILABLE',
-                'message' => 'The conversion queue is temporarily unavailable.',
+                'code' => 'CONVERSION_FAILED',
+                'message' => 'The conversion failed during processing.',
                 'data' => $this->conversionPayload($conversion->fresh()),
             ], 503);
         }
 
         return response()->json([
             'data' => $this->conversionPayload($conversion->fresh()),
-        ], 202);
+        ], 200);
     }
 
     /**

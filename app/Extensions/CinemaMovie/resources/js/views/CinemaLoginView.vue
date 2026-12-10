@@ -93,6 +93,7 @@ function handleOAuth(provider: 'google' | 'github'): void {
           v-model="email"
           label="Adresse email"
           type="email"
+          autocomplete="email"
           variant="outlined"
           prepend-inner-icon="mdi-email-outline"
           required
@@ -102,6 +103,7 @@ function handleOAuth(provider: 'google' | 'github'): void {
           v-model="password"
           label="Mot de passe"
           type="password"
+          autocomplete="current-password"
           variant="outlined"
           prepend-inner-icon="mdi-lock-outline"
           required
@@ -145,14 +147,14 @@ function handleOAuth(provider: 'google' | 'github'): void {
 
       <v-btn
         variant="flat"
-        :style="{ backgroundColor: extensionAccents.light.movies.primary, color: '#ffffff !important' }"
+        :style="{ backgroundColor: extensionAccents.light.movies.primary }"
         block
         size="large"
         type="submit"
         :loading="loading"
         class="font-weight-bold mb-4 text-white"
       >
-        {{ twoFactorRequired ? 'Vérifier 2FA' : 'Se connecter' }}
+        <span class="text-white font-weight-bold">{{ twoFactorRequired ? 'Vérifier 2FA' : 'Se connecter' }}</span>
       </v-btn>
     </v-form>
 

@@ -29,7 +29,27 @@ const rightsConfirmed = ref(true)
 const loading = ref(false)
 const errorMessage = ref<string | null>(null)
 const conversion = ref<any>(null)
+const conversionProgress = ref(0)
 let pollTimer: number | null = null
+let progressTimer: number | null = null
+
+function startProgressSimulation() {
+  conversionProgress.value = 15
+  if (progressTimer) clearInterval(progressTimer)
+  progressTimer = window.setInterval(() => {
+    if (conversionProgress.value < 92) {
+      conversionProgress.value += Math.floor(Math.random() * 10) + 5
+      if (conversionProgress.value > 92) conversionProgress.value = 92
+    }
+  }, 400)
+}
+
+function stopProgressSimulation() {
+  if (progressTimer) {
+    clearInterval(progressTimer)
+    progressTimer = null
+  }
+}
 
 // Formats available
 const formats = [
@@ -79,7 +99,12 @@ async function submitConversion(): void {
     }
 
     conversion.value = data.data ?? data
-    startPolling(conversion.value.uuid)
+    if (['ready', 'completed'].includes(conversion.value.status)) {
+      conversionProgress.value = 100
+    } else {
+      startProgressSimulation()
+      startPolling(conversion.value.uuid)
+    }
   } catch (err: any) {
     errorMessage.value = err.message || 'Une erreur est survenue lors de la demande de conversion.'
   } finally {
@@ -88,7 +113,7 @@ async function submitConversion(): void {
 }
 
 /**
- * Poll conversion status until ready, failed, or expired.
+ * Poll conversion status until ready, completed, failed, or expired.
  */
 function startPolling(uuid: string): void {
   pollTimer = window.setInterval(async () => {
@@ -100,13 +125,18 @@ function startPolling(uuid: string): void {
       const data = await res.json()
       conversion.value = data.data ?? data
 
-      if (['ready', 'failed', 'expired'].includes(conversion.value.status)) {
+      if (['ready', 'completed'].includes(conversion.value.status)) {
+        conversionProgress.value = 100
+        stopProgressSimulation()
+        stopPolling()
+      } else if (['failed', 'expired'].includes(conversion.value.status)) {
+        stopProgressSimulation()
         stopPolling()
       }
     } catch {
       // Network hiccup during poll; keep trying.
     }
-  }, 2000)
+  }, 1000)
 }
 
 function stopPolling(): void {
@@ -118,6 +148,7 @@ function stopPolling(): void {
 
 onUnmounted(() => {
   stopPolling()
+  stopProgressSimulation()
 })
 </script>
 
@@ -240,15 +271,26 @@ onUnmounted(() => {
             </div>
 
             <div
-              v-if="conversion.status === 'processing' || conversion.status === 'queued'"
+              v-if="['processing', 'queued'].includes(conversion.status)"
               class="pc-processing-info"
             >
               <div class="pc-spinner" />
-              <span>Traitement en cours par FFmpeg... Veuillez patienter.</span>
+              <div class="pc-progress-wrapper">
+                <div class="pc-progress-header">
+                  <span>Traitement en cours par FFmpeg... Veuillez patienter.</span>
+                  <span class="pc-progress-pct">{{ conversionProgress }}%</span>
+                </div>
+                <div class="pc-progress-track">
+                  <div
+                    class="pc-progress-fill"
+                    :style="{ width: `${conversionProgress}%` }"
+                  />
+                </div>
+              </div>
             </div>
 
             <div
-              v-else-if="conversion.status === 'ready'"
+              v-else-if="['ready', 'completed'].includes(conversion.status)"
               class="pc-ready-info"
             >
               <p class="pc-success-msg">Votre fichier converti est prêt !</p>
