@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 120" role="img" aria-labelledby="title desc">
+  <title id="title">Pixely Movies</title>
+  <desc id="desc">The Pixely P symbol with a clear film frame badge.</desc>
+  <defs>
+    <linearGradient id="pixelyMoviesMark" x1="20" y1="14" x2="95" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#08B9F2"/>
+      <stop offset=".48" stop-color="#1768F5"/>
+      <stop offset="1" stop-color="#7029E8"/>
+    </linearGradient>
+  </defs>
+  <path d="M25 91V36C25 23.85 34.85 14 47 14H67C83.57 14 97 27.43 97 44C97 60.57 83.57 74 67 74H49V91L25 105V91Z M49 38V50H66C69.31 50 72 47.31 72 44C72 40.69 69.31 38 66 38H49Z" fill="url(#pixelyMoviesMark)" fill-rule="evenodd"/>
+  <rect x="11" y="18" width="12" height="12" rx="3" fill="#08B9F2"/>
+  <g transform="translate(73 78)">
+    <rect width="31" height="31" rx="9" fill="#032541" stroke="#FFFFFF" stroke-width="3"/>
+    <rect x="7" y="7" width="17" height="17" rx="2" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <path d="M11 7v4M17 7v4M23 7v4M11 20v4M17 20v4M23 20v4" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>
