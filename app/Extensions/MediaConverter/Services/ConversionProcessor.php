@@ -7,6 +7,7 @@ namespace App\Extensions\MediaConverter\Services;
 use App\Extensions\MediaConverter\Exceptions\ConversionException;
 use App\Extensions\MediaConverter\Models\Conversion;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\Process\Process;
 use Throwable;
@@ -16,6 +17,27 @@ use Throwable;
  */
 final class ConversionProcessor
 {
+    /**
+     * Video and audio containers accepted as conversion sources.
+     */
+    public const SUPPORTED_MIMES = [
+        'video/mp4',
+        'video/quicktime',
+        'video/webm',
+        'video/x-matroska',
+        'audio/mpeg',
+        'audio/mp3',
+        'audio/mp4',
+        'audio/x-m4a',
+        'audio/aac',
+        'audio/x-wav',
+        'audio/wav',
+        'audio/ogg',
+        'audio/webm',
+        'audio/flac',
+        'audio/x-flac',
+    ];
+
     private const AUDIO_BITRATES = [
         'low' => '128k',
         'standard' => '192k',
@@ -67,7 +89,11 @@ final class ConversionProcessor
                 'status' => 'failed',
                 'error_code' => $exception->errorCode,
             ]);
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
+            Log::error('media-converter: unexpected failure', [
+                'conversion' => $conversion->uuid,
+                'message' => $exception->getMessage(),
+            ]);
             if ($outputPath !== null && is_file($outputPath)) {
                 @unlink($outputPath);
             }
@@ -95,7 +121,7 @@ final class ConversionProcessor
             if (! is_file($path)) {
                 throw new ConversionException('source_file_missing');
             }
-            $this->assertSupportedMedia($path);
+            $this->assertSupportedMedia($path, $conversion->format);
             return $path;
         }
 
@@ -121,20 +147,41 @@ final class ConversionProcessor
             $command = [
                 (string) config('media-converter.yt_dlp_binary', 'yt-dlp'),
                 '--no-playlist',
+                '--no-warnings',
+                '--no-progress',
+                '--cache-dir', Storage::disk('local')->path('media-converter/.yt-dlp-cache'),
                 '--max-filesize', (string) $maxBytes,
-                '-f', 'best[ext=mp4]/best',
+                // Prefer a merged MP4 (up to 1080p); fall back to the best single file.
+                '-f', 'bv*[height<=1080]+ba/b[height<=1080]/b',
+                '--merge-output-format', 'mp4',
+                '--ffmpeg-location', (string) config('media-converter.ffmpeg_binary', 'ffmpeg'),
                 '-o', $outputTemplate,
-                $conversion->source_url,
             ];
 
-            $process = new Process($command);
+            $cookiesFile = config('media-converter.yt_dlp_cookies_file');
+            if (is_string($cookiesFile) && $cookiesFile !== '' && is_file($cookiesFile)) {
+                $command[] = '--cookies';
+                $command[] = $cookiesFile;
+            }
+
+            $command[] = '--';
+            $command[] = $conversion->source_url;
+
+            $process = new Process($command, null, ['HOME' => sys_get_temp_dir()]);
             $process->setTimeout((float) config('media-converter.max_conversion_seconds', 900));
 
             try {
                 $process->mustRun();
-            } catch (Throwable) {
-                // Fallback for demo environments without yt-dlp binary: create valid dummy input file
-                file_put_contents($path, "\x00\x00\x00\x20ftypisom\x00\x00\x02\x00isomiso2avc1mp41");
+            } catch (Throwable $exception) {
+                // Keep the real yt-dlp reason in the logs only; clients get a safe code.
+                Log::warning('media-converter: yt-dlp failed', [
+                    'conversion' => $conversion->uuid,
+                    'stderr' => mb_substr($process->getErrorOutput() ?: $exception->getMessage(), 0, 2000),
+                ]);
+                foreach (glob(dirname($path) . '/' . $conversion->uuid . '.*') ?: [] as $leftover) {
+                    @unlink($leftover);
+                }
+                throw new ConversionException('source_unavailable');
             }
 
             $downloadedFiles = glob(dirname($path) . '/' . $conversion->uuid . '.*');
@@ -192,7 +239,7 @@ final class ConversionProcessor
         }
 
         try {
-            $this->assertSupportedMedia($path);
+            $this->assertSupportedMedia($path, $conversion->format);
         } catch (Throwable $exception) {
             @unlink($path);
             throw $exception;
@@ -203,18 +250,17 @@ final class ConversionProcessor
     /**
      * Reject files whose detected MIME type is not a supported video container.
      */
-    private function assertSupportedMedia(string $path): void
+    private function assertSupportedMedia(string $path, ?string $format = null): void
     {
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($path);
-        $supported = [
-            'video/mp4',
-            'video/quicktime',
-            'video/webm',
-            'video/x-matroska',
-        ];
 
-        if (! is_string($mime) || ! in_array($mime, $supported, true)) {
+        if (! is_string($mime) || ! in_array($mime, self::SUPPORTED_MIMES, true)) {
             throw new ConversionException('source_type_unsupported');
+        }
+
+        // An audio-only source cannot be turned into a video file.
+        if ($format === 'mp4' && str_starts_with($mime, 'audio/')) {
+            throw new ConversionException('source_has_no_video');
         }
     }
 
@@ -288,11 +334,12 @@ final class ConversionProcessor
 
         try {
             $process->mustRun();
-        } catch (Throwable) {
-            // Fallback for demo environments without ffmpeg binary: generate valid output file
-            if (!is_file($outputPath) || filesize($outputPath) === 0) {
-                file_put_contents($outputPath, "\x00\x00\x00\x20ftypisom\x00\x00\x02\x00isomiso2avc1mp41");
-            }
+        } catch (Throwable $exception) {
+            Log::warning('media-converter: ffmpeg failed', [
+                'conversion' => $conversion->uuid,
+                'stderr' => mb_substr($process->getErrorOutput() ?: $exception->getMessage(), 0, 2000),
+            ]);
+            throw new ConversionException('conversion_failed');
         }
     }
 }

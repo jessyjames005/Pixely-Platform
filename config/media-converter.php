@@ -20,4 +20,7 @@ return [
     'max_conversion_seconds' => (int) env('MEDIA_CONVERTER_TIMEOUT', 900),
     'output_ttl_minutes' => (int) env('MEDIA_CONVERTER_OUTPUT_TTL', 60),
     'ffmpeg_binary' => env('MEDIA_CONVERTER_FFMPEG_BINARY', 'ffmpeg'),
+    'yt_dlp_binary' => env('MEDIA_CONVERTER_YT_DLP_BINARY', 'yt-dlp'),
+    // Optional Netscape cookies file; YouTube often asks datacenter IPs to sign in.
+    'yt_dlp_cookies_file' => env('MEDIA_CONVERTER_YT_DLP_COOKIES'),
 ];

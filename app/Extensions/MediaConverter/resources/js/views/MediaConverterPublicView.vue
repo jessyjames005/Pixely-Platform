@@ -33,53 +33,38 @@ onMounted(async () => {
 // Form state
 const sourceUrl = ref('')
 const selectedFormat = ref('mp3')
-const selectedQuality = ref('hd')
-const rightsConfirmed = ref(true)
+const selectedQuality = ref('standard')
+const mediaFile = ref<File | null>(null)
+const rightsConfirmed = ref(false)
 
 // Conversion status state
 const loading = ref(false)
 const errorMessage = ref<string | null>(null)
 const conversion = ref<any>(null)
-const conversionProgress = ref(0)
 let pollTimer: number | null = null
-let progressTimer: number | null = null
-
-function startProgressSimulation() {
-  conversionProgress.value = 15
-  if (progressTimer) clearInterval(progressTimer)
-  progressTimer = window.setInterval(() => {
-    if (conversionProgress.value < 92) {
-      conversionProgress.value += Math.floor(Math.random() * 10) + 5
-      if (conversionProgress.value > 92) conversionProgress.value = 92
-    }
-  }, 400)
-}
-
-function stopProgressSimulation() {
-  if (progressTimer) {
-    clearInterval(progressTimer)
-    progressTimer = null
-  }
-}
 
 // Formats available
 const formats = [
   { label: 'MP3 (Audio)', value: 'mp3' },
   { label: 'MP4 (Video)', value: 'mp4' },
-  { label: 'MP3 HD (High Quality)', value: 'mp3-hd' },
 ]
 
 const qualities = [
-  { label: 'Standard', value: 'standard' },
-  { label: 'HD / High Quality', value: 'hd' },
+  { label: 'Basse (128 kbps / 480p)', value: 'low' },
+  { label: 'Standard (192 kbps / 720p)', value: 'standard' },
+  { label: 'Haute (320 kbps / 1080p)', value: 'high' },
 ]
 
 /**
  * Start conversion request.
  */
-async function submitConversion(): void {
-  if (!sourceUrl.value.trim()) {
-    errorMessage.value = 'Veuillez saisir une URL de média valide.'
+async function submitConversion(): Promise<void> {
+  if (!sourceUrl.value.trim() && !mediaFile.value) {
+    errorMessage.value = 'Veuillez saisir un lien ou choisir un fichier.'
+    return
+  }
+  if (sourceUrl.value.trim() && mediaFile.value) {
+    errorMessage.value = 'Utilisez soit un lien, soit un fichier (pas les deux).'
     return
   }
 
@@ -89,24 +74,27 @@ async function submitConversion(): void {
   stopPolling()
 
   try {
+    const body = new FormData()
+    if (mediaFile.value) {
+      body.append('media_file', mediaFile.value)
+    } else {
+      body.append('source_url', sourceUrl.value.trim())
+    }
+    body.append('format', selectedFormat.value)
+    body.append('quality', selectedQuality.value)
+    body.append('rights_confirmed', rightsConfirmed.value ? '1' : '0')
+
     const res = await fetch('/api/v1/public/media-converter/conversions', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: JSON.stringify({
-        source_url: sourceUrl.value,
-        format: selectedFormat.value,
-        quality: selectedQuality.value,
-        rights_confirmed: rightsConfirmed.value,
-      }),
+      headers: { Accept: 'application/json' },
+      body,
     })
 
-    const data = await res.json()
+    const data = await res.json().catch(() => ({}))
 
     if (!res.ok) {
-      throw new Error(data.message || 'La conversion a échoué.')
+      const firstError = data.errors ? (Object.values(data.errors).flat()[0] as string | undefined) : undefined
+      throw new Error(errorLabels[data.code] ?? firstError ?? data.message ?? 'La conversion a échoué.')
     }
 
     conversion.value = data.data ?? data
@@ -123,8 +111,20 @@ async function submitConversion(): void {
   }
 }
 
+function onFileChange(event: Event): void {
+  const input = event.target as HTMLInputElement
+  mediaFile.value = input.files?.[0] ?? null
+  if (mediaFile.value) sourceUrl.value = ''
+}
+
+const errorLabels: Record<string, string> = {
+  source_host_not_allowed: "Ce site n'est pas autorisé. Utilisez YouTube, Dailymotion, Vimeo ou un fichier.",
+  source_url_invalid: 'Le lien est invalide.',
+  QUEUE_UNAVAILABLE: 'Le service de conversion est momentanément indisponible.',
+}
+
 /**
- * Poll conversion status until ready, completed, failed, or expired.
+ * Poll conversion status until ready, failed, or expired.
  */
 function startPolling(uuid: string): void {
   pollTimer = window.setInterval(async () => {
@@ -147,7 +147,7 @@ function startPolling(uuid: string): void {
     } catch {
       // Network hiccup during poll; keep trying.
     }
-  }, 1000)
+  }, 2000)
 }
 
 function stopPolling(): void {
@@ -177,13 +177,9 @@ onUnmounted(() => {
       extension-name="Converter"
       :extension-accent="extensionAccents.light.mediaConverter?.primary ?? '#e11d48'"
       search-placeholder="Rechercher..."
-      :is-authenticated="Boolean(authStore.user)"
-      :user-name="authStore.user?.name"
-      :user-email="authStore.user?.email"
-      @login="router.push({ name: 'converter.login' })"
-      @register="router.push({ name: 'converter.register' })"
-      @logout="authStore.logout(); router.push('/pixely-converter')"
-      @profile="router.push('/account/profile')"
+      :is-authenticated="false"
+      @login="router.push('/login')"
+      @register="router.push('/register')"
     />
 
     <main class="pc-main">
@@ -215,8 +211,7 @@ onUnmounted(() => {
                 v-model="sourceUrl"
                 type="text"
                 class="pc-url-input"
-                placeholder="Insérez le lien de la vidéo ou recherchez des mots-clés..."
-                required
+                placeholder="Collez le lien YouTube / Dailymotion / Vimeo..."
               >
               <select
                 v-model="selectedFormat"
@@ -237,6 +232,17 @@ onUnmounted(() => {
               >
                 {{ loading ? 'Patientez...' : 'OK' }}
               </button>
+            </div>
+
+            <div class="pc-options-row">
+              <label class="pc-label">
+                ou un fichier :
+                <input
+                  type="file"
+                  accept="video/*,audio/*"
+                  @change="onFileChange"
+                >
+              </label>
             </div>
 
             <div class="pc-options-row">
@@ -292,13 +298,13 @@ onUnmounted(() => {
             </div>
 
             <div
-              v-if="['processing', 'queued'].includes(conversion.status)"
+              v-if="conversion.status === 'processing' || conversion.status === 'queued'"
               class="pc-processing-info"
             >
               <div class="pc-spinner" />
               <div class="pc-progress-wrapper">
                 <div class="pc-progress-header">
-                  <span>Traitement en cours par FFmpeg... Veuillez patienter.</span>
+              <span>Traitement en cours par FFmpeg... Veuillez patienter.</span>
                   <span class="pc-progress-pct">{{ conversionProgress }}%</span>
                 </div>
                 <div class="pc-progress-track">
@@ -311,12 +317,12 @@ onUnmounted(() => {
             </div>
 
             <div
-              v-else-if="['ready', 'completed'].includes(conversion.status)"
+              v-else-if="conversion.status === 'completed'"
               class="pc-ready-info"
             >
               <p class="pc-success-msg">Votre fichier converti est prêt !</p>
               <a
-                :href="conversion.download_url ?? `/api/v1/public/media-converter/conversions/${conversion.uuid}/download`"
+                :href="conversion.download_url ?? `/api/v1/public/media-converter/conversions/${conversion.id}/download`"
                 class="pc-download-btn"
                 download
               >

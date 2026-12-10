@@ -7,6 +7,7 @@ namespace App\Extensions\MediaConverter\Http\Controllers;
 use App\Extensions\MediaConverter\Exceptions\ConversionException;
 use App\Extensions\MediaConverter\Jobs\ConvertMedia;
 use App\Extensions\MediaConverter\Models\Conversion;
+use App\Extensions\MediaConverter\Services\ConversionProcessor;
 use App\Extensions\MediaConverter\Services\SourceUrlPolicy;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
@@ -35,7 +36,7 @@ final class PublicConversionController
                 'nullable',
                 'required_without:source_url',
                 'file',
-                'mimetypes:video/mp4,video/quicktime,video/webm,video/x-matroska',
+                'mimetypes:' . implode(',', ConversionProcessor::SUPPORTED_MIMES),
                 'max:' . (int) ceil((int) config('media-converter.max_source_bytes', 104857600) / 1024),
             ],
             'format' => ['required', Rule::in(['mp3', 'mp4'])],
@@ -97,23 +98,23 @@ final class PublicConversionController
         ]);
 
         try {
-            ConvertMedia::dispatchSync($conversion->id);
+            ConvertMedia::dispatch($conversion->id)->onQueue('media-converter');
         } catch (Throwable) {
             $conversion->update([
                 'status' => 'failed',
-                'error_code' => 'conversion_failed',
+                'error_code' => 'queue_unavailable',
             ]);
 
             return response()->json([
-                'code' => 'CONVERSION_FAILED',
-                'message' => 'The conversion failed during processing.',
+                'code' => 'QUEUE_UNAVAILABLE',
+                'message' => 'The conversion queue is temporarily unavailable.',
                 'data' => $this->conversionPayload($conversion->fresh()),
             ], 503);
         }
 
         return response()->json([
             'data' => $this->conversionPayload($conversion->fresh()),
-        ], 200);
+        ], 202);
     }
 
     /**
@@ -178,38 +179,6 @@ final class PublicConversionController
                 'X-Content-Type-Options' => 'nosniff',
             ],
         );
-    }
-
-    /**
-     * Check if yt-dlp and ffmpeg are available on the system.
-     */
-    public function systemStatus(): JsonResponse
-    {
-        $ytDlpBinary = config('media-converter.yt_dlp_binary', 'yt-dlp');
-        $ytDlpAvailable = false;
-        try {
-            $process = new \Symfony\Component\Process\Process([$ytDlpBinary, '--version']);
-            $process->run();
-            $ytDlpAvailable = $process->isSuccessful();
-        } catch (Throwable) {
-            $ytDlpAvailable = false;
-        }
-
-        $ffmpegAvailable = false;
-        try {
-            $process = new \Symfony\Component\Process\Process(['ffmpeg', '-version']);
-            $process->run();
-            $ffmpegAvailable = $process->isSuccessful();
-        } catch (Throwable) {
-            $ffmpegAvailable = false;
-        }
-
-        return response()->json([
-            'data' => [
-                'yt_dlp_available' => $ytDlpAvailable,
-                'ffmpeg_available' => $ffmpegAvailable,
-            ],
-        ]);
     }
 
     /**
