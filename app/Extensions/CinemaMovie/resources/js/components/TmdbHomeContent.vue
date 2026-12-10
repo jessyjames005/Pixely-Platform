@@ -34,15 +34,21 @@ onMounted(async () => {
     <!-- Hero Search Banner -->
     <section class="pixely-movies-hero">
       <div class="pixely-movies-hero__content">
-        <h1 class="pixely-movies-hero__title">{{ t('cinema-movie.public.welcome', 'Welcome.') }}</h1>
-        <p class="pixely-movies-hero__subtitle">{{ t('cinema-movie.public.welcome_subtitle', 'Millions of movies, TV shows and people to discover. Explore now.') }}</p>
+        <h1 class="pixely-movies-hero__title">
+          {{ t('cinema-movie.public.welcome', 'Welcome.') }}
+        </h1>
+        <p class="pixely-movies-hero__subtitle">
+          {{ t('cinema-movie.public.welcome_subtitle', 'Millions of movies, TV shows and people to discover. Explore now.') }}
+        </p>
         <div class="pixely-movies-search-box">
           <input
             type="text"
             :placeholder="t('cinema-movie.public.search_placeholder', 'Search for a movie, TV show, person...')"
             class="pixely-movies-search-input"
-          />
-          <button class="pixely-movies-search-btn">{{ t('cinema-movie.public.search', 'Rechercher') }}</button>
+          >
+          <button class="pixely-movies-search-btn">
+            {{ t('cinema-movie.public.search', 'Rechercher') }}
+          </button>
         </div>
       </div>
     </section>
@@ -50,7 +56,9 @@ onMounted(async () => {
     <!-- Populaires Section -->
     <section class="pixely-movies-section">
       <div class="pixely-movies-section__header">
-        <h2 class="pixely-movies-section__title">{{ t('cinema-movie.public.popular', 'Populaires') }}</h2>
+        <h2 class="pixely-movies-section__title">
+          {{ t('cinema-movie.public.popular', 'Populaires') }}
+        </h2>
         <div class="pixely-movies-tabs">
           <button
             :class="['pixely-movies-tab', { active: activeTab === 'streaming' }]"
@@ -80,13 +88,16 @@ onMounted(async () => {
       </div>
 
       <div class="pixely-movies-cards-scroll">
-        <p v-if="!trendingMovies.length" class="pixely-movies-empty">
+        <p
+          v-if="!trendingMovies.length"
+          class="pixely-movies-empty"
+        >
           {{ t('cinema-movie.public.no_results', 'Aucun résultat pour le moment.') }}
         </p>
         <TmdbMovieCard
           v-for="movie in trendingMovies"
-          :key="movie.id"
           :id="String(movie.id)"
+          :key="movie.id"
           :title="movie.title"
           :release-date="movie.release_date"
           :poster-url="movie.poster_path ? `https://image.tmdb.org/t/p/w500${movie.poster_path}` : 'https://picsum.photos/300/450'"

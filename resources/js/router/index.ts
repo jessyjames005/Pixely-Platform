@@ -1,4 +1,4 @@
-// Vue Router configuration for the administration area
+// Vue Router configuration for public, user, and administration surfaces.
 import {
   createRouter,
   createWebHistory,
@@ -13,29 +13,19 @@ import UsersView from "@core/users/views/UsersView.vue";
 import RolesView from "@core/roles/views/RolesView.vue";
 import PermissionsView from "@core/roles/views/PermissionsView.vue";
 import SettingsView from "@core/settings/views/SettingsView.vue";
-import GalleryView from "@extensions/gallery/views/GalleryView.vue";
-import { useAuthStore } from "@core/auth/store/auth.store";
 import ExtensionsView from "@core/extensions/views/ExtensionsView.vue";
-import TranslationsView from "@extensions/translations/views/TranslationsView.vue";
+import MarketplaceView from "@core/extensions/views/MarketplaceView.vue";
 import ProfileView from '@core/users/views/ProfileView.vue'
-import TuleapDashboardView from "@extensions/tuleap/views/DashboardView.vue";
-import TuleapSprintPlanningView from "@extensions/tuleap/views/SprintPlanningView.vue";
-import TuleapSprintReviewView from "@extensions/tuleap/views/SprintReviewView.vue";
-import TuleapRetrospectiveView from "@extensions/tuleap/views/RetrospectiveView.vue";
-import TuleapSprintAnalyticsView from "@extensions/tuleap/views/SprintAnalyticsView.vue";
-import TuleapTeamSettingsView from "@extensions/tuleap/views/TeamSettingsView.vue";
-import TuleapSystemSettingsView from "@extensions/tuleap/views/SystemSettingsView.vue";
-import FilesView from "@extensions/files/views/FilesView.vue";
 import WebsitePagesView from "@core/websites/views/WebsitePagesView.vue";
 import WebsiteMenusView from "@core/websites/views/WebsiteMenusView.vue";
-import CinemaMovieView from "@extensions/cinema-movie/views/CinemaMovieView.vue";
 import PublicPageView from "@core/websites/views/PublicPageView.vue";
+import PlatformHomeView from "@shared/views/PlatformHomeView.vue";
 import UserLayout from "@core/users/layouts/UserLayout.vue";
 import UserDashboardView from "@core/users/views/UserDashboardView.vue";
 import UserPreferencesView from "@core/users/views/UserPreferencesView.vue";
 import UserFavoritesView from "@core/users/views/UserFavoritesView.vue";
 import UserHistoryView from "@core/users/views/UserHistoryView.vue";
-import type { NavItem } from "@shared/navigation/types";
+import { createRouteGuard } from "./routeGuard";
 
 const routes: RouteRecordRaw[] = [
   {
@@ -55,11 +45,11 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: "/admin",
+    name: "admin.layout",
     component: AdminLayout,
     meta: { requiresAuth: true, requiresPermission: 'system.admin.access', surface: 'admin' as const },
     children: [
       { path: "", name: "admin.dashboard", component: DashboardView },
-      { path: "gallery", name: "admin.gallery", component: GalleryView, meta: { requiresPermission: 'gallery.photos.view' } },
       { path: "users", name: "admin.users", component: UsersView, meta: { requiresPermission: 'users.view' } },
       { path: "roles", name: "admin.roles", component: RolesView, meta: { requiresPermission: 'roles.view' } },
       { path: "permissions", name: "admin.permissions", component: PermissionsView, meta: { requiresPermission: 'roles.view' } },
@@ -70,22 +60,14 @@ const routes: RouteRecordRaw[] = [
         component: ExtensionsView,
       },
       {
-        path: "translations",
-        name: "admin.translations",
-        component: TranslationsView,
+        path: "extensions/marketplace",
+        name: "admin.extensions.marketplace",
+        component: MarketplaceView,
+        meta: { requiresPermission: 'system.extensions.view' },
       },
-      { path: 'profile', name: 'admin.profile', component: ProfileView },
-      { path: 'tuleap/dashboard', name: 'admin.tuleap.dashboard', component: TuleapDashboardView },
-      { path: 'tuleap/planning', name: 'admin.tuleap.planning', component: TuleapSprintPlanningView },
-      { path: 'tuleap/review', name: 'admin.tuleap.review', component: TuleapSprintReviewView },
-      { path: 'tuleap/retrospective', name: 'admin.tuleap.retrospective', component: TuleapRetrospectiveView },
-      { path: 'tuleap/tendances', name: 'admin.tuleap.tendances', component: TuleapSprintAnalyticsView },
-      { path: 'tuleap/equipe', name: 'admin.tuleap.equipe', component: TuleapTeamSettingsView },
-      { path: 'tuleap/system', name: 'admin.tuleap.system', component: TuleapSystemSettingsView },
-      { path: 'files', name: 'admin.files', component: FilesView },
+      { path: 'profile', name: 'admin.profile', component: ProfileView, meta: { breadcrumbTitle: 'core.profile.action.my_profile' } },
       { path: 'website/pages', name: 'admin.website.pages', component: WebsitePagesView, meta: { requiresPermission: 'website.pages.view' } },
       { path: 'website/menus', name: 'admin.website.menus', component: WebsiteMenusView, meta: { requiresPermission: 'website.menus.view' } },
-      { path: 'cinema-movie', name: 'admin.cinema-movie', component: CinemaMovieView },
     ],
   },
   {
@@ -103,7 +85,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: "/",
     name: "public.home",
-    redirect: { name: "pixely-movies.home" },
+    component: PlatformHomeView,
     meta: { requiresAuth: false, surface: 'public' as const },
   },
   {
@@ -119,29 +101,41 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: false, surface: 'public' as const },
   },
   {
-    path: "/music/login",
+    path: "/pixely-converter",
+    name: "pixely-converter.home",
+    component: () => import('@extensions/media-converter/views/MediaConverterPublicView.vue'),
+    meta: { requiresAuth: false, surface: 'public' as const },
+  },
+  {
+    path: "/pixely-music/login",
     name: "music.login",
     component: () => import('@extensions/music/views/MusicLoginView.vue'),
     meta: { requiresAuth: false, surface: 'public' as const },
   },
   {
-    path: "/music/register",
+    path: "/pixely-music/register",
     name: "music.register",
     component: () => import('@extensions/music/views/MusicRegisterView.vue'),
     meta: { requiresAuth: false, surface: 'public' as const },
   },
   {
-    path: "/cinema-movie/login",
+    path: "/pixely-movies/login",
     name: "cinema.login",
     component: () => import('@extensions/cinema-movie/views/CinemaLoginView.vue'),
     meta: { requiresAuth: false, surface: 'public' as const },
   },
   {
-    path: "/cinema-movie/register",
+    path: "/pixely-movies/register",
     name: "cinema.register",
     component: () => import('@extensions/cinema-movie/views/CinemaRegisterView.vue'),
     meta: { requiresAuth: false, surface: 'public' as const },
   },
+  // Keep the historical short routes working while all public links use one site prefix.
+  { path: '/music/login', redirect: { name: 'music.login' } },
+  { path: '/music/register', redirect: { name: 'music.register' } },
+  { path: '/music', redirect: { name: 'pixely-music.home' } },
+  { path: '/cinema-movie/login', redirect: { name: 'cinema.login' } },
+  { path: '/cinema-movie/register', redirect: { name: 'cinema.register' } },
   {
     path: '/:pathMatch(.*)*',
     name: 'public.page',
@@ -155,30 +149,38 @@ const router = createRouter({
   routes,
 });
 
-router.beforeEach(async (to) => {
-  const authStore = useAuthStore();
+router.beforeEach(createRouteGuard(router));
 
-  if (!authStore.initialized) {
-    await authStore.checkAuth();
+router.afterEach((to) => {
+  let title = 'Pixely Platform';
+  let favicon = '/brand/favicons/favicon.svg';
+
+  if (to.path.startsWith('/pixely-music')) {
+    title = 'Pixely Music — Streaming & Audio Platform';
+    favicon = '/brand/extensions/music/favicon.svg';
+  } else if (to.path.startsWith('/pixely-movies')) {
+    title = 'Pixely Movies — Cinema & Video Library';
+    favicon = '/brand/extensions/movies/favicon.svg';
+  } else if (to.path.startsWith('/pixely-converter')) {
+    title = 'Pixely Converter — Media Conversion Platform';
+    favicon = '/brand/extensions/media-converter/favicon.svg';
+  } else if (to.path.startsWith('/admin')) {
+    title = 'Pixely Administration';
+  } else if (to.path.startsWith('/account')) {
+    title = 'Pixely Account';
+  } else if (to.name === 'public.home') {
+    title = 'Pixely Platform — Modular Platform & Extensions';
   }
 
-  const requiresAuth = to.meta.requiresAuth === true;
-  const requiresPermission = to.meta.requiresPermission as string | undefined;
-  const surface = to.meta.surface as string | undefined;
+  document.title = title;
 
-  if (requiresAuth && !authStore.user) {
-    return { name: "login" };
+  let link: HTMLLinkElement | null = document.querySelector("link[rel*='icon']");
+  if (!link) {
+    link = document.createElement('link');
+    link.rel = 'icon';
+    document.head.appendChild(link);
   }
-
-  if (requiresPermission && authStore.user && !authStore.can(requiresPermission)) {
-    return { name: "login" };
-  }
-
-  if (to.name === "login" && authStore.user) {
-    return { name: "admin.dashboard" };
-  }
-
-  return true;
+  link.href = favicon;
 });
 
 export default router;

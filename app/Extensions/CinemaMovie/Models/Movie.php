@@ -18,6 +18,7 @@ use Illuminate\Support\Str;
  * @property string $slug
  * @property string|null $original_title
  * @property string|null $original_language
+ * @property string|null $label
  * @property int|null $poster_file_id
  * @property int|null $backdrop_file_id
  * @property string $publication_status

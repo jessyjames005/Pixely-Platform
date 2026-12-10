@@ -86,7 +86,12 @@ async function saveMovie(): void {
     <div class="pixely-movies-wizard-modal">
       <div class="pixely-movies-wizard-header">
         <h2>Ajouter un film</h2>
-        <button class="pixely-movies-close-btn" @click="$emit('close')">&times;</button>
+        <button
+          class="pixely-movies-close-btn"
+          @click="$emit('close')"
+        >
+          &times;
+        </button>
       </div>
 
       <div class="pixely-movies-wizard-body">
@@ -98,7 +103,11 @@ async function saveMovie(): void {
             :class="['wizard-step-item', { active: currentStep === index + 1, completed: currentStep > index + 1 }]"
           >
             <div class="step-number">
-              <v-icon v-if="currentStep > index + 1" icon="mdi-check" size="small" />
+              <v-icon
+                v-if="currentStep > index + 1"
+                icon="mdi-check"
+                size="small"
+              />
               <span v-else>{{ index + 1 }}</span>
             </div>
             <span>{{ stepName }}</span>
@@ -131,15 +140,30 @@ async function saveMovie(): void {
             <h3>Movie Details</h3>
             <div class="form-group">
               <label>Titre d'origine</label>
-              <input v-model="form.originalTitle" type="text" class="pixely-movies-input" placeholder="ex: Inception" />
+              <input
+                v-model="form.originalTitle"
+                type="text"
+                class="pixely-movies-input"
+                placeholder="ex: Inception"
+              >
             </div>
             <div class="form-group">
               <label>Synopsis (Français)</label>
-              <textarea v-model="form.frenchOverview" rows="4" class="pixely-movies-input" placeholder="Résumé du film..." />
+              <textarea
+                v-model="form.frenchOverview"
+                rows="4"
+                class="pixely-movies-input"
+                placeholder="Résumé du film..."
+              />
             </div>
             <div class="form-group">
               <label>IMDB ID (tt0137523)</label>
-              <input v-model="form.imdbId" type="text" class="pixely-movies-input" placeholder="tt..." />
+              <input
+                v-model="form.imdbId"
+                type="text"
+                class="pixely-movies-input"
+                placeholder="tt..."
+              >
             </div>
           </div>
 
@@ -157,41 +181,80 @@ async function saveMovie(): void {
             <div class="form-row">
               <div class="form-group">
                 <label>Adult Status?</label>
-                <select v-model="form.adult" class="pixely-movies-input">
-                  <option value="None">None</option>
-                  <option value="Adult">Adult</option>
+                <select
+                  v-model="form.adult"
+                  class="pixely-movies-input"
+                >
+                  <option value="None">
+                    None
+                  </option>
+                  <option value="Adult">
+                    Adult
+                  </option>
                 </select>
               </div>
               <div class="form-group">
                 <label>Vidéo ?</label>
-                <select v-model="form.video" class="pixely-movies-input">
-                  <option value="Non">Non</option>
-                  <option value="Oui">Oui</option>
+                <select
+                  v-model="form.video"
+                  class="pixely-movies-input"
+                >
+                  <option value="Non">
+                    Non
+                  </option>
+                  <option value="Oui">
+                    Oui
+                  </option>
                 </select>
               </div>
             </div>
             <div class="form-group">
               <label>Slogan (Français)</label>
-              <input v-model="form.frenchTagline" type="text" class="pixely-movies-input" placeholder="Accroche du film..." />
+              <input
+                v-model="form.frenchTagline"
+                type="text"
+                class="pixely-movies-input"
+                placeholder="Accroche du film..."
+              >
             </div>
             <div class="form-row">
               <div class="form-group">
                 <label>Durée (en minutes)</label>
-                <input v-model.number="form.runtimeMinutes" type="number" class="pixely-movies-input" placeholder="120" />
+                <input
+                  v-model.number="form.runtimeMinutes"
+                  type="number"
+                  class="pixely-movies-input"
+                  placeholder="120"
+                >
               </div>
               <div class="form-group">
                 <label>Budget (in U.S. dollars)</label>
-                <input v-model.number="form.budget" type="number" class="pixely-movies-input" placeholder="50000000" />
+                <input
+                  v-model.number="form.budget"
+                  type="number"
+                  class="pixely-movies-input"
+                  placeholder="50000000"
+                >
               </div>
             </div>
             <div class="form-row">
               <div class="form-group">
                 <label>Recette (in U.S. dollars)</label>
-                <input v-model.number="form.revenue" type="number" class="pixely-movies-input" placeholder="150000000" />
+                <input
+                  v-model.number="form.revenue"
+                  type="number"
+                  class="pixely-movies-input"
+                  placeholder="150000000"
+                >
               </div>
               <div class="form-group">
                 <label>Page d'accueil du site officiel</label>
-                <input v-model="form.homepage" type="text" class="pixely-movies-input" placeholder="https://www.example.com" />
+                <input
+                  v-model="form.homepage"
+                  type="text"
+                  class="pixely-movies-input"
+                  placeholder="https://www.example.com"
+                >
               </div>
             </div>
           </div>

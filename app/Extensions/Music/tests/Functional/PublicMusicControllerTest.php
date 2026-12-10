@@ -11,6 +11,8 @@ use App\Extensions\Music\Models\Genre;
 use App\Extensions\Music\Models\Track;
 use App\Extensions\Music\Providers\MusicServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -132,5 +134,50 @@ final class PublicMusicControllerTest extends TestCase
 
         $response = $this->getJson('/api/v1/public/music/genres');
         $response->assertStatus(200)->assertJsonPath('data.0.name', 'Electronic');
+    }
+
+    public function test_youtube_search_failure_is_not_reported_as_catalog_search_success(): void
+    {
+        // A provider outage must not substitute unrelated catalogue tracks.
+        config(['services.youtube.key' => 'test-key']);
+        Http::fake(['https://www.googleapis.com/youtube/v3/search*' => Http::response([], 503)]);
+        Log::shouldReceive('warning')
+            ->once()
+            ->withArgs(fn (string $message, array $context): bool => $message === 'Public Music YouTube provider request failed.'
+                && $context['provider'] === 'youtube'
+                && $context['operation'] === 'search');
+
+        $this->getJson('/api/v1/public/music/youtube-search?q=Test')
+            ->assertStatus(503)
+            ->assertJsonPath('code', 'YOUTUBE_PROVIDER_UNAVAILABLE')
+            ->assertJsonMissingPath('data');
+    }
+
+    public function test_playlist_search_failure_returns_a_provider_error(): void
+    {
+        // No empty success-shaped sections are returned when playlist search fails.
+        config(['services.youtube.key' => 'test-key']);
+        Http::fake(['https://www.googleapis.com/youtube/v3/search*' => Http::response([], 503)]);
+        Log::shouldReceive('warning')->once();
+
+        $this->getJson('/api/v1/public/music/playlists')
+            ->assertStatus(503)
+            ->assertJsonPath('code', 'YOUTUBE_PROVIDER_UNAVAILABLE')
+            ->assertJsonPath('details.operation', 'playlists')
+            ->assertJsonMissingPath('data');
+    }
+
+    public function test_playlist_video_failure_returns_a_provider_error(): void
+    {
+        // Playlist videos remain YouTube results and are never replaced with catalogue records.
+        config(['services.youtube.key' => 'test-key']);
+        Http::fake(['https://www.googleapis.com/youtube/v3/playlistItems*' => Http::response([], 503)]);
+        Log::shouldReceive('warning')->once();
+
+        $this->getJson('/api/v1/public/music/playlist-videos')
+            ->assertStatus(503)
+            ->assertJsonPath('code', 'YOUTUBE_PROVIDER_UNAVAILABLE')
+            ->assertJsonPath('details.operation', 'playlist_videos')
+            ->assertJsonMissingPath('data');
     }
 }

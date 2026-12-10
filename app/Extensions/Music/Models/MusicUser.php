@@ -12,6 +12,11 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ */
 final class MusicUser extends Model
 {
     protected $table = 'music_users';

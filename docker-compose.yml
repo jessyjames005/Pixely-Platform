@@ -25,6 +25,23 @@ services:
     networks:
       - pixely
 
+  # Dedicated worker for queued media conversions and other database jobs.
+  queue:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: pixely_queue
+    working_dir: /var/www
+    command: ["php", "artisan", "queue:work", "database", "--queue=media-converter,default", "--sleep=3", "--tries=1", "--timeout=900"]
+    restart: unless-stopped
+    depends_on:
+      - mysql
+      - redis
+    volumes:
+      - ./:/var/www
+    networks:
+      - pixely
+
   # Local mail catcher (web UI on http://localhost:8025, SMTP on mailpit:1025).
   mailpit:
     image: axllent/mailpit

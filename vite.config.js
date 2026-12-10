@@ -21,6 +21,9 @@ export default defineConfig(async () => {
     ].filter(Boolean),
     resolve: {
       alias: {
+        "@design-system": fileURLToPath(
+          new URL("./resources/js/design-system", import.meta.url),
+        ),
         "@shared": fileURLToPath(
           new URL("./resources/js/shared", import.meta.url),
         ),
@@ -59,6 +62,9 @@ export default defineConfig(async () => {
         ),
         "@extensions/music": fileURLToPath(
           new URL("./app/Extensions/Music/resources/js", import.meta.url),
+        ),
+        "@extensions/media-converter": fileURLToPath(
+          new URL("./app/Extensions/MediaConverter/resources/js", import.meta.url),
         ),
         "@extensions/lyrics": fileURLToPath(
           new URL("./app/Extensions/Lyrics/resources/js", import.meta.url),

@@ -137,55 +137,126 @@ onMounted(() => {
 <template>
   <div class="music-admin-view">
     <div class="d-flex align-center justify-between mb-6">
-      <h1 class="text-h5 font-weight-bold">Music</h1>
-      <v-btn color="success" variant="tonal" size="small" @click="fetchData">Actualiser</v-btn>
+      <h1 class="text-h5 font-weight-bold">
+        Music
+      </h1>
+      <v-btn
+        color="success"
+        variant="tonal"
+        size="small"
+        @click="fetchData"
+      >
+        Actualiser
+      </v-btn>
     </div>
 
-    <v-tabs v-model="activeTab" color="success" class="mb-4">
-      <v-tab value="tracks">Morceaux ({{ tracks.length }})</v-tab>
-      <v-tab value="albums">Albums ({{ albums.length }})</v-tab>
-      <v-tab value="artists">Artistes ({{ artists.length }})</v-tab>
-      <v-tab value="genres">Genres ({{ genres.length }})</v-tab>
-      <v-tab value="users">Utilisateurs Music ({{ users.length }})</v-tab>
+    <v-tabs
+      v-model="activeTab"
+      color="success"
+      class="mb-4"
+    >
+      <v-tab value="tracks">
+        Morceaux ({{ tracks.length }})
+      </v-tab>
+      <v-tab value="albums">
+        Albums ({{ albums.length }})
+      </v-tab>
+      <v-tab value="artists">
+        Artistes ({{ artists.length }})
+      </v-tab>
+      <v-tab value="genres">
+        Genres ({{ genres.length }})
+      </v-tab>
+      <v-tab value="users">
+        Utilisateurs Music ({{ users.length }})
+      </v-tab>
     </v-tabs>
 
-    <v-alert v-if="error" type="error" density="compact" class="mb-4">{{ error.message }}</v-alert>
+    <v-alert
+      v-if="error"
+      type="error"
+      density="compact"
+      class="mb-4"
+    >
+      {{ error.message }}
+    </v-alert>
 
     <!-- Tracks Tab -->
     <div v-if="activeTab === 'tracks'">
-      <MusicCatalogGrid :items="tracks.map(t => ({ id: t.id, title: t.attributes?.title, artwork_url: t.attributes?.artworkUrl, duration_ms: t.attributes?.durationMs }))" :loading="loading" title="Gestion des Pistes" />
+      <MusicCatalogGrid
+        :items="tracks.map(t => ({ id: t.id, title: t.attributes?.title, artwork_url: t.attributes?.artworkUrl, duration_ms: t.attributes?.durationMs }))"
+        :loading="loading"
+        title="Gestion des Pistes"
+      />
     </div>
 
     <!-- Albums Tab -->
     <div v-if="activeTab === 'albums'">
       <v-card class="pa-4">
-        <h3 class="text-subtitle-1 font-weight-bold mb-3">Albums de l'extension</h3>
+        <h3 class="text-subtitle-1 font-weight-bold mb-3">
+          Albums de l'extension
+        </h3>
         <v-list density="compact">
-          <v-list-item v-for="album in albums" :key="album.id" :title="album.attributes?.title" :subtitle="`Année: ${album.attributes?.releaseYear || '—'}`" />
+          <v-list-item
+            v-for="album in albums"
+            :key="album.id"
+            :title="album.attributes?.title"
+            :subtitle="`Année: ${album.attributes?.releaseYear || '—'}`"
+          />
         </v-list>
-        <p v-if="albums.length === 0" class="text-medium-emphasis">Aucun album enregistré.</p>
+        <p
+          v-if="albums.length === 0"
+          class="text-medium-emphasis"
+        >
+          Aucun album enregistré.
+        </p>
       </v-card>
     </div>
 
     <!-- Artists Tab -->
     <div v-if="activeTab === 'artists'">
       <v-card class="pa-4">
-        <h3 class="text-subtitle-1 font-weight-bold mb-3">Artistes</h3>
+        <h3 class="text-subtitle-1 font-weight-bold mb-3">
+          Artistes
+        </h3>
         <v-list density="compact">
-          <v-list-item v-for="artist in artists" :key="artist.id" :title="artist.attributes?.name" :subtitle="artist.attributes?.slug" />
+          <v-list-item
+            v-for="artist in artists"
+            :key="artist.id"
+            :title="artist.attributes?.name"
+            :subtitle="artist.attributes?.slug"
+          />
         </v-list>
-        <p v-if="artists.length === 0" class="text-medium-emphasis">Aucun artiste enregistré.</p>
+        <p
+          v-if="artists.length === 0"
+          class="text-medium-emphasis"
+        >
+          Aucun artiste enregistré.
+        </p>
       </v-card>
     </div>
 
     <!-- Genres Tab -->
     <div v-if="activeTab === 'genres'">
       <v-card class="pa-4">
-        <h3 class="text-subtitle-1 font-weight-bold mb-3">Genres musicaux</h3>
+        <h3 class="text-subtitle-1 font-weight-bold mb-3">
+          Genres musicaux
+        </h3>
         <v-chip-group>
-          <v-chip v-for="genre in genres" :key="genre.id" class="ma-1">{{ genre.attributes?.name }}</v-chip>
+          <v-chip
+            v-for="genre in genres"
+            :key="genre.id"
+            class="ma-1"
+          >
+            {{ genre.attributes?.name }}
+          </v-chip>
         </v-chip-group>
-        <p v-if="genres.length === 0" class="text-medium-emphasis">Aucun genre enregistré.</p>
+        <p
+          v-if="genres.length === 0"
+          class="text-medium-emphasis"
+        >
+          Aucun genre enregistré.
+        </p>
       </v-card>
     </div>
 
@@ -194,36 +265,101 @@ onMounted(() => {
       <v-card>
         <v-card-title class="d-flex align-center justify-space-between">
           <span>Gestion des Utilisateurs de l'extension Music</span>
-          <v-btn color="success" size="small" prepend-icon="mdi-plus" @click="openCreateUserDialog">Ajouter un utilisateur</v-btn>
+          <v-btn
+            color="success"
+            size="small"
+            prepend-icon="mdi-plus"
+            @click="openCreateUserDialog"
+          >
+            Ajouter un utilisateur
+          </v-btn>
         </v-card-title>
-        <v-data-table :headers="userHeaders" :items="users.map(u => ({ id: u.id, name: u.attributes?.name, email: u.attributes?.email, role: u.attributes?.role, status: u.attributes?.status }))" :loading="loading">
+        <v-data-table
+          :headers="userHeaders"
+          :items="users.map(u => ({ id: u.id, name: u.attributes?.name, email: u.attributes?.email, role: u.attributes?.role, status: u.attributes?.status }))"
+          :loading="loading"
+        >
           <template #item.role="{ item }">
-            <v-chip size="small" color="success" variant="tonal">{{ item.role }}</v-chip>
+            <v-chip
+              size="small"
+              color="success"
+              variant="tonal"
+            >
+              {{ item.role }}
+            </v-chip>
           </template>
           <template #item.status="{ item }">
-            <v-chip size="small" :color="item.status === 'active' ? 'success' : 'error'" variant="flat">{{ item.status }}</v-chip>
+            <v-chip
+              size="small"
+              :color="item.status === 'active' ? 'success' : 'error'"
+              variant="flat"
+            >
+              {{ item.status }}
+            </v-chip>
           </template>
           <template #item.actions="{ item }">
-            <v-btn icon="mdi-pencil" size="small" variant="text" @click="openEditUserDialog(users.find(u => u.id === item.id))" />
-            <v-btn icon="mdi-delete" size="small" variant="text" color="error" @click="deleteUser(item)" />
+            <v-btn
+              icon="mdi-pencil"
+              size="small"
+              variant="text"
+              @click="openEditUserDialog(users.find(u => u.id === item.id))"
+            />
+            <v-btn
+              icon="mdi-delete"
+              size="small"
+              variant="text"
+              color="error"
+              @click="deleteUser(item)"
+            />
           </template>
         </v-data-table>
       </v-card>
     </div>
 
     <!-- User Edit Dialog -->
-    <v-dialog v-model="userDialogOpen" max-width="500">
+    <v-dialog
+      v-model="userDialogOpen"
+      max-width="500"
+    >
       <v-card :title="editingUser ? 'Modifier l\'utilisateur Music' : 'Ajouter un utilisateur Music'">
         <v-card-text>
-          <v-text-field v-model="userForm.name" label="Nom" class="mb-3" />
-          <v-text-field v-model="userForm.email" label="Email" type="email" class="mb-3" />
-          <v-select v-model="userForm.role" :items="['listener', 'artist', 'admin']" label="Rôle" class="mb-3" />
-          <v-select v-model="userForm.status" :items="['active', 'suspended']" label="Statut" />
+          <v-text-field
+            v-model="userForm.name"
+            label="Nom"
+            class="mb-3"
+          />
+          <v-text-field
+            v-model="userForm.email"
+            label="Email"
+            type="email"
+            class="mb-3"
+          />
+          <v-select
+            v-model="userForm.role"
+            :items="['listener', 'artist', 'admin']"
+            label="Rôle"
+            class="mb-3"
+          />
+          <v-select
+            v-model="userForm.status"
+            :items="['active', 'suspended']"
+            label="Statut"
+          />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn variant="text" @click="userDialogOpen = false">Annuler</v-btn>
-          <v-btn color="success" @click="saveUser">Enregistrer</v-btn>
+          <v-btn
+            variant="text"
+            @click="userDialogOpen = false"
+          >
+            Annuler
+          </v-btn>
+          <v-btn
+            color="success"
+            @click="saveUser"
+          >
+            Enregistrer
+          </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>

@@ -4,7 +4,40 @@
  * Entry point exporting design tokens and shared UI/UX components.
  */
 
-export { designTokens, type DesignTokens } from './tokens/design-tokens'
-export { colors, typography, spacing, radius, elevation } from './tokens/design-tokens'
-
-export * from './components'
+export {
+  colors,
+  darkColors,
+  designTokens,
+  elevation,
+  radius,
+  spacing,
+  stylesheetScale,
+  stylesheetTokens,
+  themes,
+  typography,
+  type DesignTokens,
+} from './tokens/design-tokens'
+export {
+  resolveEffectiveTheme,
+  type EffectiveThemeName,
+  type SystemColorScheme,
+  type ThemePreference,
+} from './theme/theme-resolution'
+export {
+  PixelyCalendar,
+  PixelyCard,
+  PixelyCodeBlock,
+  PixelyEmptyState,
+  PixelyIllustrationState,
+  PixelyLogo,
+  PixelyPageHeader,
+  PixelyPasswordField,
+  PixelyPublicHeader,
+  PixelyStatCard,
+  PixelySymbol,
+  PixelyWordmark,
+} from './components'
+export type {
+  PixelyCardProps,
+  PixelyStatCardProps,
+} from './components'

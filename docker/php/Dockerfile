@@ -10,11 +10,16 @@ RUN apt-get update && apt-get install -y \
     libonig-dev \
     libxml2-dev \
     libzip-dev \
+    ffmpeg \
+    python3 \
     zip \
     unzip \
     # Docker CLI client so `pixely:verify-front` can reach the Node container
     # through the mounted Docker socket (see docker-compose.yml `app` service).
     docker.io
+# Install yt-dlp binary
+RUN curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp \
+    && chmod a+rx /usr/local/bin/yt-dlp
 # Configure GD
 RUN docker-php-ext-configure gd \
     --with-freetype \

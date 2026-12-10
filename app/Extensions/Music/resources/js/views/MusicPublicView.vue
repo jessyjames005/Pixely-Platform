@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import { translate as t } from '@shared/plugins/i18n'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { useEngagementStore } from '@core/users/store/engagement.store'
+import { PixelyPublicHeader } from '@design-system'
+import { extensionAccents } from '@design-system/tokens/design-tokens'
 
 interface TrackItem {
   id: number | string
@@ -34,6 +36,9 @@ interface SectionItem {
   playlists: CategoryItem[]
 }
 
+type ProviderNotice = 'lyrics_not_approved' | 'lyrics_unavailable' | 'youtube_unavailable'
+type LyricsProviderNotice = Exclude<ProviderNotice, 'youtube_unavailable'>
+
 const router = useRouter()
 const authStore = useAuthStore()
 const engagementStore = useEngagementStore()
@@ -53,6 +58,17 @@ const duration = ref(180)
 const searchQuery = ref('')
 const sections = ref<SectionItem[]>([])
 const expandedSectionId = ref<string | null>(null)
+// Separate provider state preserves the other notice when one provider recovers or fails.
+const lyricsProviderNotice = ref<LyricsProviderNotice | null>(null)
+const youtubeProviderUnavailable = ref(false)
+const providerNotice = computed<ProviderNotice | null>(() =>
+  lyricsProviderNotice.value ?? (youtubeProviderUnavailable.value ? 'youtube_unavailable' : null),
+)
+const searchLoading = ref(false)
+const categoryLoading = ref(false)
+const categoryLoadFailed = ref(false)
+let categoryRequestId = 0
+let searchRequestId = 0
 let ytPlayer: any = null
 let progressTimer: number | null = null
 
@@ -60,9 +76,55 @@ let progressTimer: number | null = null
 const lyricsModalOpen = ref(false)
 const lyricsLoading = ref(false)
 const lyricsData = ref<any>(null)
+const lyricsNoMatch = ref(false)
+const lyricsRequestFailed = ref(false)
+const lyricsRequestFailureNotice = ref<'lyrics_not_approved' | 'lyrics_unavailable' | null>(null)
 const lyricsAvailability = reactive<Record<string, boolean>>({})
 
 const volume = ref(1)
+
+// Keep provider failures in one page-level notice instead of repeating them in each track menu.
+const providerNoticeText = computed(() => {
+  if (providerNotice.value === 'lyrics_not_approved') {
+    return t(
+      'music.music.msg.public_lyrics_not_approved',
+      'Public lyrics are unavailable because no rights-approved provider is configured.',
+    )
+  }
+  if (providerNotice.value === 'lyrics_unavailable') {
+    return t(
+      'music.music.msg.public_lyrics_provider_unavailable',
+      'Public lyrics are temporarily unavailable. Please try again later.',
+    )
+  }
+  if (providerNotice.value === 'youtube_unavailable') {
+    return t(
+      'music.music.msg.youtube_provider_unavailable',
+      'YouTube Music content is temporarily unavailable. Please try again later.',
+    )
+  }
+  return ''
+})
+
+function markLyricsProviderFailure(status: number, code?: string): 'lyrics_not_approved' | 'lyrics_unavailable' {
+  const notice = status === 403 || code === 'NO_PUBLIC_LYRICS_PROVIDER_APPROVED'
+    ? 'lyrics_not_approved'
+    : 'lyrics_unavailable'
+  lyricsProviderNotice.value = notice
+  return notice
+}
+
+function clearLyricsProviderNotice(): void {
+  lyricsProviderNotice.value = null
+}
+
+function markYouTubeProviderFailure(): void {
+  youtubeProviderUnavailable.value = true
+}
+
+function clearYouTubeProviderNotice(): void {
+  youtubeProviderUnavailable.value = false
+}
 
 const baseList = computed(() => {
   if (selectedCategory.value && selectedCategory.value.tracks) {
@@ -96,6 +158,8 @@ const favoritedTrackIds = computed(() => new Set(
 
 async function fetchData(): Promise<void> {
   loading.value = true
+  videos.value = []
+  sections.value = []
   try {
     await Promise.all([loadTracks(), loadDefaultPlaylist(), fetchSections()])
     if (authStore.user) {
@@ -118,46 +182,63 @@ async function loadTracks(): Promise<void> {
 }
 
 async function loadDefaultPlaylist(): Promise<void> {
-  const res = await fetch('/api/v1/public/music/playlist-videos?playlistId=RDCLAK5uy_ly6s4irLuZAcjEDwJmqcA_UtSipMyGgbQ')
-  if (res.ok) {
+  try {
+    const res = await fetch('/api/v1/public/music/playlist-videos?playlistId=RDCLAK5uy_ly6s4irLuZAcjEDwJmqcA_UtSipMyGgbQ')
+    if (!res.ok) {
+      videos.value = []
+      markYouTubeProviderFailure()
+      return
+    }
+
     const data = await res.json()
     const items = (data.data ?? data) as TrackItem[]
     videos.value = items
+    clearYouTubeProviderNotice()
     for (const t of items) {
       checkLyricsAvailability(t)
     }
     if (!currentTrack.value && items.length) {
-      selectTrack(items[0])
+      // Preload the first title as a cue so the player remains paused until a visitor presses play.
+      selectTrack(items[0], false)
     }
+  } catch {
+    videos.value = []
+    markYouTubeProviderFailure()
   }
 }
 
 async function fetchSections(): Promise<void> {
+  sections.value = []
   try {
     const res = await fetch('/api/v1/public/music/playlists')
-    if (res.ok) {
-      const data = await res.json()
-      const list = (data.data ?? data) as Array<Record<string, unknown>>
-      const palette = ['#ff4d4d', '#00d26a', '#7c3aed', '#f59e0b', '#ec4899', '#1e90ff', '#10b981', '#ef4444']
-      sections.value = list.map((s, sIdx) => {
-        const items = ((s as any).playlists ?? []) as Array<Record<string, unknown>>
-        return {
-          id: String(s.id ?? sIdx),
-          title: String(s.title ?? 'Section'),
-          playlists: items.map((p, idx) => ({
-            id: String(p.id ?? idx),
-            title: String(p.title ?? 'Playlist'),
-            subtitle: String(p.subtitle ?? 'YouTube Music'),
-            description: String(p.description ?? ''),
-            color: palette[idx % palette.length],
-            image: String(p.image ?? ''),
-            playlistId: String(p.playlistId ?? p.id ?? ''),
-          })),
-        } as SectionItem
-      })
+    if (!res.ok) {
+      markYouTubeProviderFailure()
+      return
     }
+
+    const data = await res.json()
+    const list = (data.data ?? data) as Array<Record<string, unknown>>
+    const palette = ['#ff4d4d', '#00d26a', '#7c3aed', '#f59e0b', '#ec4899', '#1e90ff', '#10b981', '#ef4444']
+    sections.value = list.map((s, sIdx) => {
+      const items = ((s as any).playlists ?? []) as Array<Record<string, unknown>>
+      return {
+        id: String(s.id ?? sIdx),
+        title: String(s.title ?? 'Section'),
+        playlists: items.map((p, idx) => ({
+          id: String(p.id ?? idx),
+          title: String(p.title ?? 'Playlist'),
+          subtitle: String(p.subtitle ?? 'YouTube Music'),
+          description: String(p.description ?? ''),
+          color: palette[idx % palette.length],
+          image: String(p.image ?? ''),
+          playlistId: String(p.playlistId ?? p.id ?? ''),
+        })),
+      } as SectionItem
+    })
+    clearYouTubeProviderNotice()
   } catch {
     sections.value = []
+    markYouTubeProviderFailure()
   }
 }
 
@@ -170,14 +251,23 @@ async function checkLyricsAvailability(track: TrackItem): Promise<void> {
     const res = await fetch(`/api/v1/public/lyrics/available?artist=${encodeURIComponent(artist)}&song=${encodeURIComponent(title)}`, {
       headers: { 'Accept': 'application/vnd.api+json' }
     })
-    if (res.ok) {
-      const json = await res.json()
-      lyricsAvailability[key] = Boolean(json.available)
-    } else {
+    const json = await res.json().catch(() => ({})) as { available?: unknown; code?: string }
+    if (!res.ok) {
       lyricsAvailability[key] = false
+      markLyricsProviderFailure(res.status, json.code)
+      return
     }
+
+    if (typeof json.available !== 'boolean') {
+      lyricsAvailability[key] = false
+      markLyricsProviderFailure(503)
+      return
+    }
+    lyricsAvailability[key] = json.available
+    clearLyricsProviderNotice()
   } catch {
     lyricsAvailability[key] = false
+    markLyricsProviderFailure(503)
   }
 }
 
@@ -189,18 +279,32 @@ async function openLyrics(track: TrackItem): Promise<void> {
   lyricsModalOpen.value = true
   lyricsLoading.value = true
   lyricsData.value = null
+  lyricsNoMatch.value = false
+  lyricsRequestFailed.value = false
+  lyricsRequestFailureNotice.value = null
   try {
     const artist = track.artist?.name ?? 'Unknown Artist'
     const title = track.title ?? 'Unknown Track'
     const res = await fetch(`/api/v1/public/lyrics?artist=${encodeURIComponent(artist)}&song=${encodeURIComponent(title)}&timestamps=true`, {
       headers: { 'Accept': 'application/vnd.api+json' }
     })
-    if (res.ok) {
-      const json = await res.json()
-      lyricsData.value = json.data ?? json
+    const json = await res.json().catch(() => ({})) as { status?: string; data?: any; code?: string }
+    if (!res.ok) {
+      lyricsRequestFailed.value = true
+      lyricsRequestFailureNotice.value = markLyricsProviderFailure(res.status, json.code)
+      return
     }
+
+    clearLyricsProviderNotice()
+    if (json.status === 'no_match') {
+      lyricsNoMatch.value = true
+      lyricsAvailability[String(track.id)] = false
+      return
+    }
+    lyricsData.value = json.data ?? json
   } catch {
-    lyricsData.value = { lyrics: 'Erreur lors de la récupération des paroles.' }
+    lyricsRequestFailed.value = true
+    lyricsRequestFailureNotice.value = markLyricsProviderFailure(503)
   } finally {
     lyricsLoading.value = false
   }
@@ -228,7 +332,7 @@ function destroyPlayer(): void {
   }
 }
 
-function initPlayer(videoId?: string): void {
+function initPlayer(videoId?: string, autoplay = true): void {
   destroyPlayer()
   const el = document.getElementById('yt-player')
   if (!el) return
@@ -237,7 +341,7 @@ function initPlayer(videoId?: string): void {
     width: '100%',
     videoId: videoId ?? '',
     playerVars: {
-      autoplay: 0,
+      autoplay: autoplay ? 1 : 0,
       controls: 1,
       rel: 0,
       showinfo: 0,
@@ -277,12 +381,15 @@ function initPlayer(videoId?: string): void {
   })
 }
 
-function loadVideo(videoId: string): void {
+function loadVideo(videoId: string, autoplay = true): void {
   if (!ytPlayer) {
-    initPlayer(videoId)
+    initPlayer(videoId, autoplay)
     return
   }
-  try { ytPlayer.loadVideoById(videoId) } catch { /* ignore */ }
+  try {
+    if (autoplay) ytPlayer.loadVideoById(videoId)
+    else ytPlayer.cueVideoById(videoId)
+  } catch { /* ignore */ }
 }
 
 function startProgressTimer(): void {
@@ -309,17 +416,37 @@ async function searchYouTube(): Promise<void> {
     await fetchData()
     return
   }
-  const res = await fetch('/api/v1/public/music/youtube-search?q=' + encodeURIComponent(searchQuery.value))
-  if (res.ok) {
+
+  const targetList = activeTab.value === 'videos' ? videos : tracks
+  const requestId = ++searchRequestId
+  targetList.value = []
+  searchLoading.value = true
+  try {
+    const res = await fetch('/api/v1/public/music/youtube-search?q=' + encodeURIComponent(searchQuery.value))
+    if (!res.ok) {
+      if (requestId === searchRequestId) {
+        markYouTubeProviderFailure()
+      }
+      return
+    }
+
     const data = await res.json()
     const items = (data.data ?? data) as TrackItem[]
+    // A slow response from an earlier query must not replace the current results.
+    if (requestId !== searchRequestId) return
+    clearYouTubeProviderNotice()
     for (const t of items) {
       checkLyricsAvailability(t)
     }
-    if (activeTab.value === 'videos') {
-      videos.value = items
-    } else {
-      tracks.value = items
+    targetList.value = items
+  } catch {
+    if (requestId === searchRequestId) {
+      targetList.value = []
+      markYouTubeProviderFailure()
+    }
+  } finally {
+    if (requestId === searchRequestId) {
+      searchLoading.value = false
     }
   }
 }
@@ -351,19 +478,21 @@ async function toggleFavorite(track: TrackItem | null | undefined): Promise<void
   }
 }
 
-function selectTrack(track: TrackItem): void {
+function selectTrack(track: TrackItem, autoplay = true): void {
   currentTrack.value = track
-  isPlaying.value = true
+  isPlaying.value = autoplay
   currentTime.value = 0
   duration.value = track.duration_ms ? track.duration_ms / 1000 : 224
   checkLyricsAvailability(track)
   nextTick(() => {
     const videoId = track.youtube_video_id ?? ''
     if (!videoId) return
-    loadVideo(videoId)
-    setTimeout(() => {
-      try { ytPlayer?.playVideo() } catch { /* ignore */ }
-    }, 300)
+    loadVideo(videoId, autoplay)
+    if (autoplay) {
+      setTimeout(() => {
+        try { ytPlayer?.playVideo() } catch { /* ignore */ }
+      }, 300)
+    }
   })
 }
 
@@ -387,12 +516,34 @@ function seekTo(event: MouseEvent): void {
   try { ytPlayer?.seekTo(seconds, true) } catch { /* ignore */ }
 }
 
+// Let keyboard users nudge the fixed player timeline in five-second increments.
+function seekBy(offsetSeconds: number): void {
+  currentTime.value = Math.min(Math.max(currentTime.value + offsetSeconds, 0), duration.value)
+  try { ytPlayer?.seekTo(currentTime.value, true) } catch { /* ignore */ }
+}
+
 function toggleShuffle(): void {
   isShuffled.value = !isShuffled.value
 }
 
 function toggleRepeat(): void {
   isRepeating.value = !isRepeating.value
+}
+
+function toggleMute(): void {
+  volume.value = volume.value > 0 ? 0 : 1
+}
+
+async function toggleFullscreen(): Promise<void> {
+  const playerFrame = ytPlayer?.getIframe() as HTMLElement | undefined
+  if (!playerFrame) return
+
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await playerFrame.requestFullscreen()
+  } catch {
+    // Keep playback controls usable when the browser blocks fullscreen access.
+  }
 }
 
 function nextTrack(): void {
@@ -462,21 +613,49 @@ function decodeHtml(text: string | null | undefined): string {
 
 async function openCategory(cat: CategoryItem): Promise<void> {
   selectedCategory.value = cat
+  const requestId = ++categoryRequestId
+  categoryLoading.value = true
+  categoryLoadFailed.value = false
+  cat.tracks = []
   let url = '/api/v1/public/music/youtube-search?q=' + encodeURIComponent(cat.searchQuery || decodeHtml(cat.title))
   if (cat.playlistId) {
     url = '/api/v1/public/music/playlist-videos?playlistId=' + cat.playlistId
   }
-  const res = await fetch(url)
-  if (res.ok) {
+
+  try {
+    const res = await fetch(url)
+    if (!res.ok) {
+      if (requestId === categoryRequestId) {
+        categoryLoadFailed.value = true
+        markYouTubeProviderFailure()
+      }
+      return
+    }
+
     const data = await res.json()
+    if (requestId !== categoryRequestId) return
     cat.tracks = (data.data ?? data) as TrackItem[]
+    clearYouTubeProviderNotice()
     for (const t of (cat.tracks ?? [])) {
       checkLyricsAvailability(t)
+    }
+  } catch {
+    if (requestId === categoryRequestId) {
+      cat.tracks = []
+      categoryLoadFailed.value = true
+      markYouTubeProviderFailure()
+    }
+  } finally {
+    if (requestId === categoryRequestId) {
+      categoryLoading.value = false
     }
   }
 }
 
 function closeCategory(): void {
+  categoryRequestId += 1
+  categoryLoading.value = false
+  categoryLoadFailed.value = false
   selectedCategory.value = null
 }
 
@@ -509,16 +688,29 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="zm-app">
-    <h1 class="sr-only">Pixely Music</h1>
-    <header class="zm-header" role="banner">
-      <div class="zm-header-left">
-        <div class="zm-brand" data-testid="zm-brand" role="link" tabindex="0" @click="closeCategory">
-          <div class="zm-brand-mark">PM</div>
-          <span class="zm-brand-name">Pixely</span>
-          <span class="zm-brand-suffix">Music</span>
-        </div>
-        <nav class="zm-nav-tabs">
+  <div
+    class="zm-app"
+    :style="{ '--music-accent': extensionAccents.light.music.primary }"
+  >
+    <h1 class="sr-only">
+      Pixely Music
+    </h1>
+    <PixelyPublicHeader
+      v-model:search-query="searchQuery"
+      home-to="/pixely-music"
+      extension-name="Music"
+      :extension-accent="extensionAccents.light.music.primary"
+      search-placeholder="Rechercher musiques ou vidéos YouTube..."
+      :is-authenticated="Boolean(authStore.user)"
+      :user-name="authStore.user?.name"
+      @search="searchYouTube"
+      @login="router.push({ name: 'music.login' })"
+      @register="router.push({ name: 'music.register' })"
+      @logout="authStore.logout(); router.push('/pixely-music')"
+      @profile="router.push('/admin/profile')"
+    >
+      <template #nav>
+        <div class="zm-nav-tabs">
           <button
             class="zm-nav-tab"
             :class="{ active: activeTab === 'videos' && !selectedCategory }"
@@ -533,57 +725,37 @@ onUnmounted(() => {
           >
             Musiques
           </button>
-        </nav>
-      </div>
-
-      <div class="zm-header-center">
-        <div class="zm-search">
-          <v-icon size="18" color="#6b7280">mdi-magnify</v-icon>
-          <input
-            type="search"
-            class="zm-search-input"
-            v-model="searchQuery"
-            @keyup.enter="searchYouTube"
-            placeholder="Rechercher musiques ou vidéos YouTube..."
-          />
         </div>
-      </div>
-
-      <div class="zm-header-right">
-        <v-btn
-          variant="text"
-          size="small"
-          class="zm-btn-login"
-          @click="router.push({ name: 'music.login' })"
-        >
-          Connexion
-        </v-btn>
-        <v-btn
-          color="#00d26a"
-          variant="tonal"
-          size="small"
-          class="zm-btn-signup"
-          @click="router.push({ name: 'music.register' })"
-        >
-          S'inscrire
-        </v-btn>
-      </div>
-    </header>
+      </template>
+    </PixelyPublicHeader>
 
     <div class="zm-shell">
-      <aside class="zm-sidebar" data-testid="now-playing-section">
-        <h2 class="zm-sidebar-title">En lecture</h2>
+      <aside
+        class="zm-sidebar"
+        data-testid="now-playing-section"
+      >
+        <h2 class="zm-sidebar-title">
+          En lecture
+        </h2>
 
         <div class="zm-now-playing-card">
           <div class="zm-now-playing-art">
-            <div id="yt-player" class="zm-art zm-iframe"></div>
+            <div
+              id="yt-player"
+              class="zm-art zm-iframe"
+            />
             <img
               v-if="!currentTrack?.youtube_video_id && currentTrack?.artwork_url"
               :src="currentTrack.artwork_url"
               :alt="currentTrack.title"
               class="zm-art"
-            />
-            <div v-if="!currentTrack" class="zm-art zm-art-empty">🎵</div>
+            >
+            <div
+              v-if="!currentTrack"
+              class="zm-art zm-art-empty"
+            >
+              🎵
+            </div>
           </div>
         </div>
 
@@ -601,21 +773,46 @@ onUnmounted(() => {
               @click="selectTrack(item)"
             >
               <div class="zm-queue-thumb">
-                <img v-if="item.artwork_url" :src="item.artwork_url" class="zm-art" />
-                <div v-else class="zm-art zm-art-empty">🎵</div>
+                <img
+                  v-if="item.artwork_url"
+                  :src="item.artwork_url"
+                  class="zm-art"
+                >
+                <div
+                  v-else
+                  class="zm-art zm-art-empty"
+                >
+                  🎵
+                </div>
               </div>
               <div class="zm-queue-info">
-                <div class="zm-queue-title">{{ decodeHtml(item.title) }}</div>
-                <div class="zm-queue-artist">{{ decodeHtml(item.artist?.name ?? 'Inconnu') }}</div>
+                <div class="zm-queue-title">
+                  {{ decodeHtml(item.title) }}
+                </div>
+                <div class="zm-queue-artist">
+                  {{ decodeHtml(item.artist?.name ?? 'Inconnu') }}
+                </div>
               </div>
               <v-menu>
-                <template v-slot:activator="{ props }">
-                  <v-btn v-bind="props" variant="text" icon size="x-small" color="#9ca3af" @click.stop>
-                    <v-icon size="14">mdi-dots-vertical</v-icon>
+                <template #activator="{ props }">
+                  <v-btn
+                    v-bind="props"
+                    variant="text"
+                    icon
+                    size="x-small"
+                    color="#9ca3af"
+                    @click.stop
+                  >
+                    <v-icon size="14">
+                      mdi-dots-vertical
+                    </v-icon>
                   </v-btn>
                 </template>
                 <v-list density="compact">
-                  <v-list-item v-if="hasLyrics(item)" @click="openLyrics(item)">
+                  <v-list-item
+                    v-if="hasLyrics(item)"
+                    @click="openLyrics(item)"
+                  >
                     <v-list-item-title>Paroles</v-list-item-title>
                   </v-list-item>
                   <v-list-item @click="removeFromQueue(item)">
@@ -629,31 +826,92 @@ onUnmounted(() => {
       </aside>
 
       <main class="zm-content">
+        <v-alert
+          v-if="providerNotice"
+          type="warning"
+          variant="tonal"
+          class="mb-4"
+          data-testid="music-provider-notice"
+        >
+          {{ providerNoticeText }}
+        </v-alert>
+
         <!-- Category Detail View (Playlist View) -->
-        <div v-if="selectedCategory" class="zm-playlist-detail">
+        <div
+          v-if="selectedCategory"
+          class="zm-playlist-detail"
+        >
           <div class="zm-playlist-header">
-            <div class="zm-playlist-cover" :style="{ backgroundImage: `url('${selectedCategory.image}')` }"></div>
+            <div
+              class="zm-playlist-cover"
+              :style="{ backgroundImage: `url('${selectedCategory.image}')` }"
+            />
             <div class="zm-playlist-meta">
-              <button class="zm-back-btn" @click="closeCategory">← Retour</button>
-              <h2 class="zm-playlist-title">{{ decodeHtml(selectedCategory.title) }}</h2>
-              <p class="zm-playlist-desc">{{ decodeHtml(selectedCategory.description) }}</p>
+              <button
+                class="zm-back-btn"
+                @click="closeCategory"
+              >
+                ← Retour
+              </button>
+              <h2 class="zm-playlist-title">
+                {{ decodeHtml(selectedCategory.title) }}
+              </h2>
+              <p class="zm-playlist-desc">
+                {{ decodeHtml(selectedCategory.description) }}
+              </p>
               <div class="zm-playlist-stats">
                 <span>{{ selectedCategoryTotal.count }} titres</span>
                 <span>•</span>
                 <span>{{ selectedCategoryTotal.total }}</span>
               </div>
               <div class="zm-playlist-actions">
-                <v-btn color="#00d26a" class="zm-play-all-btn" @click="selectedCategory.tracks?.length && selectTrack(selectedCategory.tracks[0])">
-                  <v-icon left>mdi-play</v-icon> Lire
+                <v-btn
+                  :color="extensionAccents.light.music.primary"
+                  class="zm-play-all-btn text-white"
+                  @click="selectedCategory.tracks?.length && selectTrack(selectedCategory.tracks[0])"
+                >
+                  <v-icon left>
+                    mdi-play
+                  </v-icon> Lire
                 </v-btn>
-                <v-btn v-if="authStore.user" variant="outlined" class="zm-action-btn" @click="selectedCategory.tracks?.forEach(t => addToQueue(t))">
-                  <v-icon left>mdi-plus</v-icon> Ajouter à la liste
+                <v-btn
+                  v-if="authStore.user"
+                  variant="outlined"
+                  class="zm-action-btn"
+                  @click="selectedCategory.tracks?.forEach(t => addToQueue(t))"
+                >
+                  <v-icon left>
+                    mdi-plus
+                  </v-icon> Ajouter à la liste
                 </v-btn>
               </div>
             </div>
           </div>
 
-          <div class="zm-tracks-table">
+          <div
+            v-if="categoryLoading"
+            class="zm-empty"
+            role="status"
+          >
+            {{ t('music.music.msg.youtube_playlist_loading', 'Loading playlist…') }}
+          </div>
+          <div
+            v-else-if="categoryLoadFailed"
+            class="zm-empty"
+            role="alert"
+          >
+            {{ t('music.music.msg.youtube_playlist_unavailable', 'This playlist could not be loaded right now.') }}
+          </div>
+          <div
+            v-else-if="!selectedCategory.tracks?.length"
+            class="zm-empty"
+          >
+            {{ t('music.music.msg.youtube_playlist_empty', 'This playlist has no tracks.') }}
+          </div>
+          <div
+            v-else
+            class="zm-tracks-table"
+          >
             <div class="zm-table-header">
               <span class="col-num">#</span>
               <span class="col-title">Titre</span>
@@ -670,20 +928,35 @@ onUnmounted(() => {
             >
               <span class="col-num">{{ idx + 1 }}</span>
               <span class="col-title">
-                <img v-if="track.artwork_url" :src="track.artwork_url" class="zm-row-thumb" />
+                <img
+                  v-if="track.artwork_url"
+                  :src="track.artwork_url"
+                  class="zm-row-thumb"
+                >
                 {{ decodeHtml(track.title) }}
               </span>
               <span class="col-artist">{{ decodeHtml(track.artist?.name ?? 'Inconnu') }}</span>
               <span class="col-duration">{{ formatMs(track.duration_ms) }}</span>
-              <span class="col-action" @click.stop>
+              <span
+                class="col-action"
+                @click.stop
+              >
                 <v-menu>
-                  <template v-slot:activator="{ props }">
-                    <v-btn v-bind="props" variant="text" icon size="small">
+                  <template #activator="{ props }">
+                    <v-btn
+                      v-bind="props"
+                      variant="text"
+                      icon
+                      size="small"
+                    >
                       <v-icon>mdi-dots-vertical</v-icon>
                     </v-btn>
                   </template>
                   <v-list density="compact">
-                    <v-list-item v-if="hasLyrics(track)" @click="openLyrics(track)">
+                    <v-list-item
+                      v-if="hasLyrics(track)"
+                      @click="openLyrics(track)"
+                    >
                       <v-list-item-title>Paroles</v-list-item-title>
                     </v-list-item>
                     <v-list-item @click="playNext(track)">
@@ -702,117 +975,369 @@ onUnmounted(() => {
         <!-- Home Categories & Grid View -->
         <div v-else>
           <template v-if="activeTab === 'videos'">
-          <section
-            v-for="section in sections"
-            :key="section.id"
-            class="zm-category-section"
-          >
-            <div class="zm-section-header">
-              <h2 class="zm-section-title">{{ section.title }}</h2>
-            </div>
-            <div class="zm-section-cards">
-              <div
-                v-for="cat in visiblePlaylists(section)"
-                :key="cat.id"
-                class="zm-category-card decade-card"
-                @click="openCategory(cat)"
-              >
-                <div class="zm-category-art" :style="{ backgroundImage: `url('${cat.image}')` }"></div>
-                <div class="zm-category-overlay"></div>
-                <div class="zm-category-content">
-                  <div class="zm-category-title">{{ decodeHtml(cat.title) }}</div>
-                  <div class="zm-category-subtitle">{{ decodeHtml(cat.subtitle) }}</div>
-                </div>
-                <div class="zm-category-play">▶</div>
+            <section
+              v-for="section in sections"
+              :key="section.id"
+              class="zm-category-section"
+            >
+              <div class="zm-section-header">
+                <h2 class="zm-section-title">
+                  {{ section.title }}
+                </h2>
               </div>
-              <div
-                v-if="section.playlists.length > 5 && expandedSectionId !== section.id"
-                class="zm-category-card zm-card-see-more decade-card"
-                @click="expandedSectionId = section.id"
-              >
-                <div class="zm-see-more-inner">
-                  <span class="zm-see-more-title">Voir plus</span>
-                  <span class="zm-see-more-sub">+{{ section.playlists.length - 5 }} playlists</span>
+              <div class="zm-section-cards">
+                <div
+                  v-for="cat in visiblePlaylists(section)"
+                  :key="cat.id"
+                  class="zm-category-card decade-card"
+                  @click="openCategory(cat)"
+                >
+                  <div
+                    class="zm-category-art"
+                    :style="{ backgroundImage: `url('${cat.image}')` }"
+                  />
+                  <div class="zm-category-overlay" />
+                  <div class="zm-category-content">
+                    <div class="zm-category-title">
+                      {{ decodeHtml(cat.title) }}
+                    </div>
+                    <div class="zm-category-subtitle">
+                      {{ decodeHtml(cat.subtitle) }}
+                    </div>
+                  </div>
+                  <div class="zm-category-play">
+                    ▶
+                  </div>
+                </div>
+                <div
+                  v-if="section.playlists.length > 5 && expandedSectionId !== section.id"
+                  class="zm-category-card zm-card-see-more decade-card"
+                  @click="expandedSectionId = section.id"
+                >
+                  <div class="zm-see-more-inner">
+                    <span class="zm-see-more-title">Voir plus</span>
+                    <span class="zm-see-more-sub">+{{ section.playlists.length - 5 }} playlists</span>
+                  </div>
                 </div>
               </div>
+            </section>
+            <div
+              v-if="sections.length === 0 && providerNotice !== 'youtube_unavailable'"
+              class="zm-empty"
+            >
+              Aucune catégorie YouTube disponible pour le moment.
             </div>
-          </section>
-          <div v-if="sections.length === 0" class="zm-empty">
-            Aucune catégorie YouTube disponible pour le moment.
-          </div>
 
-          <section v-if="activeTab === 'videos'" class="zm-category-section" style="margin-top: 2rem;">
-            <div class="zm-section-header">
-              <h2 class="zm-section-title">Top Charts</h2>
-            </div>
-            <div class="zm-small-cards-grid top-charts-grid">
-              <div
-                v-for="item in baseList"
-                :key="item.id"
-                class="zm-small-card album-card"
-                @click="selectTrack(item)"
-              >
-                <div class="zm-small-card-art">
-                  <img v-if="item.artwork_url" :src="item.artwork_url" :alt="decodeHtml(item.title)" class="zm-art" />
-                  <div v-else class="zm-art zm-art-empty">💿</div>
-                  <div class="zm-small-play-badge">▶</div>
-                </div>
-                <div class="zm-small-card-title">{{ decodeHtml(item.title) }}</div>
-                <div class="zm-small-card-artist">{{ decodeHtml(item.artist?.name ?? '') }}</div>
+            <section
+              v-if="activeTab === 'videos'"
+              class="zm-category-section"
+              style="margin-top: 2rem;"
+            >
+              <div class="zm-section-header">
+                <h2 class="zm-section-title">
+                  Top Charts
+                </h2>
               </div>
-            </div>
-          </section>
+              <div
+                v-if="searchLoading"
+                class="zm-empty"
+                role="status"
+              >
+                {{ t('music.music.msg.youtube_search_loading', 'Searching YouTube Music…') }}
+              </div>
+              <div class="zm-small-cards-grid top-charts-grid">
+                <div
+                  v-for="item in baseList"
+                  :key="item.id"
+                  class="zm-small-card album-card"
+                  @click="selectTrack(item)"
+                >
+                  <div class="zm-small-card-art">
+                    <img
+                      v-if="item.artwork_url"
+                      :src="item.artwork_url"
+                      :alt="decodeHtml(item.title)"
+                      class="zm-art"
+                    >
+                    <div
+                      v-else
+                      class="zm-art zm-art-empty"
+                    >
+                      💿
+                    </div>
+                    <div class="zm-small-play-badge">
+                      ▶
+                    </div>
+                  </div>
+                  <div class="zm-small-card-title">
+                    {{ decodeHtml(item.title) }}
+                  </div>
+                  <div class="zm-small-card-artist">
+                    {{ decodeHtml(item.artist?.name ?? '') }}
+                  </div>
+                </div>
+              </div>
+            </section>
           </template>
-          <div v-if="activeTab !== 'videos'" class="zm-empty">Le catalogue Musiques arrive bientôt.</div>
+          <div
+            v-if="activeTab !== 'videos'"
+            class="zm-empty"
+          >
+            Le catalogue Musiques arrive bientôt.
+          </div>
         </div>
       </main>
     </div>
 
     <!-- Lyrics Modal -->
-    <v-dialog v-model="lyricsModalOpen" max-width="650">
+    <v-dialog
+      v-model="lyricsModalOpen"
+      max-width="650"
+    >
       <v-card class="pa-4">
         <v-card-title class="d-flex align-center justify-space-between">
           <span>Paroles — {{ lyricsData?.title || 'Chanson' }}</span>
-          <v-btn icon="mdi-close" variant="text" size="small" @click="lyricsModalOpen = false" />
+          <v-btn
+            icon="mdi-close"
+            variant="text"
+            size="small"
+            @click="lyricsModalOpen = false"
+          />
         </v-card-title>
         <v-card-text style="max-height: 60vh; overflow-y: auto;">
-          <div v-if="lyricsLoading" class="text-center py-6">
-            <v-progress-circular indeterminate color="success" />
-            <p class="text-medium-emphasis mt-2">Recherche des paroles...</p>
+          <div
+            v-if="lyricsLoading"
+            class="text-center py-6"
+          >
+            <v-progress-circular
+              indeterminate
+              color="success"
+            />
+            <p class="text-medium-emphasis mt-2">
+              Recherche des paroles...
+            </p>
           </div>
           <div v-else-if="lyricsData">
-            <div class="text-subtitle-2 text-medium-emphasis mb-2">Artiste : {{ lyricsData.artist }} | Source : {{ lyricsData.source }}</div>
+            <div class="text-subtitle-2 text-medium-emphasis mb-2">
+              Artiste : {{ lyricsData.artist }} | Source : {{ lyricsData.source }}
+            </div>
             <pre style="white-space: pre-wrap; font-family: inherit; font-size: 0.95rem; line-height: 1.6;">{{ lyricsData.lyrics }}</pre>
           </div>
-          <div v-else class="text-center py-6 text-medium-emphasis">
+          <div
+            v-else-if="lyricsNoMatch"
+            class="text-center py-6 text-medium-emphasis"
+            role="status"
+          >
+            {{ t('music.music.msg.public_lyrics_no_match', 'No lyrics were found for this track.') }}
+          </div>
+          <div
+            v-else-if="lyricsRequestFailed"
+            class="text-center py-6 text-medium-emphasis"
+            role="alert"
+          >
+            {{ lyricsRequestFailureNotice === 'lyrics_not_approved'
+              ? t('music.music.msg.public_lyrics_not_approved', 'Public lyrics are unavailable because no rights-approved provider is configured.')
+              : t('music.music.msg.public_lyrics_provider_unavailable', 'Public lyrics are temporarily unavailable. Please try again later.') }}
+          </div>
+          <div
+            v-else
+            class="text-center py-6 text-medium-emphasis"
+          >
             Aucune parole disponible.
           </div>
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn color="success" variant="tonal" @click="lyricsModalOpen = false">Fermer</v-btn>
+          <v-btn
+            color="success"
+            variant="tonal"
+            @click="lyricsModalOpen = false"
+          >
+            Fermer
+          </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
 
-    <footer class="zm-player-bar" data-testid="player-bar">
-      <div class="zm-player-art">
-        <img v-if="currentTrack?.artwork_url" :src="currentTrack.artwork_url" class="zm-art" />
-        <div v-else class="zm-art zm-art-empty">🎵</div>
-      </div>
-      <div class="zm-player-info flex-1">
-        <div class="zm-player-title">{{ decodeHtml(currentTrack?.title) || 'Aucun titre' }}</div>
-        <div class="zm-player-artist">{{ decodeHtml(currentTrack?.artist?.name) || 'Artiste inconnu' }}</div>
-        <div class="zm-player-progress-row">
-          <div class="zm-progress-track" @click="seekTo">
-            <div class="zm-progress-fill" :style="{ width: (currentTime / Math.max(duration, 1) * 100) + '%' }"></div>
+    <!-- Three stable zones keep track details, transport controls, and volume easy to find. -->
+    <footer
+      class="zm-player-bar"
+      data-testid="player-bar"
+    >
+      <div class="zm-player-track">
+        <div class="zm-player-art">
+          <img
+            v-if="currentTrack?.artwork_url"
+            :src="currentTrack.artwork_url"
+            class="zm-art"
+            alt=""
+          >
+          <div
+            v-else
+            class="zm-art zm-art-empty"
+            aria-hidden="true"
+          >
+            ♫
           </div>
-          <div class="zm-player-time">{{ formatTime(currentTime) }} / {{ formatTime(duration) }}</div>
+        </div>
+        <div class="zm-player-track-info">
+          <div class="zm-player-title">
+            {{ decodeHtml(currentTrack?.title) || 'Aucun titre' }}
+          </div>
+          <div class="zm-player-artist">
+            {{ decodeHtml(currentTrack?.artist?.name) || 'Artiste inconnu' }}
+          </div>
         </div>
       </div>
-      <div class="zm-player-actions">
-        <v-btn variant="text" icon size="small" class="zm-icon-btn favorite-btn" :color="isFavorited(currentTrack) ? '#ef4444' : '#9ca3af'" @click.stop="toggleFavorite(currentTrack)" title="Favori">
-          <v-icon size="18">mdi-heart</v-icon>
+
+      <div class="zm-player-center">
+        <div
+          class="zm-player-controls"
+          role="group"
+          aria-label="Commandes de lecture"
+        >
+          <v-btn
+            variant="text"
+            icon
+            size="small"
+            class="zm-icon-btn"
+            aria-label="Titre précédent"
+            @click="prevTrack"
+          >
+            <v-icon size="20">
+              mdi-skip-previous
+            </v-icon>
+          </v-btn>
+          <v-btn
+            variant="flat"
+            icon
+            size="small"
+            class="zm-icon-btn zm-play-btn"
+            :aria-label="isPlaying ? 'Mettre en pause' : 'Reprendre la lecture'"
+            :disabled="!currentTrack"
+            @click="togglePlay"
+          >
+            <v-icon size="21">
+              {{ isPlaying ? 'mdi-pause' : 'mdi-play' }}
+            </v-icon>
+          </v-btn>
+          <v-btn
+            variant="text"
+            icon
+            size="small"
+            class="zm-icon-btn"
+            aria-label="Titre suivant"
+            @click="nextTrack"
+          >
+            <v-icon size="20">
+              mdi-skip-next
+            </v-icon>
+          </v-btn>
+        </div>
+        <div class="zm-player-progress-row">
+          <span class="zm-player-time">{{ formatTime(currentTime) }}</span>
+          <div
+            class="zm-progress-track"
+            role="slider"
+            aria-label="Position de lecture"
+            :aria-valuenow="currentTime"
+            :aria-valuemax="duration"
+            tabindex="0"
+            @click="seekTo"
+            @keydown.left.prevent="seekBy(-5)"
+            @keydown.right.prevent="seekBy(5)"
+          >
+            <div
+              class="zm-progress-fill"
+              :style="{ width: (currentTime / Math.max(duration, 1) * 100) + '%' }"
+            />
+          </div>
+          <span class="zm-player-time">{{ formatTime(duration) }}</span>
+        </div>
+      </div>
+
+      <div
+        class="zm-player-actions"
+        role="group"
+        aria-label="Options du lecteur"
+      >
+        <v-btn
+          variant="text"
+          icon
+          size="small"
+          class="zm-icon-btn"
+          aria-label="Plein écran"
+          title="Plein écran"
+          :disabled="!currentTrack"
+          @click="toggleFullscreen"
+        >
+          <v-icon size="20">
+            mdi-fullscreen
+          </v-icon>
+        </v-btn>
+        <v-btn
+          variant="text"
+          icon
+          size="small"
+          class="zm-icon-btn"
+          aria-label="Répéter la file"
+          title="Répéter la file"
+          :color="isRepeating ? extensionAccents.dark.music.accent : '#d1d5db'"
+          @click="toggleRepeat"
+        >
+          <v-icon size="20">
+            mdi-repeat
+          </v-icon>
+        </v-btn>
+        <v-btn
+          variant="text"
+          icon
+          size="small"
+          class="zm-icon-btn"
+          aria-label="Lecture aléatoire"
+          title="Lecture aléatoire"
+          :color="isShuffled ? extensionAccents.dark.music.accent : '#d1d5db'"
+          @click="toggleShuffle"
+        >
+          <v-icon size="20">
+            mdi-shuffle-variant
+          </v-icon>
+        </v-btn>
+        <v-btn
+          variant="text"
+          icon
+          size="small"
+          class="zm-icon-btn"
+          :aria-label="volume > 0 ? 'Couper le son' : 'Activer le son'"
+          :title="volume > 0 ? 'Couper le son' : 'Activer le son'"
+          @click="toggleMute"
+        >
+          <v-icon size="20">
+            {{ volume > 0 ? 'mdi-volume-high' : 'mdi-volume-off' }}
+          </v-icon>
+        </v-btn>
+        <input
+          v-model.number="volume"
+          class="zm-volume-slider"
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          aria-label="Volume"
+        >
+        <v-btn
+          variant="text"
+          icon
+          size="small"
+          class="zm-icon-btn favorite-btn"
+          :color="isFavorited(currentTrack) ? '#ef4444' : '#d1d5db'"
+          aria-label="Ajouter aux favoris"
+          title="Favori"
+          @click.stop="toggleFavorite(currentTrack)"
+        >
+          <v-icon size="18">
+            mdi-heart
+          </v-icon>
         </v-btn>
       </div>
     </footer>
@@ -878,7 +1403,7 @@ onUnmounted(() => {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: #00d26a;
+  background: var(--music-accent);
   color: #ffffff;
   display: grid;
   place-items: center;
@@ -887,7 +1412,7 @@ onUnmounted(() => {
 }
 
 .zm-brand-name { color: #111827; }
-.zm-brand-suffix { color: #00d26a; }
+.zm-brand-suffix { color: var(--music-accent); }
 
 .zm-nav-tabs {
   display: flex;
@@ -912,8 +1437,8 @@ onUnmounted(() => {
 }
 
 .zm-nav-tab.active {
-  background: #e6f7ea;
-  color: #00d26a;
+  background: #F3EEFF;
+  color: var(--music-accent);
 }
 
 .zm-search {
@@ -1044,7 +1569,7 @@ onUnmounted(() => {
 }
 
 .zm-queue-item:hover, .zm-queue-item-active {
-  background: #e6f7ea;
+  background: #F3EEFF;
 }
 
 .zm-queue-thumb {
@@ -1150,7 +1675,7 @@ onUnmounted(() => {
 
 .zm-see-more-inner {
   text-align: center;
-  color: #00d26a;
+  color: var(--music-accent);
   font-weight: 700;
   display: flex;
   flex-direction: column;
@@ -1209,7 +1734,7 @@ onUnmounted(() => {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #00d26a;
+  background: var(--music-accent);
   color: white;
   display: grid;
   place-items: center;
@@ -1254,7 +1779,7 @@ onUnmounted(() => {
   align-self: flex-start;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #00d26a;
+  color: var(--music-accent);
   background: transparent;
   border: none;
   cursor: pointer;
@@ -1326,7 +1851,7 @@ onUnmounted(() => {
 }
 
 .zm-table-row:hover, .zm-table-row.active {
-  background: #e6f7ea;
+  background: #F3EEFF;
 }
 
 .zm-table-row .col-num {
@@ -1397,7 +1922,7 @@ onUnmounted(() => {
 .album-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  border-color: #00d26a;
+  border-color: var(--music-accent);
 }
 
 .zm-small-card-art {
@@ -1416,7 +1941,7 @@ onUnmounted(() => {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #00d26a;
+  background: var(--music-accent);
   color: white;
   display: grid;
   place-items: center;
@@ -1445,18 +1970,20 @@ onUnmounted(() => {
   text-overflow: ellipsis;
 }
 
+/* Center the track timeline in a fixed-width column so song duration never shifts its layout. */
 .zm-player-bar {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  height: 64px;
+  min-height: 100px;
   background: #111827;
   color: #ffffff;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(360px, 560px) minmax(220px, 1fr);
   align-items: center;
-  gap: 16px;
-  padding: 0 24px;
+  gap: 20px;
+  padding: 8px 24px;
   z-index: 50;
 }
 
@@ -1467,6 +1994,21 @@ onUnmounted(() => {
   overflow: hidden;
   background: #374151;
   flex-shrink: 0;
+}
+
+.zm-player-track,
+.zm-player-actions {
+  display: flex;
+  align-items: center;
+}
+
+.zm-player-track {
+  min-width: 0;
+  gap: 12px;
+}
+
+.zm-player-track-info {
+  min-width: 0;
 }
 
 .zm-player-title {
@@ -1490,6 +2032,27 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   margin-top: 2px;
+  width: 100%;
+}
+
+.zm-player-center {
+  width: 100%;
+  min-width: 0;
+  grid-column: 2;
+  justify-self: center;
+}
+
+.zm-player-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.zm-play-btn {
+  color: #fff;
+  background: var(--music-accent);
 }
 
 .zm-progress-track {
@@ -1501,7 +2064,7 @@ onUnmounted(() => {
 
 .zm-progress-fill {
   height: 100%;
-  background: #00d26a;
+  background: var(--music-accent);
   transition: width 0.4s ease;
 }
 
@@ -1512,15 +2075,83 @@ onUnmounted(() => {
 }
 
 .zm-player-actions {
-  display: flex;
-  gap: 12px;
-  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  justify-self: end;
+}
+
+@media (width <= 720px) {
+  .zm-player-bar {
+    grid-template-columns: minmax(120px, 1fr) minmax(180px, 1.2fr) auto;
+    gap: 8px;
+    padding-inline: 10px;
+  }
+
+  .zm-player-track {
+    gap: 8px;
+  }
+
+  .zm-player-art {
+    width: 38px;
+    height: 38px;
+  }
+
+  .zm-player-actions {
+    gap: 0;
+  }
+
+  .zm-volume-slider {
+    width: 58px;
+  }
+
+  .zm-player-title {
+    font-size: .75rem;
+  }
+
+  .zm-player-artist {
+    font-size: .65rem;
+  }
+
+  .zm-player-time {
+    min-width: 30px;
+    font-size: .62rem;
+  }
+}
+
+@media (width <= 520px) {
+  .zm-player-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 88px;
+  }
+
+  .zm-player-center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .zm-player-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .zm-player-actions .zm-icon-btn:nth-of-type(1),
+  .zm-player-actions .zm-icon-btn:nth-of-type(2),
+  .zm-player-actions .zm-icon-btn:nth-of-type(3),
+  .zm-player-actions .favorite-btn,
+  .zm-volume-slider {
+    display: none;
+  }
+
+  .zm-player-time {
+    min-width: 32px;
+    font-size: .58rem;
+  }
 }
 
 .zm-volume-slider {
   width: 100px;
   height: 4px;
-  accent-color: #00d26a;
+  accent-color: var(--music-accent);
   cursor: pointer;
   flex-shrink: 0;
 }

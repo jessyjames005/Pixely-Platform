@@ -1,13 +1,15 @@
 <script setup lang="ts">
-// Self-service "My Profile" screen: avatar upload + editable
-// name/bio/timezone, plus personal preferences (theme, density,
-// notifications). Modeled on the reviewed reference layout
-// (photo panel on the left, form fields on the right).
-import { computed, onMounted, ref, watch } from 'vue'
+// Self-service profile screen groups account identity, editable details,
+// personal preferences, and security into clear, independently scannable areas.
+import { computed, onMounted, ref, toRef, watch } from 'vue'
 import { useApi } from '@shared/composables/useApi'
 import { useNotify } from '@shared/composables/useNotify'
 import { useProfileStore } from '../store/profile.store'
 import { useSettingsStore } from '@core/settings/store/settings.store'
+import ProfileIdentityCard from '../components/ProfileIdentityCard.vue'
+import ProfileSectionCard from '../components/ProfileSectionCard.vue'
+import { useProfileEditor } from '../composables/useProfileEditor'
+import '../styles/profile-view.scss'
 import SecuritySettings from '@core/auth/components/SecuritySettings.vue'
 import { useI18nStore } from '@shared/store/i18n.store'
 import { translate as t } from '@shared/plugins/i18n'
@@ -17,6 +19,15 @@ const profileStore = useProfileStore()
 const settingsStore = useSettingsStore()
 const i18nStore = useI18nStore()
 const notify = useNotify()
+const {
+  avatarFile,
+  formBio,
+  formName,
+  formTimezone,
+  initials,
+  resetAvatarSelection,
+  selectedAvatar,
+} = useProfileEditor(toRef(profileStore, 'profile'))
 
 const { loading, error, execute: fetchProfile } = useApi(profileStore.fetchProfile)
 const { loading: saving, error: saveError, execute: submitUpdate } = useApi(profileStore.updateProfile)
@@ -30,11 +41,6 @@ const {
   error: preferencesError,
   execute: submitPreferences,
 } = useApi(settingsStore.updateUserSettings)
-
-const formName = ref('')
-const formBio = ref('')
-const formTimezone = ref('UTC')
-const avatarFile = ref<File | File[] | null>(null)
 
 const themeOptions = computed(() => [
   { title: t('core.profile.preference.theme_system', 'Utiliser le thème du système'), value: 'system' },
@@ -66,44 +72,30 @@ const commonTimezones = [
 
 onMounted(async () => {
   await fetchProfile()
-  syncForm()
   await fetchPreferences()
   syncPreferences()
 })
 
-watch(() => profileStore.profile, syncForm)
 watch(() => settingsStore.userSettings, syncPreferences)
-
-function syncForm(): void {
-  if (!profileStore.profile) return
-  formName.value = profileStore.profile.name
-  formBio.value = profileStore.profile.bio ?? ''
-  formTimezone.value = profileStore.profile.timezone
-}
 
 function syncPreferences(): void {
   if (!settingsStore.userSettings) return
   preferences.value = { ...preferences.value, ...settingsStore.userSettings }
 }
 
-function getSelectedFile(): File | undefined {
-  const value = avatarFile.value
-  return Array.isArray(value) ? value[0] : (value ?? undefined)
-}
-
 async function handleUploadAvatar(): Promise<void> {
-  const file = getSelectedFile()
+  const file = selectedAvatar.value
   if (!file) return
 
   await submitAvatar(file)
   if (!uploadError.value) {
     notify.success(t('core.profile.msg.avatar_updated', 'Avatar mis à jour.'))
-    avatarFile.value = null
+    resetAvatarSelection()
   }
 }
 
 function handleResetAvatarSelection(): void {
-  avatarFile.value = null
+  resetAvatarSelection()
 }
 
 async function handleSave(): Promise<void> {
@@ -134,16 +126,11 @@ async function handleSavePreferences(): Promise<void> {
   }
 }
 
-const avatarPreviewUrl = computed(() => profileStore.profile?.avatar_url)
-
 // Extracted to script (rather than an inline $t(...) call in the
 // template) because these fallback strings contain apostrophes: HTML
 // attribute values have no escape syntax of their own, so a JS string
 // with an apostrophe can't safely be embedded as a literal inside a
 // double-quoted template attribute.
-const uploadPhotoTooltip = computed(() =>
-  t('core.profile.action.upload_photo_hint', "Remplace l'avatar actuel par la photo choisie."),
-)
 const localeTooltip = computed(() =>
   t('core.profile.preference.locale_hint', "Langue de l'interface d'administration."),
 )
@@ -154,227 +141,264 @@ const densityTooltip = computed(() =>
 </script>
 
 <template>
-  <div>
-    <h1 class="text-h5 mb-4">
-      {{ $t('core.profile.title.profile', 'Mon profil') }}
-    </h1>
+  <div class="profile-page">
+    <header class="profile-page__intro">
+      <div>
+        <p class="profile-page__eyebrow">
+          {{ $t('core.profile.title.account_overview', 'Vue du compte') }}
+        </p>
+        <h1 class="profile-page__title">
+          {{ $t('core.profile.title.profile', 'Mon profil') }}
+        </h1>
+        <p class="profile-page__subtitle">
+          {{ $t('core.profile.msg.profile_subtitle', 'Gérez vos informations, vos préférences et la sécurité de votre compte Pixely.') }}
+        </p>
+      </div>
+    </header>
 
     <v-alert
       v-if="error"
       type="error"
       density="compact"
-      class="mb-4"
+      variant="tonal"
     >
       {{ error.message }}
     </v-alert>
 
-    <v-card
-      v-if="!loading"
-      class="mb-4"
-    >
-      <v-card-text>
-        <div class="d-flex align-center ga-6 flex-wrap mb-8">
-          <v-avatar
-            size="96"
-            color="grey-lighten-2"
-          >
-            <v-img
-              v-if="avatarPreviewUrl"
-              :src="avatarPreviewUrl"
-              alt="Avatar"
-            />
-            <v-icon
-              v-else
-              icon="mdi-account"
-              size="48"
-            />
-          </v-avatar>
+    <v-skeleton-loader
+      v-if="loading && !profileStore.profile"
+      class="profile-page__loading"
+      type="heading, card"
+    />
 
-          <div class="d-flex flex-column ga-2">
-            <div class="d-flex ga-2">
-              <v-file-input
-                v-model="avatarFile"
-                :label="$t('core.profile.action.choose_photo', 'Choisir une photo')"
-                accept="image/*"
+    <template v-else>
+      <v-row class="profile-page__grid">
+        <v-col
+          cols="12"
+          md="5"
+          lg="4"
+        >
+          <ProfileIdentityCard
+            :profile="profileStore.profile"
+            :initials="initials"
+            :selected-avatar="avatarFile"
+            :uploading="uploading"
+            :upload-error="uploadError?.message"
+            @update:selected-avatar="avatarFile = $event"
+            @upload="handleUploadAvatar"
+            @reset="handleResetAvatarSelection"
+          />
+        </v-col>
+
+        <v-col
+          cols="12"
+          md="7"
+          lg="8"
+        >
+          <ProfileSectionCard
+            :title="$t('core.profile.title.personal_information', 'Informations personnelles')"
+            :subtitle="$t('core.profile.msg.profile_details_subtitle', 'Gardez à jour les informations associées à votre compte Pixely.')"
+            icon="mdi-account-edit-outline"
+          >
+            <template #actions>
+              <v-btn
+                type="submit"
+                form="profile-details-form"
+                color="primary"
+                variant="flat"
+                :loading="saving"
+              >
+                <v-icon
+                  start
+                  icon="mdi-check"
+                />
+                {{ $t('core.profile.action.save_changes', 'Enregistrer les modifications') }}
+              </v-btn>
+            </template>
+
+            <v-form
+              id="profile-details-form"
+              @submit.prevent="handleSave"
+            >
+              <v-row>
+                <v-col
+                  cols="12"
+                  sm="6"
+                >
+                  <v-text-field
+                    v-model="formName"
+                    :label="$t('core.entities.object.user.name.label', 'Nom')"
+                    prepend-inner-icon="mdi-account-outline"
+                    autocomplete="name"
+                    density="comfortable"
+                  />
+                </v-col>
+                <v-col
+                  cols="12"
+                  sm="6"
+                >
+                  <v-text-field
+                    :model-value="profileStore.profile?.email"
+                    :label="$t('core.entities.object.user.email.label', 'E-mail')"
+                    prepend-inner-icon="mdi-email-outline"
+                    autocomplete="email"
+                    density="comfortable"
+                    readonly
+                  />
+                </v-col>
+                <v-col
+                  cols="12"
+                  sm="6"
+                >
+                  <v-select
+                    v-model="formTimezone"
+                    :items="commonTimezones"
+                    :label="$t('core.entities.object.user.timezone.label', 'Fuseau horaire')"
+                    prepend-inner-icon="mdi-clock-time-four-outline"
+                    density="comfortable"
+                  />
+                </v-col>
+                <v-col cols="12">
+                  <v-textarea
+                    v-model="formBio"
+                    :label="$t('core.entities.object.user.bio.label', 'Biographie')"
+                    rows="3"
+                    auto-grow
+                    density="comfortable"
+                  />
+                </v-col>
+              </v-row>
+
+              <v-alert
+                v-if="saveError"
+                type="error"
                 density="compact"
-                hide-details
-                style="max-width: 260px"
-                :disabled="uploading"
-              />
-              <v-btn
-                color="primary"
-                :loading="uploading"
-                :disabled="!getSelectedFile()"
-                :title="uploadPhotoTooltip"
-                @click="handleUploadAvatar"
+                variant="tonal"
               >
-                {{ $t('core.profile.action.upload_photo', 'Téléverser une nouvelle photo') }}
-              </v-btn>
+                {{ saveError.message }}
+              </v-alert>
+            </v-form>
+          </ProfileSectionCard>
+        </v-col>
+
+        <v-col cols="12">
+          <ProfileSectionCard
+            :title="$t('core.profile.title.preferences', 'Préférences')"
+            :subtitle="$t('core.profile.msg.preferences_subtitle', 'Ces réglages sont personnels et n’affectent que votre propre session.')"
+            icon="mdi-tune-variant"
+          >
+            <template #actions>
               <v-btn
-                variant="outlined"
-                color="error"
-                :disabled="!avatarFile"
-                :title="$t('core.profile.action.reset_hint', 'Annule la sélection de photo en cours.')"
-                @click="handleResetAvatarSelection"
-              >
-                {{ $t('core.profile.action.reset', 'Réinitialiser') }}
-              </v-btn>
-            </div>
-            <span class="text-caption text-medium-emphasis">{{ $t('core.profile.msg.allowed_types_hint', "Types d'image autorisés, selon les réglages de l'extension Files.") }}</span>
-            <v-alert
-              v-if="uploadError"
-              type="error"
-              density="compact"
-            >
-              {{ uploadError.message }}
-            </v-alert>
-          </div>
-        </div>
-
-        <v-form @submit.prevent="handleSave">
-          <v-row>
-            <v-col
-              cols="12"
-              md="6"
-            >
-              <v-text-field
-                v-model="formName"
-                :label="$t('core.entities.object.user.name.label', 'Nom')"
-                density="comfortable"
-              />
-            </v-col>
-            <v-col
-              cols="12"
-              md="6"
-            >
-              <v-text-field
-                :model-value="profileStore.profile?.email"
-                :label="$t('core.entities.object.user.email.label', 'E-mail')"
-                density="comfortable"
-                readonly
-              />
-            </v-col>
-            <v-col
-              cols="12"
-              md="6"
-            >
-              <v-select
-                v-model="formTimezone"
-                :items="commonTimezones"
-                :label="$t('core.entities.object.user.timezone.label', 'Fuseau horaire')"
-                density="comfortable"
-              />
-            </v-col>
-            <v-col cols="12">
-              <v-textarea
-                v-model="formBio"
-                :label="$t('core.entities.object.user.bio.label', 'Biographie')"
-                density="comfortable"
-                rows="3"
-              />
-            </v-col>
-          </v-row>
-
-          <v-alert
-            v-if="saveError"
-            type="error"
-            density="compact"
-            class="mb-4"
-          >
-            {{ saveError.message }}
-          </v-alert>
-
-          <v-btn
-            type="submit"
-            color="primary"
-            :loading="saving"
-          >
-            {{ $t('core.profile.action.save_changes', 'Enregistrer les modifications') }}
-          </v-btn>
-        </v-form>
-      </v-card-text>
-    </v-card>
-
-    <v-card v-if="!loadingPreferences">
-      <v-card-item>
-        <template #title>
-          <span class="text-subtitle-1">{{ $t('core.profile.title.preferences', 'Préférences') }}</span>
-        </template>
-        <template #subtitle>
-          {{ $t('core.profile.msg.preferences_subtitle', "Ces réglages sont personnels et n'affectent que votre propre session.") }}
-        </template>
-      </v-card-item>
-      <v-card-text>
-        <v-form @submit.prevent="handleSavePreferences">
-          <v-row>
-            <v-col
-              cols="12"
-              md="6"
-            >
-              <v-select
-                v-model="preferences.locale"
-                :items="localeOptions"
-                :label="$t('core.profile.preference.locale', 'Langue')"
-                :title="localeTooltip"
-                density="comfortable"
-              />
-            </v-col>
-            <v-col
-              cols="12"
-              md="6"
-            >
-              <v-select
-                v-model="preferences.theme"
-                :items="themeOptions"
-                :label="$t('core.profile.preference.theme', 'Thème')"
-                :title="$t('core.profile.preference.theme_hint', 'Apparence claire, sombre, ou celle du système.')"
-                density="comfortable"
-              />
-            </v-col>
-            <v-col
-              cols="12"
-              md="6"
-            >
-              <v-select
-                v-model="preferences.density"
-                :items="densityOptions"
-                :label="densityLabel"
-                :title="densityTooltip"
-                density="comfortable"
-              />
-            </v-col>
-            <v-col cols="12">
-              <v-switch
-                v-model="preferences.email_notifications"
-                :label="$t('core.profile.preference.email_notifications', 'Recevoir les notifications par email')"
-                :title="$t('core.profile.preference.email_notifications_hint', 'Réservé pour une future fonctionnalité de notifications.')"
+                type="submit"
+                form="profile-preferences-form"
                 color="primary"
-                density="comfortable"
-                hide-details
-              />
-            </v-col>
-          </v-row>
+                variant="tonal"
+                :loading="savingPreferences"
+              >
+                <v-icon
+                  start
+                  icon="mdi-content-save-outline"
+                />
+                {{ $t('core.profile.action.save_preferences', 'Enregistrer les préférences') }}
+              </v-btn>
+            </template>
 
-          <v-alert
-            v-if="preferencesError"
-            type="error"
-            density="compact"
-            class="mb-4"
-          >
-            {{ preferencesError.message }}
-          </v-alert>
+            <v-form
+              v-if="!loadingPreferences"
+              id="profile-preferences-form"
+              @submit.prevent="handleSavePreferences"
+            >
+              <v-row>
+                <v-col
+                  cols="12"
+                  md="4"
+                >
+                  <v-select
+                    v-model="preferences.locale"
+                    :items="localeOptions"
+                    :label="$t('core.profile.preference.locale', 'Langue')"
+                    :title="localeTooltip"
+                    prepend-inner-icon="mdi-translate"
+                    density="comfortable"
+                  />
+                </v-col>
+                <v-col
+                  cols="12"
+                  md="4"
+                >
+                  <v-select
+                    v-model="preferences.theme"
+                    :items="themeOptions"
+                    :label="$t('core.profile.preference.theme', 'Thème')"
+                    :title="$t('core.profile.preference.theme_hint', 'Apparence claire, sombre, ou celle du système.')"
+                    prepend-inner-icon="mdi-theme-light-dark"
+                    density="comfortable"
+                  />
+                </v-col>
+                <v-col
+                  cols="12"
+                  md="4"
+                >
+                  <v-select
+                    v-model="preferences.density"
+                    :items="densityOptions"
+                    :label="densityLabel"
+                    :title="densityTooltip"
+                    prepend-inner-icon="mdi-format-line-spacing"
+                    density="comfortable"
+                  />
+                </v-col>
+              </v-row>
 
-          <v-btn
-            type="submit"
-            color="primary"
-            :loading="savingPreferences"
-          >
-            {{ $t('core.profile.action.save_preferences', 'Enregistrer les préférences') }}
-          </v-btn>
-        </v-form>
-      </v-card-text>
-    </v-card>
+              <div class="profile-preference-toggle">
+                <div
+                  class="profile-preference-toggle__icon"
+                  aria-hidden="true"
+                >
+                  <v-icon icon="mdi-email-fast-outline" />
+                </div>
+                <div class="profile-preference-toggle__copy">
+                  <p class="profile-preference-toggle__title">
+                    {{ $t('core.profile.preference.email_notifications', 'Recevoir les notifications par email') }}
+                  </p>
+                  <p class="profile-preference-toggle__description">
+                    {{ $t('core.profile.preference.email_notifications_hint', 'Réservé pour une future fonctionnalité de notifications.') }}
+                  </p>
+                </div>
+                <v-switch
+                  v-model="preferences.email_notifications"
+                  :aria-label="$t('core.profile.preference.email_notifications', 'Recevoir les notifications par email')"
+                  :title="$t('core.profile.preference.email_notifications_hint', 'Réservé pour une future fonctionnalité de notifications.')"
+                  color="primary"
+                  density="compact"
+                  hide-details
+                />
+              </div>
 
-    <SecuritySettings class="mt-4" />
+              <v-alert
+                v-if="preferencesError"
+                class="mt-4"
+                type="error"
+                density="compact"
+                variant="tonal"
+              >
+                {{ preferencesError.message }}
+              </v-alert>
+            </v-form>
+            <v-skeleton-loader
+              v-else
+              type="list-item, list-item, list-item"
+            />
+          </ProfileSectionCard>
+        </v-col>
+
+        <v-col
+          cols="12"
+          class="profile-page__security"
+        >
+          <SecuritySettings />
+        </v-col>
+      </v-row>
+    </template>
   </div>
 </template>

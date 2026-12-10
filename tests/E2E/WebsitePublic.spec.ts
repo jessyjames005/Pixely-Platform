@@ -2,10 +2,18 @@ import { test, expect } from '@playwright/test'
 import { PublicWebsitePage } from './poms/PublicWebsitePage.pom'
 
 test.describe('Public website', () => {
-  test('home route loads the public website surface', async ({ page }) => {
+  test('home page (/home) loads the public website surface', async ({ page }) => {
     const website = new PublicWebsitePage(page)
     await website.gotoHome()
     await expect(website.brand).toHaveText('Pixely')
+    await expect(website.pageHeading).toHaveText('Welcome to Pixely Platform')
+  })
+
+  test('root route redirects to the Pixely Movies surface', async ({ page }) => {
+    const website = new PublicWebsitePage(page)
+    await website.gotoRoot()
+    await expect(page).toHaveURL(/\/pixely-movies$/)
+    await expect(website.moviesLogo).toBeVisible()
   })
 
   test('published page is rendered with public navigation', async ({ page }) => {

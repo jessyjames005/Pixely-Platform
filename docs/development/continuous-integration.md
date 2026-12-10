@@ -34,11 +34,10 @@ The job summary shows the total and a table per module (`app/Core/<Module>`, `ap
 
 ### Setting the minimum
 
-The minimum is 80% by default. Override it with the repository variable `PHP_COVERAGE_MIN` (Settings → Secrets and variables → Actions → Variables):
-
-1. On the first run, set it to `0`. The gate then only reports, and the summary shows the baseline.
-2. Set it to the measured value (rounded down), so coverage cannot regress.
-3. Raise it as tests are added, up to the 80% target.
+The CI workflow currently enforces a fixed 70% minimum with `--min=70`. The
+gate script defaults to 80% when invoked locally without a `--min` option.
+To change the CI threshold, update the workflow command in
+`.github/workflows/ci.yml`.
 
 ### Running it locally
 
@@ -46,7 +45,7 @@ Needs `pcov` or Xdebug.
 
 ```bash
 composer test:coverage                 # all tests, writes build/coverage/all.xml
-composer coverage:gate                 # merges and checks against 80%
+composer coverage:gate                 # merges and checks against the script's 80% default
 composer coverage:gate -- --min=60     # different minimum
 node --test scripts/*.test.mjs         # tests of the gate script itself
 ```

@@ -3,6 +3,17 @@
 declare(strict_types=1);
 
 return [
+    // Public provider notices distinguish unavailable services from empty results.
+    'msg' => [
+        'public_lyrics_not_approved' => 'Les paroles publiques ne sont pas disponibles, car aucun fournisseur autorisé n’est configuré.',
+        'public_lyrics_provider_unavailable' => 'Les paroles publiques sont temporairement indisponibles. Veuillez réessayer plus tard.',
+        'public_lyrics_no_match' => 'Aucune parole n’a été trouvée pour ce titre.',
+        'youtube_provider_unavailable' => 'Le contenu YouTube Music est temporairement indisponible. Veuillez réessayer plus tard.',
+        'youtube_playlist_loading' => 'Chargement de la playlist…',
+        'youtube_playlist_unavailable' => 'Cette playlist ne peut pas être chargée pour le moment.',
+        'youtube_playlist_empty' => 'Cette playlist ne contient aucun titre.',
+        'youtube_search_loading' => 'Recherche sur YouTube Music…',
+    ],
     'public' => [
         'title' => 'Bibliothèque Pixely Music',
         'search_placeholder' => 'Rechercher un artiste, un titre, un album…',

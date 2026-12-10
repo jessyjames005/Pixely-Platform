@@ -17,10 +17,10 @@ const showConfirmPassword = ref(false)
 </script>
 
 <template>
-  <div class="auth-layout d-flex align-center justify-center min-vh-100 bg-gray-light">
+  <div class="auth-layout d-flex align-center justify-center min-vh-100 bg-background">
     <v-card
       class="w-100 max-w-400 p-8"
-      :style="{ borderRadius: '24px', backgroundColor: '#FFFFFF' }"
+      :style="{ borderRadius: '24px', backgroundColor: 'rgb(var(--v-theme-surface))' }"
       elevation="0"
       border
     >
@@ -31,14 +31,14 @@ const showConfirmPassword = ref(false)
             width: '48px',
             height: '48px',
             borderRadius: '12px',
-            backgroundColor: '#EDEDFE',
+            backgroundColor: 'rgb(var(--v-theme-primary-light))',
             marginInline: 'auto',
           }"
         >
           <v-icon
             icon="mdi-letter-m"
             size="28"
-            color="#5B5BF5"
+            color="primary"
           />
         </div>
         <h1 class="text-h5 font-weight-bold mb-2">
@@ -55,9 +55,9 @@ const showConfirmPassword = ref(false)
         prepend-inner-icon="mdi-lock-outline"
         append-inner-icon="showPassword ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
         :type="showPassword ? 'text' : 'password'"
-        @click:append-inner="showPassword = !showPassword"
         rules="[(v) => !!v || 'Password is required', (v) => v!.length >= 6 || 'Minimum 6 characters']"
         class="mb-6"
+        @click:append-inner="showPassword = !showPassword"
       />
       <v-text-field
         v-model="modelConfirmPassword"
@@ -65,9 +65,9 @@ const showConfirmPassword = ref(false)
         prepend-inner-icon="mdi-lock-outline"
         append-inner-icon="showConfirmPassword ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
         :type="showConfirmPassword ? 'text' : 'password'"
-        @click:append-inner="showConfirmPassword = !showConfirmPassword"
         rules="[(v) => !!v || 'Please confirm your password', (v) => v === modelPassword || 'Passwords do not match']"
         class="mb-8"
+        @click:append-inner="showConfirmPassword = !showConfirmPassword"
       />
 
       <div class="d-flex justify-center mb-4">

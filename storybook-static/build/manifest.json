@@ -1,4 +1,699 @@
 {
+  "_BurndownChart-BI1qRHEp.css": {
+    "file": "assets/BurndownChart-BI1qRHEp.css",
+    "src": "_BurndownChart-BI1qRHEp.css"
+  },
+  "_BurndownChart-gQnoQu91.js": {
+    "file": "assets/BurndownChart-gQnoQu91.js",
+    "name": "BurndownChart",
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "_VAlert-BeX0cjtS.js",
+      "_VMenu-Bt_Umun2.js"
+    ],
+    "css": [
+      "assets/BurndownChart-BI1qRHEp.css"
+    ]
+  },
+  "_ProjectSprintSelector-D48FgPMA.css": {
+    "file": "assets/ProjectSprintSelector-D48FgPMA.css",
+    "src": "_ProjectSprintSelector-D48FgPMA.css"
+  },
+  "_ProjectSprintSelector-DTn9czX2.js": {
+    "file": "assets/ProjectSprintSelector-DTn9czX2.js",
+    "name": "ProjectSprintSelector",
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "_tuleap.store-c0vjIl-m.js",
+      "_VAlert-BeX0cjtS.js",
+      "resources/js/app.ts",
+      "_VMenu-Bt_Umun2.js",
+      "_VInput-mW29yaBe.js",
+      "_VSpacer-COjzPRR1.js"
+    ],
+    "css": [
+      "assets/ProjectSprintSelector-D48FgPMA.css"
+    ]
+  },
+  "_VAlert-Bd2Ika7c.css": {
+    "file": "assets/VAlert-Bd2Ika7c.css",
+    "src": "_VAlert-Bd2Ika7c.css"
+  },
+  "_VAlert-BeX0cjtS.js": {
+    "file": "assets/VAlert-BeX0cjtS.js",
+    "name": "VAlert",
+    "imports": [
+      "_VCard-D1iUXe8O.js"
+    ],
+    "css": [
+      "assets/VAlert-Bd2Ika7c.css"
+    ]
+  },
+  "_VCard-CYdgqp4y.css": {
+    "file": "assets/VCard-CYdgqp4y.css",
+    "src": "_VCard-CYdgqp4y.css"
+  },
+  "_VCard-D1iUXe8O.js": {
+    "file": "assets/VCard-D1iUXe8O.js",
+    "name": "VCard",
+    "css": [
+      "assets/VCard-CYdgqp4y.css"
+    ]
+  },
+  "_VInput-mW29yaBe.js": {
+    "file": "assets/VInput-mW29yaBe.js",
+    "name": "VInput",
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "_VAlert-BeX0cjtS.js"
+    ],
+    "css": [
+      "assets/VInput-uMyePYLQ.css"
+    ]
+  },
+  "_VInput-uMyePYLQ.css": {
+    "file": "assets/VInput-uMyePYLQ.css",
+    "src": "_VInput-uMyePYLQ.css"
+  },
+  "_VMenu-Bt_Umun2.js": {
+    "file": "assets/VMenu-Bt_Umun2.js",
+    "name": "VMenu",
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "_VAlert-BeX0cjtS.js",
+      "_VSpacer-COjzPRR1.js"
+    ],
+    "css": [
+      "assets/VMenu-qFcVlaFi.css"
+    ]
+  },
+  "_VMenu-qFcVlaFi.css": {
+    "file": "assets/VMenu-qFcVlaFi.css",
+    "src": "_VMenu-qFcVlaFi.css"
+  },
+  "_VRating-CfDhhPEZ.js": {
+    "file": "assets/VRating-CfDhhPEZ.js",
+    "name": "VRating",
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "_VAlert-BeX0cjtS.js"
+    ],
+    "css": [
+      "assets/VRating-smX2lR_r.css"
+    ]
+  },
+  "_VRating-smX2lR_r.css": {
+    "file": "assets/VRating-smX2lR_r.css",
+    "src": "_VRating-smX2lR_r.css"
+  },
+  "_VSpacer-COjzPRR1.js": {
+    "file": "assets/VSpacer-COjzPRR1.js",
+    "name": "VSpacer",
+    "imports": [
+      "_VCard-D1iUXe8O.js"
+    ],
+    "css": [
+      "assets/VSpacer-DfbUir7X.css"
+    ]
+  },
+  "_VSpacer-DfbUir7X.css": {
+    "file": "assets/VSpacer-DfbUir7X.css",
+    "src": "_VSpacer-DfbUir7X.css"
+  },
+  "_tuleap.store-c0vjIl-m.js": {
+    "file": "assets/tuleap.store-c0vjIl-m.js",
+    "name": "tuleap.store",
+    "imports": [
+      "resources/js/app.ts"
+    ]
+  },
+  "app/Extensions/CinemaMovie/resources/js/routes.ts": {
+    "file": "assets/routes-CSMqoi-k.js",
+    "name": "routes",
+    "src": "app/Extensions/CinemaMovie/resources/js/routes.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.ts"
+    ],
+    "dynamicImports": [
+      "app/Extensions/CinemaMovie/resources/js/views/CinemaMovieView.vue"
+    ]
+  },
+  "app/Extensions/CinemaMovie/resources/js/views/CinemaLoginView.vue": {
+    "file": "assets/CinemaLoginView-3YpMZIq5.js",
+    "name": "CinemaLoginView",
+    "src": "app/Extensions/CinemaMovie/resources/js/views/CinemaLoginView.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "resources/js/app.ts",
+      "_VAlert-BeX0cjtS.js"
+    ],
+    "css": [
+      "assets/CinemaLoginView-BX7rkoDd.css"
+    ]
+  },
+  "app/Extensions/CinemaMovie/resources/js/views/CinemaMovieView.vue": {
+    "file": "assets/CinemaMovieView-DCaCdIdR.js",
+    "name": "CinemaMovieView",
+    "src": "app/Extensions/CinemaMovie/resources/js/views/CinemaMovieView.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "resources/js/app.ts",
+      "_VAlert-BeX0cjtS.js",
+      "_VMenu-Bt_Umun2.js",
+      "_VSpacer-COjzPRR1.js"
+    ]
+  },
+  "app/Extensions/CinemaMovie/resources/js/views/CinemaRegisterView.vue": {
+    "file": "assets/CinemaRegisterView-84fiz6GX.js",
+    "name": "CinemaRegisterView",
+    "src": "app/Extensions/CinemaMovie/resources/js/views/CinemaRegisterView.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "resources/js/app.ts",
+      "_VAlert-BeX0cjtS.js"
+    ],
+    "css": [
+      "assets/CinemaRegisterView-Df1fPjk7.css"
+    ]
+  },
+  "app/Extensions/Files/resources/js/routes.ts": {
+    "file": "assets/routes-BENkfttq.js",
+    "name": "routes",
+    "src": "app/Extensions/Files/resources/js/routes.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.ts"
+    ],
+    "dynamicImports": [
+      "app/Extensions/Files/resources/js/views/FilesView.vue"
+    ]
+  },
+  "app/Extensions/Files/resources/js/views/FilesView.vue": {
+    "file": "assets/FilesView-qnO_LI7v.js",
+    "name": "FilesView",
+    "src": "app/Extensions/Files/resources/js/views/FilesView.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "resources/js/app.ts",
+      "_VAlert-BeX0cjtS.js",
+      "_VSpacer-COjzPRR1.js"
+    ]
+  },
+  "app/Extensions/Gallery/resources/js/routes.ts": {
+    "file": "assets/routes-CVA62N2g.js",
+    "name": "routes",
+    "src": "app/Extensions/Gallery/resources/js/routes.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.ts"
+    ],
+    "dynamicImports": [
+      "app/Extensions/Gallery/resources/js/views/GalleryView.vue"
+    ]
+  },
+  "app/Extensions/Gallery/resources/js/views/GalleryView.vue": {
+    "file": "assets/GalleryView-HGVHjleq.js",
+    "name": "GalleryView",
+    "src": "app/Extensions/Gallery/resources/js/views/GalleryView.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "resources/js/app.ts",
+      "_VAlert-BeX0cjtS.js",
+      "_VSpacer-COjzPRR1.js"
+    ]
+  },
+  "app/Extensions/Lyrics/resources/js/routes.ts": {
+    "file": "assets/routes-C2yUaiiO.js",
+    "name": "routes",
+    "src": "app/Extensions/Lyrics/resources/js/routes.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.ts"
+    ],
+    "dynamicImports": [
+      "app/Extensions/Lyrics/resources/js/views/LyricsView.vue"
+    ]
+  },
+  "app/Extensions/Lyrics/resources/js/views/LyricsView.vue": {
+    "file": "assets/LyricsView-C2xDuTFf.js",
+    "name": "LyricsView",
+    "src": "app/Extensions/Lyrics/resources/js/views/LyricsView.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js"
+    ]
+  },
+  "app/Extensions/Music/resources/js/routes.ts": {
+    "file": "assets/routes-DGkF1M5h.js",
+    "name": "routes",
+    "src": "app/Extensions/Music/resources/js/routes.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.ts"
+    ],
+    "dynamicImports": [
+      "app/Extensions/Music/resources/js/views/MusicView.vue"
+    ]
+  },
+  "app/Extensions/Music/resources/js/views/MusicLoginView.vue": {
+    "file": "assets/MusicLoginView-C4sdl-VZ.js",
+    "name": "MusicLoginView",
+    "src": "app/Extensions/Music/resources/js/views/MusicLoginView.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "resources/js/app.ts",
+      "_VAlert-BeX0cjtS.js"
+    ],
+    "css": [
+      "assets/MusicLoginView-xSw2u4R7.css"
+    ]
+  },
+  "app/Extensions/Music/resources/js/views/MusicPublicView.vue": {
+    "file": "assets/MusicPublicView-P7GAMxww.js",
+    "name": "MusicPublicView",
+    "src": "app/Extensions/Music/resources/js/views/MusicPublicView.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "resources/js/app.ts",
+      "_VAlert-BeX0cjtS.js",
+      "_VSpacer-COjzPRR1.js",
+      "_VMenu-Bt_Umun2.js"
+    ],
+    "css": [
+      "assets/MusicPublicView-DwU1oWB9.css"
+    ]
+  },
+  "app/Extensions/Music/resources/js/views/MusicRegisterView.vue": {
+    "file": "assets/MusicRegisterView-BMRvLS1F.js",
+    "name": "MusicRegisterView",
+    "src": "app/Extensions/Music/resources/js/views/MusicRegisterView.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "resources/js/app.ts",
+      "_VAlert-BeX0cjtS.js"
+    ],
+    "css": [
+      "assets/MusicRegisterView-BA3jmZvd.css"
+    ]
+  },
+  "app/Extensions/Music/resources/js/views/MusicView.vue": {
+    "file": "assets/MusicView-B7f__pMh.js",
+    "name": "MusicView",
+    "src": "app/Extensions/Music/resources/js/views/MusicView.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "resources/js/app.ts",
+      "_VAlert-BeX0cjtS.js",
+      "_VSpacer-COjzPRR1.js",
+      "_VMenu-Bt_Umun2.js"
+    ],
+    "css": [
+      "assets/MusicView-B9xHFTfs.css"
+    ]
+  },
+  "app/Extensions/Translations/resources/js/routes.ts": {
+    "file": "assets/routes-CdhfeAA4.js",
+    "name": "routes",
+    "src": "app/Extensions/Translations/resources/js/routes.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.ts"
+    ],
+    "dynamicImports": [
+      "app/Extensions/Translations/resources/js/views/TranslationsView.vue"
+    ]
+  },
+  "app/Extensions/Translations/resources/js/views/TranslationsView.vue": {
+    "file": "assets/TranslationsView-D4lkztbR.js",
+    "name": "TranslationsView",
+    "src": "app/Extensions/Translations/resources/js/views/TranslationsView.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "resources/js/app.ts",
+      "_VAlert-BeX0cjtS.js",
+      "_VSpacer-COjzPRR1.js",
+      "_VMenu-Bt_Umun2.js"
+    ],
+    "css": [
+      "assets/TranslationsView-Blw586SA.css"
+    ]
+  },
+  "app/Extensions/Tuleap/resources/js/routes.ts": {
+    "file": "assets/routes-xqgb_edV.js",
+    "name": "routes",
+    "src": "app/Extensions/Tuleap/resources/js/routes.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.ts"
+    ],
+    "dynamicImports": [
+      "app/Extensions/Tuleap/resources/js/views/DashboardView.vue",
+      "app/Extensions/Tuleap/resources/js/views/SprintPlanningView.vue",
+      "app/Extensions/Tuleap/resources/js/views/SprintReviewView.vue",
+      "app/Extensions/Tuleap/resources/js/views/RetrospectiveView.vue",
+      "app/Extensions/Tuleap/resources/js/views/SprintAnalyticsView.vue",
+      "app/Extensions/Tuleap/resources/js/views/TeamSettingsView.vue",
+      "app/Extensions/Tuleap/resources/js/views/SystemSettingsView.vue"
+    ]
+  },
+  "app/Extensions/Tuleap/resources/js/views/DashboardView.vue": {
+    "file": "assets/DashboardView-DcBRKrv-.js",
+    "name": "DashboardView",
+    "src": "app/Extensions/Tuleap/resources/js/views/DashboardView.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "_ProjectSprintSelector-DTn9czX2.js",
+      "_BurndownChart-gQnoQu91.js",
+      "_VAlert-BeX0cjtS.js",
+      "resources/js/app.ts",
+      "_VMenu-Bt_Umun2.js",
+      "_tuleap.store-c0vjIl-m.js"
+    ]
+  },
+  "app/Extensions/Tuleap/resources/js/views/RetrospectiveView.vue": {
+    "file": "assets/RetrospectiveView-D5abzukt.js",
+    "name": "RetrospectiveView",
+    "src": "app/Extensions/Tuleap/resources/js/views/RetrospectiveView.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "_ProjectSprintSelector-DTn9czX2.js",
+      "_tuleap.store-c0vjIl-m.js",
+      "_VAlert-BeX0cjtS.js",
+      "resources/js/app.ts",
+      "_VSpacer-COjzPRR1.js"
+    ]
+  },
+  "app/Extensions/Tuleap/resources/js/views/SprintAnalyticsView.vue": {
+    "file": "assets/SprintAnalyticsView-DmieERPI.js",
+    "name": "SprintAnalyticsView",
+    "src": "app/Extensions/Tuleap/resources/js/views/SprintAnalyticsView.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "_ProjectSprintSelector-DTn9czX2.js",
+      "_tuleap.store-c0vjIl-m.js",
+      "resources/js/app.ts",
+      "_VAlert-BeX0cjtS.js"
+    ]
+  },
+  "app/Extensions/Tuleap/resources/js/views/SprintPlanningView.vue": {
+    "file": "assets/SprintPlanningView-CFt16VYQ.js",
+    "name": "SprintPlanningView",
+    "src": "app/Extensions/Tuleap/resources/js/views/SprintPlanningView.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "_ProjectSprintSelector-DTn9czX2.js",
+      "_tuleap.store-c0vjIl-m.js",
+      "_VAlert-BeX0cjtS.js",
+      "resources/js/app.ts",
+      "_VMenu-Bt_Umun2.js",
+      "_VRating-CfDhhPEZ.js"
+    ]
+  },
+  "app/Extensions/Tuleap/resources/js/views/SprintReviewView.vue": {
+    "file": "assets/SprintReviewView-42euYvAK.js",
+    "name": "SprintReviewView",
+    "src": "app/Extensions/Tuleap/resources/js/views/SprintReviewView.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "_ProjectSprintSelector-DTn9czX2.js",
+      "_BurndownChart-gQnoQu91.js",
+      "_tuleap.store-c0vjIl-m.js",
+      "_VAlert-BeX0cjtS.js",
+      "resources/js/app.ts",
+      "_VRating-CfDhhPEZ.js"
+    ]
+  },
+  "app/Extensions/Tuleap/resources/js/views/SystemSettingsView.vue": {
+    "file": "assets/SystemSettingsView-CUTYD-ey.js",
+    "name": "SystemSettingsView",
+    "src": "app/Extensions/Tuleap/resources/js/views/SystemSettingsView.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "_tuleap.store-c0vjIl-m.js",
+      "_VAlert-BeX0cjtS.js",
+      "resources/js/app.ts",
+      "_VSpacer-COjzPRR1.js"
+    ]
+  },
+  "app/Extensions/Tuleap/resources/js/views/TeamSettingsView.vue": {
+    "file": "assets/TeamSettingsView-CAizKF8K.js",
+    "name": "TeamSettingsView",
+    "src": "app/Extensions/Tuleap/resources/js/views/TeamSettingsView.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "_ProjectSprintSelector-DTn9czX2.js",
+      "_tuleap.store-c0vjIl-m.js",
+      "_VAlert-BeX0cjtS.js",
+      "_VMenu-Bt_Umun2.js",
+      "resources/js/app.ts",
+      "_VInput-mW29yaBe.js"
+    ],
+    "css": [
+      "assets/TeamSettingsView-B6XD5noI.css"
+    ]
+  },
+  "node_modules/@fontsource/inter/files/inter-cyrillic-400-normal.woff": {
+    "file": "assets/inter-cyrillic-400-normal-HOLc17fK.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-cyrillic-400-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-cyrillic-400-normal.woff2": {
+    "file": "assets/inter-cyrillic-400-normal-obahsSVq.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-cyrillic-400-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-cyrillic-500-normal.woff": {
+    "file": "assets/inter-cyrillic-500-normal-CxZf_p3X.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-cyrillic-500-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-cyrillic-500-normal.woff2": {
+    "file": "assets/inter-cyrillic-500-normal-BasfLYem.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-cyrillic-500-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-cyrillic-600-normal.woff": {
+    "file": "assets/inter-cyrillic-600-normal-4D_pXhcN.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-cyrillic-600-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-cyrillic-600-normal.woff2": {
+    "file": "assets/inter-cyrillic-600-normal-CWCymEST.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-cyrillic-600-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-cyrillic-700-normal.woff": {
+    "file": "assets/inter-cyrillic-700-normal-DrXBdSj3.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-cyrillic-700-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-cyrillic-700-normal.woff2": {
+    "file": "assets/inter-cyrillic-700-normal-CjBOestx.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-cyrillic-700-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-cyrillic-ext-400-normal.woff": {
+    "file": "assets/inter-cyrillic-ext-400-normal-DQukG94-.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-cyrillic-ext-400-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-cyrillic-ext-400-normal.woff2": {
+    "file": "assets/inter-cyrillic-ext-400-normal-BQZuk6qB.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-cyrillic-ext-400-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-cyrillic-ext-500-normal.woff": {
+    "file": "assets/inter-cyrillic-ext-500-normal-BmqWE9Dz.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-cyrillic-ext-500-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-cyrillic-ext-500-normal.woff2": {
+    "file": "assets/inter-cyrillic-ext-500-normal-B0yAr1jD.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-cyrillic-ext-500-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-cyrillic-ext-600-normal.woff": {
+    "file": "assets/inter-cyrillic-ext-600-normal-Bcila6Z-.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-cyrillic-ext-600-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-cyrillic-ext-600-normal.woff2": {
+    "file": "assets/inter-cyrillic-ext-600-normal-Dfes3d0z.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-cyrillic-ext-600-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-cyrillic-ext-700-normal.woff": {
+    "file": "assets/inter-cyrillic-ext-700-normal-LO58E6JB.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-cyrillic-ext-700-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-cyrillic-ext-700-normal.woff2": {
+    "file": "assets/inter-cyrillic-ext-700-normal-BjwYoWNd.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-cyrillic-ext-700-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-greek-400-normal.woff": {
+    "file": "assets/inter-greek-400-normal-q2sYcFCs.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-greek-400-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-greek-400-normal.woff2": {
+    "file": "assets/inter-greek-400-normal-B4URO6DV.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-greek-400-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-greek-500-normal.woff": {
+    "file": "assets/inter-greek-500-normal-Xzm54t5V.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-greek-500-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-greek-500-normal.woff2": {
+    "file": "assets/inter-greek-500-normal-BIZE56-Y.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-greek-500-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-greek-600-normal.woff": {
+    "file": "assets/inter-greek-600-normal-BZpKdvQh.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-greek-600-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-greek-600-normal.woff2": {
+    "file": "assets/inter-greek-600-normal-plRanbMR.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-greek-600-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-greek-700-normal.woff": {
+    "file": "assets/inter-greek-700-normal-BUv2fZ6O.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-greek-700-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-greek-700-normal.woff2": {
+    "file": "assets/inter-greek-700-normal-C3JjAnD8.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-greek-700-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-greek-ext-400-normal.woff": {
+    "file": "assets/inter-greek-ext-400-normal-KugGGMne.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-greek-ext-400-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-greek-ext-400-normal.woff2": {
+    "file": "assets/inter-greek-ext-400-normal-DGGRlc-M.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-greek-ext-400-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-greek-ext-500-normal.woff": {
+    "file": "assets/inter-greek-ext-500-normal-2j5mBUwD.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-greek-ext-500-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-greek-ext-500-normal.woff2": {
+    "file": "assets/inter-greek-ext-500-normal-C4iEst2y.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-greek-ext-500-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-greek-ext-600-normal.woff": {
+    "file": "assets/inter-greek-ext-600-normal-B8X0CLgF.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-greek-ext-600-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-greek-ext-600-normal.woff2": {
+    "file": "assets/inter-greek-ext-600-normal-DRtmH8MT.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-greek-ext-600-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-greek-ext-700-normal.woff": {
+    "file": "assets/inter-greek-ext-700-normal-BoQ6DsYi.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-greek-ext-700-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-greek-ext-700-normal.woff2": {
+    "file": "assets/inter-greek-ext-700-normal-qfdV9bQt.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-greek-ext-700-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-latin-400-normal.woff": {
+    "file": "assets/inter-latin-400-normal-CyCys3Eg.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-latin-400-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2": {
+    "file": "assets/inter-latin-400-normal-C38fXH4l.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-latin-500-normal.woff": {
+    "file": "assets/inter-latin-500-normal-BL9OpVg8.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-latin-500-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2": {
+    "file": "assets/inter-latin-500-normal-Cerq10X2.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-latin-600-normal.woff": {
+    "file": "assets/inter-latin-600-normal-CiBQ2DWP.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-latin-600-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2": {
+    "file": "assets/inter-latin-600-normal-LgqL8muc.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-latin-700-normal.woff": {
+    "file": "assets/inter-latin-700-normal-BLAVimhd.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-latin-700-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2": {
+    "file": "assets/inter-latin-700-normal-Yt3aPRUw.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-latin-ext-400-normal.woff": {
+    "file": "assets/inter-latin-ext-400-normal-77YHD8bZ.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-latin-ext-400-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-latin-ext-400-normal.woff2": {
+    "file": "assets/inter-latin-ext-400-normal-C1nco2VV.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-latin-ext-400-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-latin-ext-500-normal.woff": {
+    "file": "assets/inter-latin-ext-500-normal-BxGbmqWO.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-latin-ext-500-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-latin-ext-500-normal.woff2": {
+    "file": "assets/inter-latin-ext-500-normal-CV4jyFjo.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-latin-ext-500-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-latin-ext-600-normal.woff": {
+    "file": "assets/inter-latin-ext-600-normal-CIVaiw4L.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-latin-ext-600-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-latin-ext-600-normal.woff2": {
+    "file": "assets/inter-latin-ext-600-normal-D2bJ5OIk.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-latin-ext-600-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-latin-ext-700-normal.woff": {
+    "file": "assets/inter-latin-ext-700-normal-TidjK2hL.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-latin-ext-700-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-latin-ext-700-normal.woff2": {
+    "file": "assets/inter-latin-ext-700-normal-Ca8adRJv.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-latin-ext-700-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-vietnamese-400-normal.woff": {
+    "file": "assets/inter-vietnamese-400-normal-Bbgyi5SW.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-vietnamese-400-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-vietnamese-400-normal.woff2": {
+    "file": "assets/inter-vietnamese-400-normal-DMkecbls.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-vietnamese-400-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-vietnamese-500-normal.woff": {
+    "file": "assets/inter-vietnamese-500-normal-mJboJaSs.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-vietnamese-500-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-vietnamese-500-normal.woff2": {
+    "file": "assets/inter-vietnamese-500-normal-DOriooB6.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-vietnamese-500-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-vietnamese-600-normal.woff": {
+    "file": "assets/inter-vietnamese-600-normal-BuLX-rYi.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-vietnamese-600-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-vietnamese-600-normal.woff2": {
+    "file": "assets/inter-vietnamese-600-normal-Cc8MFFhd.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-vietnamese-600-normal.woff2"
+  },
+  "node_modules/@fontsource/inter/files/inter-vietnamese-700-normal.woff": {
+    "file": "assets/inter-vietnamese-700-normal-BZaoP0fm.woff",
+    "src": "node_modules/@fontsource/inter/files/inter-vietnamese-700-normal.woff"
+  },
+  "node_modules/@fontsource/inter/files/inter-vietnamese-700-normal.woff2": {
+    "file": "assets/inter-vietnamese-700-normal-DlLaEgI2.woff2",
+    "src": "node_modules/@fontsource/inter/files/inter-vietnamese-700-normal.woff2"
+  },
   "node_modules/@mdi/font/fonts/materialdesignicons-webfont.eot": {
     "file": "assets/materialdesignicons-webfont-CSr8KVlo.eot",
     "src": "node_modules/@mdi/font/fonts/materialdesignicons-webfont.eot"
@@ -25,14 +720,91 @@
     "isEntry": true
   },
   "resources/js/app.ts": {
-    "file": "assets/app-CYA-JqAu.js",
+    "file": "assets/app-xDazTd-j.js",
     "name": "app",
     "src": "resources/js/app.ts",
     "isEntry": true,
+    "imports": [
+      "_VCard-D1iUXe8O.js",
+      "_VAlert-BeX0cjtS.js",
+      "_VMenu-Bt_Umun2.js",
+      "_VSpacer-COjzPRR1.js",
+      "_VInput-mW29yaBe.js"
+    ],
+    "dynamicImports": [
+      "app/Extensions/Gallery/resources/js/routes.ts",
+      "app/Extensions/Files/resources/js/routes.ts",
+      "app/Extensions/Translations/resources/js/routes.ts",
+      "app/Extensions/Tuleap/resources/js/routes.ts",
+      "app/Extensions/CinemaMovie/resources/js/routes.ts",
+      "app/Extensions/Music/resources/js/routes.ts",
+      "app/Extensions/Lyrics/resources/js/routes.ts",
+      "app/Extensions/Music/resources/js/views/MusicPublicView.vue",
+      "app/Extensions/Music/resources/js/views/MusicLoginView.vue",
+      "app/Extensions/Music/resources/js/views/MusicRegisterView.vue",
+      "app/Extensions/CinemaMovie/resources/js/views/CinemaLoginView.vue",
+      "app/Extensions/CinemaMovie/resources/js/views/CinemaRegisterView.vue"
+    ],
     "css": [
-      "assets/app-rp36Ih9U.css"
+      "assets/app-BiDksC0z.css"
     ],
     "assets": [
+      "assets/inter-cyrillic-ext-400-normal-BQZuk6qB.woff2",
+      "assets/inter-cyrillic-ext-400-normal-DQukG94-.woff",
+      "assets/inter-cyrillic-400-normal-obahsSVq.woff2",
+      "assets/inter-cyrillic-400-normal-HOLc17fK.woff",
+      "assets/inter-greek-ext-400-normal-DGGRlc-M.woff2",
+      "assets/inter-greek-ext-400-normal-KugGGMne.woff",
+      "assets/inter-greek-400-normal-B4URO6DV.woff2",
+      "assets/inter-greek-400-normal-q2sYcFCs.woff",
+      "assets/inter-vietnamese-400-normal-DMkecbls.woff2",
+      "assets/inter-vietnamese-400-normal-Bbgyi5SW.woff",
+      "assets/inter-latin-ext-400-normal-C1nco2VV.woff2",
+      "assets/inter-latin-ext-400-normal-77YHD8bZ.woff",
+      "assets/inter-latin-400-normal-C38fXH4l.woff2",
+      "assets/inter-latin-400-normal-CyCys3Eg.woff",
+      "assets/inter-cyrillic-ext-500-normal-B0yAr1jD.woff2",
+      "assets/inter-cyrillic-ext-500-normal-BmqWE9Dz.woff",
+      "assets/inter-cyrillic-500-normal-BasfLYem.woff2",
+      "assets/inter-cyrillic-500-normal-CxZf_p3X.woff",
+      "assets/inter-greek-ext-500-normal-C4iEst2y.woff2",
+      "assets/inter-greek-ext-500-normal-2j5mBUwD.woff",
+      "assets/inter-greek-500-normal-BIZE56-Y.woff2",
+      "assets/inter-greek-500-normal-Xzm54t5V.woff",
+      "assets/inter-vietnamese-500-normal-DOriooB6.woff2",
+      "assets/inter-vietnamese-500-normal-mJboJaSs.woff",
+      "assets/inter-latin-ext-500-normal-CV4jyFjo.woff2",
+      "assets/inter-latin-ext-500-normal-BxGbmqWO.woff",
+      "assets/inter-latin-500-normal-Cerq10X2.woff2",
+      "assets/inter-latin-500-normal-BL9OpVg8.woff",
+      "assets/inter-cyrillic-ext-600-normal-Dfes3d0z.woff2",
+      "assets/inter-cyrillic-ext-600-normal-Bcila6Z-.woff",
+      "assets/inter-cyrillic-600-normal-CWCymEST.woff2",
+      "assets/inter-cyrillic-600-normal-4D_pXhcN.woff",
+      "assets/inter-greek-ext-600-normal-DRtmH8MT.woff2",
+      "assets/inter-greek-ext-600-normal-B8X0CLgF.woff",
+      "assets/inter-greek-600-normal-plRanbMR.woff2",
+      "assets/inter-greek-600-normal-BZpKdvQh.woff",
+      "assets/inter-vietnamese-600-normal-Cc8MFFhd.woff2",
+      "assets/inter-vietnamese-600-normal-BuLX-rYi.woff",
+      "assets/inter-latin-ext-600-normal-D2bJ5OIk.woff2",
+      "assets/inter-latin-ext-600-normal-CIVaiw4L.woff",
+      "assets/inter-latin-600-normal-LgqL8muc.woff2",
+      "assets/inter-latin-600-normal-CiBQ2DWP.woff",
+      "assets/inter-cyrillic-ext-700-normal-BjwYoWNd.woff2",
+      "assets/inter-cyrillic-ext-700-normal-LO58E6JB.woff",
+      "assets/inter-cyrillic-700-normal-CjBOestx.woff2",
+      "assets/inter-cyrillic-700-normal-DrXBdSj3.woff",
+      "assets/inter-greek-ext-700-normal-qfdV9bQt.woff2",
+      "assets/inter-greek-ext-700-normal-BoQ6DsYi.woff",
+      "assets/inter-greek-700-normal-C3JjAnD8.woff2",
+      "assets/inter-greek-700-normal-BUv2fZ6O.woff",
+      "assets/inter-vietnamese-700-normal-DlLaEgI2.woff2",
+      "assets/inter-vietnamese-700-normal-BZaoP0fm.woff",
+      "assets/inter-latin-ext-700-normal-Ca8adRJv.woff2",
+      "assets/inter-latin-ext-700-normal-TidjK2hL.woff",
+      "assets/inter-latin-700-normal-Yt3aPRUw.woff2",
+      "assets/inter-latin-700-normal-BLAVimhd.woff",
       "assets/materialdesignicons-webfont-CSr8KVlo.eot",
       "assets/materialdesignicons-webfont-Dp5v-WZN.woff2",
       "assets/materialdesignicons-webfont-PXm3-2wK.woff",

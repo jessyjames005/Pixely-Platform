@@ -9,9 +9,12 @@ use App\Extensions\Music\Models\Artist;
 use App\Extensions\Music\Models\Genre;
 use App\Extensions\Music\Models\Track;
 use App\Extensions\Music\Services\YouTubeImportService;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
 
 /**
  * Public read-only controller for the Music extension.
@@ -178,20 +181,8 @@ final class PublicMusicController extends Controller
         try {
             $videos = $youtubeService->searchVideos(is_string($query) ? $query : 'music hits');
             return response()->json(['data' => $videos]);
-        } catch (\Throwable $e) {
-            $tracks = Track::with(['artist'])
-                ->where('visibility', 'public')
-                ->limit(20)
-                ->get()
-                ->map(fn($t) => [
-                    'id' => $t->id,
-                    'title' => $t->title,
-                    'artist' => ['name' => $t->artist->name ?? 'Unknown Artist'],
-                    'artwork_url' => $t->artwork_url ?? null,
-                    'source_type' => $t->source_type,
-                    'youtube_video_id' => $t->youtube_video_id,
-                ]);
-            return response()->json(['data' => $tracks]);
+        } catch (ConnectionException | RuntimeException $exception) {
+            return $this->youtubeUnavailable('search', $exception);
         }
     }
 
@@ -200,8 +191,8 @@ final class PublicMusicController extends Controller
      *
      * Each section is fetched live from the YouTube Data API so the frontend
      * never hardcodes category ids. Sections drive the home page (max 5 cards
-     * per section, plus a "Voir plus" card). Falls back to empty lists on
-     * failure so the view can still render.
+     * per section, plus a "Voir plus" card). Provider failures return an
+     * explicit unavailable response instead of success-shaped empty sections.
      */
     public function playlists(Request $request, YouTubeImportService $youtubeService): JsonResponse
     {
@@ -216,8 +207,8 @@ final class PublicMusicController extends Controller
         foreach ($configs as $cfg) {
             try {
                 $playlists = $youtubeService->searchPlaylists($cfg['query'], 20);
-            } catch (\Throwable $e) {
-                $playlists = [];
+            } catch (ConnectionException | RuntimeException $exception) {
+                return $this->youtubeUnavailable('playlists', $exception);
             }
 
             $sections[] = [
@@ -239,20 +230,26 @@ final class PublicMusicController extends Controller
         try {
             $videos = $youtubeService->fetchPlaylistVideos(is_string($playlistId) ? $playlistId : 'RDCLAK5uy_ly6s4irLuZAcjEDwJmqcA_UtSipMyGgbQ');
             return response()->json(['data' => $videos]);
-        } catch (\Throwable $e) {
-            $tracks = Track::with(['artist'])
-                ->where('visibility', 'public')
-                ->limit(50)
-                ->get()
-                ->map(fn($t) => [
-                    'id' => $t->id,
-                    'title' => $t->title,
-                    'artist' => ['name' => $t->artist->name ?? 'Unknown Artist'],
-                    'artwork_url' => $t->artwork_url ?? null,
-                    'source_type' => $t->source_type,
-                    'youtube_video_id' => $t->youtube_video_id,
-                ]);
-            return response()->json(['data' => $tracks]);
+        } catch (ConnectionException | RuntimeException $exception) {
+            return $this->youtubeUnavailable('playlist_videos', $exception);
         }
+    }
+
+    /**
+     * Log the failed provider operation and return no success-shaped fallback data.
+     */
+    private function youtubeUnavailable(string $operation, ConnectionException | RuntimeException $exception): JsonResponse
+    {
+        Log::warning('Public Music YouTube provider request failed.', [
+            'provider' => 'youtube',
+            'operation' => $operation,
+            'exception' => $exception::class,
+        ]);
+
+        return response()->json([
+            'message' => 'The YouTube provider is temporarily unavailable.',
+            'code' => 'YOUTUBE_PROVIDER_UNAVAILABLE',
+            'details' => ['provider' => 'youtube', 'operation' => $operation],
+        ], 503);
     }
 }

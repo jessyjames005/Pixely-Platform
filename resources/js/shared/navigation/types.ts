@@ -20,8 +20,13 @@ export interface NavItem {
   children?: NavItem[]
   surfaces?: Surface[]
   order?: number
+  badge?: string | number | (() => string | number)
 }
 
 export function navLabel(item: NavItem): string {
   return typeof item.label === 'function' ? item.label() : item.label
+}
+
+export function navBadge(item: NavItem): string | number | undefined {
+  return typeof item.badge === 'function' ? item.badge() : item.badge
 }

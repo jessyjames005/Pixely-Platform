@@ -14,7 +14,7 @@ final class SettingsServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        $this->app->router
+        $this->app['router']
             ->middleware(['api', SetLocaleFromUser::class])
             ->prefix('api/v1')
             ->group(

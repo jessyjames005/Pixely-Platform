@@ -331,10 +331,20 @@ async function deleteCinemaUser(user: any): Promise<void> {
       </v-btn>
     </div>
 
-    <v-tabs v-model="activeTab" color="primary" class="mb-4">
-      <v-tab value="movies">Films ({{ store.items.length }})</v-tab>
-      <v-tab value="genres">Genres ({{ store.genres.length }})</v-tab>
-      <v-tab value="users">Utilisateurs Cinema ({{ cinemaUsers.length }})</v-tab>
+    <v-tabs
+      v-model="activeTab"
+      color="primary"
+      class="mb-4"
+    >
+      <v-tab value="movies">
+        Films ({{ store.items.length }})
+      </v-tab>
+      <v-tab value="genres">
+        Genres ({{ store.genres.length }})
+      </v-tab>
+      <v-tab value="users">
+        Utilisateurs Cinema ({{ cinemaUsers.length }})
+      </v-tab>
     </v-tabs>
 
     <!-- Movies Tab -->
@@ -467,6 +477,7 @@ async function deleteCinemaUser(user: any): Promise<void> {
               icon="mdi-pencil"
               size="small"
               variant="text"
+              :aria-label="t('cinema-movie.action.edit_genre', 'Edit genre')"
               @click="openEditGenreDialog(item)"
             />
             <v-btn
@@ -475,6 +486,7 @@ async function deleteCinemaUser(user: any): Promise<void> {
               size="small"
               variant="text"
               color="error"
+              :aria-label="t('cinema-movie.action.delete_genre', 'Delete genre')"
               @click="removeGenre(item)"
             />
           </template>
@@ -487,18 +499,52 @@ async function deleteCinemaUser(user: any): Promise<void> {
       <v-card>
         <v-card-title class="d-flex align-center justify-space-between">
           <span>Gestion des Utilisateurs Cinema</span>
-          <v-btn color="primary" size="small" prepend-icon="mdi-plus" @click="openCreateUserDialog">Ajouter un utilisateur</v-btn>
+          <v-btn
+            color="primary"
+            size="small"
+            prepend-icon="mdi-plus"
+            @click="openCreateUserDialog"
+          >
+            Ajouter un utilisateur
+          </v-btn>
         </v-card-title>
-        <v-data-table :headers="userHeaders" :items="cinemaUsers.map(u => ({ id: u.id, name: u.attributes?.name, email: u.attributes?.email, role: u.attributes?.role, status: u.attributes?.status }))" :loading="usersLoading">
+        <v-data-table
+          :headers="userHeaders"
+          :items="cinemaUsers.map(u => ({ id: u.id, name: u.attributes?.name, email: u.attributes?.email, role: u.attributes?.role, status: u.attributes?.status }))"
+          :loading="usersLoading"
+        >
           <template #item.role="{ item }">
-            <v-chip size="small" color="primary" variant="tonal">{{ item.role }}</v-chip>
+            <v-chip
+              size="small"
+              color="primary"
+              variant="tonal"
+            >
+              {{ item.role }}
+            </v-chip>
           </template>
           <template #item.status="{ item }">
-            <v-chip size="small" :color="item.status === 'active' ? 'success' : 'error'" variant="flat">{{ item.status }}</v-chip>
+            <v-chip
+              size="small"
+              :color="item.status === 'active' ? 'success' : 'error'"
+              variant="flat"
+            >
+              {{ item.status }}
+            </v-chip>
           </template>
           <template #item.actions="{ item }">
-            <v-btn icon="mdi-pencil" size="small" variant="text" @click="openEditUserDialog(cinemaUsers.find(u => u.id === item.id))" />
-            <v-btn icon="mdi-delete" size="small" variant="text" color="error" @click="deleteCinemaUser(item)" />
+            <v-btn
+              icon="mdi-pencil"
+              size="small"
+              variant="text"
+              @click="openEditUserDialog(cinemaUsers.find(u => u.id === item.id))"
+            />
+            <v-btn
+              icon="mdi-delete"
+              size="small"
+              variant="text"
+              color="error"
+              @click="deleteCinemaUser(item)"
+            />
           </template>
         </v-data-table>
       </v-card>
@@ -593,40 +639,106 @@ async function deleteCinemaUser(user: any): Promise<void> {
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn variant="text" :disabled="saving" @click="dialogOpen = false">Annuler</v-btn>
-          <v-btn color="primary" :loading="saving" @click="save">Enregistrer</v-btn>
+          <v-btn
+            variant="text"
+            :disabled="saving"
+            @click="dialogOpen = false"
+          >
+            {{ t('common.action.cancel', 'Cancel') }}
+          </v-btn>
+          <v-btn
+            color="primary"
+            :loading="saving"
+            @click="save"
+          >
+            {{ t('common.action.save', 'Save') }}
+          </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
 
     <!-- Genre Dialog -->
-    <v-dialog v-model="genreDialogOpen" max-width="560" persistent>
-      <v-card :title="editingGenre ? 'Modifier le genre' : 'Ajouter un genre'">
+    <v-dialog
+      v-model="genreDialogOpen"
+      max-width="560"
+      persistent
+    >
+      <v-card :title="editingGenre ? t('cinema-movie.title.edit_genre', 'Edit genre') : t('cinema-movie.title.add_genre', 'Add genre')">
         <v-card-text>
-          <v-text-field v-model="englishGenreName" label="Nom (Anglais)" required class="mb-3" />
-          <v-text-field v-model="frenchGenreName" label="Nom (Français)" />
+          <v-text-field
+            v-model="englishGenreName"
+            :label="t('cinema-movie.object.genre.english_name', 'English name')"
+            required
+            class="mb-3"
+          />
+          <v-text-field
+            v-model="frenchGenreName"
+            :label="t('cinema-movie.object.genre.french_name', 'French name')"
+          />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn variant="text" @click="genreDialogOpen = false">Annuler</v-btn>
-          <v-btn color="primary" @click="saveGenre">Enregistrer</v-btn>
+          <v-btn
+            variant="text"
+            @click="genreDialogOpen = false"
+          >
+            {{ t('common.action.cancel', 'Cancel') }}
+          </v-btn>
+          <v-btn
+            color="primary"
+            :disabled="!englishGenreName.trim()"
+            @click="saveGenre"
+          >
+            {{ t('common.action.save', 'Save') }}
+          </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
 
     <!-- User Dialog -->
-    <v-dialog v-model="userDialogOpen" max-width="500">
+    <v-dialog
+      v-model="userDialogOpen"
+      max-width="500"
+    >
       <v-card :title="editingUser ? 'Modifier l\'utilisateur Cinema' : 'Ajouter un utilisateur Cinema'">
         <v-card-text>
-          <v-text-field v-model="userForm.name" label="Nom" class="mb-3" />
-          <v-text-field v-model="userForm.email" label="Email" type="email" class="mb-3" />
-          <v-select v-model="userForm.role" :items="['viewer', 'critic', 'admin']" label="Rôle" class="mb-3" />
-          <v-select v-model="userForm.status" :items="['active', 'suspended']" label="Statut" />
+          <v-text-field
+            v-model="userForm.name"
+            label="Nom"
+            class="mb-3"
+          />
+          <v-text-field
+            v-model="userForm.email"
+            label="Email"
+            type="email"
+            class="mb-3"
+          />
+          <v-select
+            v-model="userForm.role"
+            :items="['viewer', 'critic', 'admin']"
+            label="Rôle"
+            class="mb-3"
+          />
+          <v-select
+            v-model="userForm.status"
+            :items="['active', 'suspended']"
+            label="Statut"
+          />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn variant="text" @click="userDialogOpen = false">Annuler</v-btn>
-          <v-btn color="primary" @click="saveCinemaUser">Enregistrer</v-btn>
+          <v-btn
+            variant="text"
+            @click="userDialogOpen = false"
+          >
+            Annuler
+          </v-btn>
+          <v-btn
+            color="primary"
+            @click="saveCinemaUser"
+          >
+            Enregistrer
+          </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>

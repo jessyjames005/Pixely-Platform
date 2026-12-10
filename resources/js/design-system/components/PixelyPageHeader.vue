@@ -25,9 +25,12 @@ const emit = defineEmits<{ action: [] }>()
       <v-avatar
         rounded="lg"
         size="48"
-        :style="{ backgroundColor: '#EDEDFE', color: '#5B5BF5' }"
+        :style="{ backgroundColor: 'rgb(var(--v-theme-primary-light))' }"
       >
-        <v-icon :icon="icon" />
+        <v-icon
+          :icon="icon"
+          color="primary"
+        />
       </v-avatar>
       <div>
         <h1 class="text-h5 font-weight-bold mb-1">

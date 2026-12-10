@@ -5,7 +5,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: 'lyrics',
     name: 'admin.lyrics',
-    component: () => import('../views/LyricsView.vue'),
+    component: () => import('./views/LyricsView.vue'),
     meta: { requiresPermission: 'lyrics.view' },
   },
 ]

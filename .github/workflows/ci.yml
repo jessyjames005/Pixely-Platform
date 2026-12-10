@@ -546,6 +546,7 @@ jobs:
         run: |
           php artisan migrate --force
           php artisan pixely:extension:migrate CinemaMovie
+          php artisan pixely:extension:migrate Music
           php artisan db:seed --force
           echo "E2E_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
 

@@ -9,6 +9,7 @@ export class AdminDashboardPage extends BasePage {
   readonly extensionsMenu: Locator
   readonly manageExtensionsLink: Locator
   readonly galleryLink: Locator
+  readonly musicLink: Locator
 
   constructor(page: Page) {
     super(page)
@@ -39,7 +40,12 @@ export class AdminDashboardPage extends BasePage {
     await this.page.keyboard.press('Space')
   }
 
+  /**
+   * Expands the "Extensions" group. Runtime extension entries (Gallery, Music,
+   * CinemaMovie...) are nested under it and hidden until it is opened.
+   */
   async openExtensionsMenu(): Promise<void> {
+    await this.extensionsMenu.waitFor({ state: 'visible' })
     await this.extensionsMenu.click()
   }
 }

@@ -1,0 +1,407 @@
+<script setup lang="ts">
+/**
+ * Pixely Design System — Shared Public Header component.
+ * Reusable header for public extensions (Movies, Music, Gallery, etc.)
+ * integrating Pixely branding, extension name, accent colors, navigation,
+ * search, language selector, and authentication/user account menu.
+ */
+import { ref, computed } from 'vue'
+import { RouterLink } from 'vue-router'
+import PixelyLogo from './PixelyLogo.vue'
+import { translate as t } from '@shared/plugins/i18n'
+
+const props = withDefaults(
+  defineProps<{
+    extensionName: string
+    homeTo?: string
+    extensionAccent?: string
+    navLinks?: Array<{ label: string; to?: string; active?: boolean }>
+    showSearch?: boolean
+    searchPlaceholder?: string
+    searchQuery?: string
+    isAuthenticated?: boolean
+    userName?: string
+    userAvatar?: string
+    language?: string
+  }>(),
+  {
+    extensionAccent: '#032541',
+    homeTo: '/',
+    navLinks: () => [],
+    showSearch: true,
+    searchPlaceholder: 'Rechercher...',
+    searchQuery: '',
+    isAuthenticated: false,
+    userName: '',
+    userAvatar: '',
+    language: 'FR',
+  },
+)
+
+const emit = defineEmits<{
+  (e: 'update:searchQuery', val: string): void
+  (e: 'search', val: string): void
+  (e: 'login'): void
+  (e: 'register'): void
+  (e: 'logout'): void
+  (e: 'profile'): void
+}>()
+
+const mobileMenuOpen = ref(false)
+const accountMenuOpen = ref(false)
+// Match each public extension with its transparent, light-on-accent identity logo.
+const extensionLogo = computed(() => {
+  const logos: Record<string, string> = {
+    movies: '/brand/extensions/movies/logo-dark.svg',
+    music: '/brand/extensions/music/logo-dark.svg',
+  }
+
+  return logos[props.extensionName.trim().toLowerCase()] ?? null
+})
+const localQuery = computed({
+  get: () => props.searchQuery,
+  set: (val) => emit('update:searchQuery', val),
+})
+</script>
+
+<template>
+  <header
+    class="pixely-public-header"
+    :style="{ backgroundColor: props.extensionAccent }"
+    role="banner"
+  >
+    <div class="pixely-public-header__inner">
+      <div class="pixely-public-header__left">
+        <RouterLink
+          :to="props.homeTo"
+          class="pixely-public-header__brand"
+        >
+          <img
+            v-if="extensionLogo"
+            class="pixely-public-header__logo"
+            :src="extensionLogo"
+            :alt="`Pixely ${props.extensionName}`"
+            width="148"
+            height="40"
+          >
+          <PixelyLogo
+            v-else
+            class="pixely-public-header__logo"
+            variant="white"
+            width="148"
+            height="40"
+            alt="Pixely Platform"
+          />
+          <span
+            v-if="props.extensionName"
+            class="pixely-extension-badge"
+          >{{ props.extensionName }}</span>
+        </RouterLink>
+
+        <nav class="pixely-public-header__nav hidden-sm-down">
+          <slot name="nav">
+            <template
+              v-for="(link, i) in props.navLinks"
+              :key="i"
+            >
+              <RouterLink
+                v-if="link.to"
+                :to="link.to"
+                class="pixely-nav-link"
+                :class="{ active: link.active }"
+              >
+                {{ link.label }}
+              </RouterLink>
+            </template>
+          </slot>
+        </nav>
+      </div>
+
+      <div
+        v-if="props.showSearch"
+        class="pixely-public-header__center"
+      >
+        <div class="pixely-public-search">
+          <v-icon
+            icon="mdi-magnify"
+            size="18"
+            class="search-icon"
+          />
+          <input
+            v-model="localQuery"
+            type="search"
+            class="pixely-search-input"
+            :placeholder="props.searchPlaceholder"
+            @keyup.enter="emit('search', localQuery)"
+          >
+        </div>
+      </div>
+
+      <div class="pixely-public-header__right">
+        <slot name="actions" />
+
+        <span
+          class="pixely-lang-badge"
+          aria-label="Language"
+        >{{ props.language }}</span>
+
+        <template v-if="props.isAuthenticated">
+          <v-menu
+            v-model="accountMenuOpen"
+            location="bottom end"
+          >
+            <template #activator="{ props: menuProps }">
+              <button
+                v-bind="menuProps"
+                class="pixely-user-avatar-btn"
+                aria-label="User account"
+              >
+                <img
+                  v-if="props.userAvatar"
+                  :src="props.userAvatar"
+                  class="avatar-img"
+                  alt="Avatar"
+                >
+                <span
+                  v-else
+                  class="avatar-initials"
+                >{{ (props.userName || 'U').charAt(0).toUpperCase() }}</span>
+              </button>
+            </template>
+            <v-card
+              min-width="200"
+              class="pa-2"
+            >
+              <v-list density="compact">
+                <v-list-item @click="emit('profile')">
+                  <template #prepend>
+                    <v-icon
+                      icon="mdi-account-outline"
+                      size="small"
+                    />
+                  </template>
+                  <v-list-item-title>{{ t('core.profile.action.my_profile', 'My Profile') }}</v-list-item-title>
+                </v-list-item>
+                <v-divider class="my-1" />
+                <v-list-item
+                  class="text-error"
+                  @click="emit('logout')"
+                >
+                  <template #prepend>
+                    <v-icon
+                      icon="mdi-logout"
+                      size="small"
+                      color="error"
+                    />
+                  </template>
+                  <v-list-item-title>{{ t('core.auth.action.logout', 'Logout') }}</v-list-item-title>
+                </v-list-item>
+              </v-list>
+            </v-card>
+          </v-menu>
+        </template>
+        <template v-else>
+          <v-btn
+            variant="text"
+            size="small"
+            class="pixely-btn-login text-white"
+            @click="emit('login')"
+          >
+            {{ t('core.auth.action.login', 'Connexion') }}
+          </v-btn>
+          <v-btn
+            variant="tonal"
+            size="small"
+            class="pixely-btn-signup"
+            @click="emit('register')"
+          >
+            {{ t('core.auth.action.register', "S'inscrire") }}
+          </v-btn>
+        </template>
+
+        <button
+          class="pixely-mobile-menu-toggle hidden-md-and-up"
+          aria-label="Toggle menu"
+          @click="mobileMenuOpen = !mobileMenuOpen"
+        >
+          <v-icon :icon="mobileMenuOpen ? 'mdi-close' : 'mdi-menu'" />
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer / Dropdown -->
+    <div
+      v-if="mobileMenuOpen"
+      class="pixely-mobile-dropdown"
+      :style="{ backgroundColor: props.extensionAccent }"
+    >
+      <nav class="pixely-mobile-nav">
+        <template
+          v-for="(link, i) in props.navLinks"
+          :key="i"
+        >
+          <RouterLink
+            v-if="link.to"
+            :to="link.to"
+            class="pixely-mobile-link"
+            @click="mobileMenuOpen = false"
+          >
+            {{ link.label }}
+          </RouterLink>
+        </template>
+      </nav>
+    </div>
+  </header>
+</template>
+
+<style scoped>
+.pixely-public-header {
+  color: #ffffff;
+  padding: 0 24px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+.pixely-public-header__inner {
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.pixely-public-header__left,
+.pixely-public-header__right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.pixely-public-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 1.25rem;
+}
+.pixely-public-header__logo {
+  flex: 0 0 auto;
+  width: 148px;
+  height: 40px;
+}
+.pixely-extension-badge {
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0.85;
+  padding-left: 6px;
+  border-left: 1px solid rgba(255, 255, 255, 0.3);
+}
+.pixely-public-header__nav {
+  display: flex;
+  gap: 16px;
+  margin-left: 24px;
+}
+.pixely-nav-link {
+  color: rgba(255, 255, 255, 0.85);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: color 0.2s;
+}
+.pixely-nav-link:hover,
+.pixely-nav-link.active {
+  color: #ffffff;
+}
+.pixely-public-header__center {
+  flex: 1;
+  max-width: 400px;
+  margin: 0 24px;
+}
+.pixely-public-search {
+  display: flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 6px 12px;
+  gap: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.pixely-search-input {
+  background: none;
+  border: none;
+  color: #ffffff;
+  outline: none;
+  width: 100%;
+  font-size: 0.9rem;
+}
+.pixely-search-input::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+.pixely-lang-badge {
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.pixely-user-avatar-btn {
+  background: #be123c;
+  color: #ffffff;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+  border: none;
+  cursor: pointer;
+}
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.pixely-mobile-menu-toggle {
+  background: none;
+  border: none;
+  color: #ffffff;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+@media (max-width: 700px) {
+  .pixely-public-header { padding-inline: 14px; }
+  .pixely-public-header__logo { width: 124px; height: auto; }
+  .pixely-public-header__left,
+  .pixely-public-header__right { gap: 10px; }
+  .pixely-extension-badge { font-size: .75rem; }
+}
+.pixely-mobile-dropdown {
+  position: absolute;
+  top: 64px;
+  left: 0;
+  right: 0;
+  padding: 16px 24px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+  z-index: 99;
+}
+.pixely-mobile-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pixely-mobile-link {
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+</style>

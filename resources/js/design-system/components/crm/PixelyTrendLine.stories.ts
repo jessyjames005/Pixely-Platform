@@ -21,8 +21,8 @@ export const Default: Story = {
         trend="+12%"
         trendDirection="up"
         icon="mdi-chart-line"
-        iconColor="#4CAF50"
-        iconBackground="#E8F5E9"
+        iconColor="success"
+        iconBackground="rgba(var(--v-theme-success), 0.12)"
       />
     `,
   }),

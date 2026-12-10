@@ -266,11 +266,17 @@ final class ExtensionController
                 if (isset($definition['max']) && in_array($type, ['integer', 'number', 'string'], true)) {
                     $fieldRules[] = 'max:' . $definition['max'];
                 }
-                if (isset($definition['options']) && is_array($definition['options'])) {
+                if (
+                    $type !== 'string[]'
+                    && isset($definition['options'])
+                    && is_array($definition['options'])
+                ) {
                     $fieldRules[] = Rule::in($definition['options']);
                 }
                 if ($type === 'string[]') {
-                    $rules[$key . '.*'] = ['string'];
+                    $rules[$key . '.*'] = isset($definition['options']) && is_array($definition['options'])
+                        ? ['string', Rule::in($definition['options'])]
+                        : ['string'];
                 }
                 $rules[$key] = $fieldRules;
             }

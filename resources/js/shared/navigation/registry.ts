@@ -12,7 +12,7 @@ export const navRegistry: NavItem[] = [
   dashboardNavItem,
   usersNavItem,
   rolesNavItem,
+  websiteNavItem,
   settingsNavItem,
   extensionsNavItem,
-  websiteNavItem,
 ]

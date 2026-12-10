@@ -9,6 +9,7 @@ import { useNotify } from "@shared/composables/useNotify";
 import { useGalleryStore } from "../store/gallery.store";
 import type { Photo } from "../models/Photo";
 import { useAuthStore } from '@core/auth/store/auth.store'
+import { PixelyPageHeader } from '@design-system'
 
 const headers = [
   { title: "ID", key: "id", align: "center" as const, sortable: false },
@@ -105,24 +106,30 @@ function displayTitle(photo: Photo): string {
 </script>
 
 <template>
-  <div>
-    <div class="d-flex align-center justify-space-between mb-4">
-      <h1 class="text-h5">
-        Gallery
-      </h1>
-      <v-btn
-        v-if="authStore.can('gallery.photos.manage')"
-        color="primary"
-        prepend-icon="mdi-plus"
-        @click="openUploadDialog"
-      >
-        Upload photo
-      </v-btn>
-    </div>
+  <div class="gallery-view">
+    <PixelyPageHeader
+      title="Gallery Manager"
+      description="Manage uploaded photos, albums, EXIF metadata and media assets."
+    >
+      <template #actions>
+        <v-btn
+          v-if="authStore.can('gallery.photos.manage')"
+          color="primary"
+          prepend-icon="mdi-plus"
+          variant="flat"
+          @click="openUploadDialog"
+        >
+          Upload photo
+        </v-btn>
+      </template>
+    </PixelyPageHeader>
 
-    <v-card>
-      <v-card-title class="d-flex align-center justify-space-between">
-        Photos
+    <v-card
+      elevation="0"
+      border
+    >
+      <v-card-title class="d-flex align-center justify-space-between py-3">
+        <span class="text-subtitle-1 font-weight-bold">Photo Library</span>
         <v-btn
           size="small"
           variant="tonal"

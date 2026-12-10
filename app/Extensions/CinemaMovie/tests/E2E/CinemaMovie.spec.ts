@@ -15,13 +15,15 @@ async function openCinemaMovieAdministration(page: Page): Promise<CinemaMoviePag
   await cinemaMovie.goto()
   await expect(cinemaMovie.pageHeading).toBeVisible()
   await expect(cinemaMovie.catalogueHeading).toBeVisible()
-  await expect(cinemaMovie.genresHeading).toBeVisible()
 
   return cinemaMovie
 }
 
 test('logs in and opens the CinemaMovie administration screen', async ({ page }) => {
-  await openCinemaMovieAdministration(page)
+  const cinemaMovie = await openCinemaMovieAdministration(page)
+
+  await cinemaMovie.openGenresTab()
+  await expect(cinemaMovie.genresHeading).toBeVisible()
 })
 
 test('creates, edits and deletes a movie through the administration UI', async ({ page }) => {
@@ -46,6 +48,7 @@ test('creates, edits and deletes a movie through the administration UI', async (
 
 test('creates and deletes a bilingual genre through the administration UI', async ({ page }) => {
   const cinemaMovie = await openCinemaMovieAdministration(page)
+  await cinemaMovie.openGenresTab()
   const uniqueId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
   const englishName = `Pixely E2E Genre ${uniqueId}`
   const frenchName = `Genre Pixely E2E ${uniqueId}`

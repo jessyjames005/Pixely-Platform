@@ -1,7 +1,14 @@
 <script setup lang="ts">
+/**
+ * AdminNav component.
+ * Renders the administration navigation drawer brand and navigation items.
+ * Adheres to P13 Administration branding rules (wordmark only, theme-aware navy/white variants, standalone symbol on rail).
+ */
 import { ref } from 'vue'
 import { useVisibleNav } from '@shared/navigation/useVisibleNav'
 import SidebarItem from './SidebarItem.vue'
+import PixelyLogo from '@design-system/components/PixelyLogo.vue'
+import PixelySymbol from '@design-system/components/PixelySymbol.vue'
 
 const props = defineProps<{ rail: boolean }>()
 const { visibleItems } = useVisibleNav()
@@ -14,6 +21,34 @@ function handleToggle(item: string): void {
 </script>
 
 <template>
+  <!-- Keep a stable brand anchor in both the expanded drawer and rail adhering to P13 rules. -->
+  <div
+    class="admin-nav-brand"
+    :class="{ 'admin-nav-brand--rail': props.rail }"
+  >
+    <div
+      v-if="props.rail"
+      class="admin-nav-brand__symbol-container"
+    >
+      <PixelySymbol
+        variant="color"
+        size="32"
+        alt="Pixely P Symbol"
+      />
+    </div>
+    <div
+      v-else
+      class="admin-nav-brand__copy"
+    >
+      <PixelyLogo
+        variant="dark-background"
+        width="172"
+        height="46"
+        alt="Pixely Platform"
+      />
+    </div>
+  </div>
+  <v-divider />
   <v-list nav>
     <sidebar-item
       v-for="item in visibleItems"

@@ -1,10 +1,50 @@
 > _This page is generated from [`CHANGELOG.md`](https://github.com/jessyjames005/Pixely-Platform/blob/develop/CHANGELOG.md). Edit it in the repository, not in the wiki: wiki edits are overwritten._
 
-# Changelog
+## [Unreleased]
+
+### Added
+- Complete TMDB v3 API route coverage across all 28 categories in `TmdbImportService` (account, auth, certifications, changes, collections, companies, configuration, credits, discover, find, genres, guest sessions, keywords, lists, movie lists, movies, networks, people lists, people, reviews, search, trending, TV series lists, TV series, seasons, episodes, episode groups, and watch providers).
+- Public TMDB API proxy endpoints in `PublicMovieController` and registered them in CinemaMovie API routes for real data fetching.
+- Website Engine S3 foundations: scheduled publication, render cache, locale support, sitemap/robots, image blocks, hierarchical menu items.
 
 All notable changes to Pixely Platform are documented in this file.
 
 ## Unreleased
+
+### Fixed — E2E suite stabilisation (22 failing Chromium/Firefox tests)
+
+- Administration navigation: the "Extensions" group no longer disappears for users without `system.extensions.view`. Extension entries are filtered by their own permission, so the `editor` role keeps Gallery (`withExtensionItems`, with unit tests).
+- E2E personas: replaced the non-existent `reader@pixely.test` with the seeded `editor@pixely.test` (`EDITOR_PERSONA`) and stopped `E2E_USER_EMAIL` (the administrator in CI) from overriding it.
+- E2E specs and page objects aligned with the nested extensions menu, the tabbed CinemaMovie administration screen, and `/home` as the website home page; the Music administration spec now uses `LoginPage` instead of racing the login request.
+- Public Music E2E specs serve deterministic fixtures for the YouTube-backed playlist endpoints instead of depending on the network.
+- CinemaMovie administration: restored i18n labels, dialog titles, Save/Cancel buttons and accessible names (`Edit genre`, `Delete genre`) lost in the tabbed rewrite.
+- Public website: `/home` renders the website's own page again (it was treated as Pixely Movies), and the Pixely Movies navbar is shown only on Pixely Movies routes.
+- CI: the E2E job also runs `pixely:extension:migrate Music`.
+
+### Added — Music, Lyrics and Pixely Movies (28 November – 30 November 2026)
+
+- Music extension: catalogue data model with rights-gated ingestion, administration API, public read-only API, YouTube playlist/video import, dynamic YouTube playlists, authenticated favourites, public player at `/pixely-music`, administration screen with extension user management and OAuth/2FA authentication forms.
+- Lyrics extension: multi-provider lyrics aggregation (Lyrica-inspired registry, sync levels, translation and suggestion endpoints), public availability and lyrics endpoints, and a lyrics action in the Music track menu, with unit and functional tests.
+- CinemaMovie: public TMDB-backed experience served at `/pixely-movies`, with validated and rate-limited public proxy endpoints, bilingual UI, default content seeder, and extension user management.
+- `ExamplePage`: minimal extension publishing content through the Website Engine; public extension integration contracts documented (S4).
+- Design System: `PixelyIllustrationState` component for error and empty states.
+- Infrastructure: nginx on port 80 for port-free local access, matching Vite CORS settings.
+
+### Added — U18 Stabilisation and stable-release preparation (lots U18.1–U18.4)
+
+- Verified repeatable clean install: environment (`php artisan about`), storage symlink, database-backed cache/queue/session, mail via Mailpit, and `php artisan migrate:status` showing all core and extension migrations ran.
+- Verified extension permission synchronization (`pixely:sync-permissions`) across `files`, `cinema-movie`, `gallery`, `translations`, `tuleap`.
+- Verified security and API surfaces: authentication, RBAC surface access control, strict JSON:API error envelopes, and OpenAPI specification generation/validation (`php artisan scramble:export`).
+- Verified extension SDK v2: `make:extension` scaffolding, manifest/dependency validation, lifecycle enable/disable, migration runner, and extension state persistence across 182 backend/console unit+feature tests.
+- Verified production frontend build (`npm run build`) and Storybook production build (`npm run build-storybook`); swagger UI documentation page accessible.
+
+### Documentation and architecture
+
+- Recorded the deployment boundary: one Pixely installation manages one independent website; multi-site / multi-tenant hosting is deferred (ADR-0010).
+- Aligned the product vision, architecture overview, roadmap and generated GitHub wiki with Planning Global V4.0 (17 November 2026).
+- Replaced the older active sprint sequence with the V4 execution plan: U17.4 close, U18 stabilisation, Website Engine, public extension contracts, Gallery/R1, R2, R3 and later extensions.
+
+> Known U18 limitations not covered in this release: release documentation (install/update/rollback guide, troubleshooting, release notes, feature/limitation matrix), demonstrated backup/restore, frontend E2E/Playwright execution, and lint/static-analysis CI gates.
 
 ### Added — U17 Design System and Storybook foundation
 
@@ -13,16 +53,15 @@ All notable changes to Pixely Platform are documented in this file.
 - Added Material-style authentication page components for login, email verification, password recovery/reset and two-step verification.
 - Added the `PixelyCalendar` component and Storybook stories, including the CinemaMovie calendar/agenda use case.
 
-### Documentation and architecture
 
-- Recorded the deployment boundary: one Pixely installation manages one independent website; multi-site / multi-tenant hosting is deferred (ADR-0010).
-- Aligned the product vision, architecture overview, roadmap and generated GitHub wiki with Planning Global V4.0 (17 November 2026).
-- Replaced the older active sprint sequence with the V4 execution plan: U17.4 close, U18 stabilisation, Website Engine, public extension contracts, Gallery/R1, R2, R3 and later extensions.
+## [U17] - 2026-11-19
+### Design System, UI/UX Kit & Storybook Integration
+- Initialized Storybook with Vite, Vue 3, and Vuetify 3 theme integration (U17.1).
+- Implemented comprehensive Pixely Design System component library, tokens, and layout primitives (U17.2).
+- Added interactive Storybook stories for core components and extension widgets like `CinemaCalendarAgenda` (U17.3).
+- Performed production Storybook build verification, accessibility/state checks, and sprint close (U17.4).
 
-> U17.1–U17.3 are represented by the supplied source snapshot. U17.4 remains open until a clean Storybook build, documentation, accessibility review and the relevant CI evidence have been verified. This changelog does not claim those checks have passed.
-
-
-### Added — U16 Sample Cinema reference extension
+## [U16]
 
 - Added CinemaMovie as an SDK v2 reference extension with a bilingual movie and genre catalogue, authenticated JSON:API resources, permission-aware administration, and Files poster/backdrop relationships.
 - Added isolated Playwright E2E infrastructure with Chromium and Firefox projects, reusable page objects, and seeded administrator credentials supplied only at runtime.

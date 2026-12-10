@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 150" role="img" aria-labelledby="title desc">
+<title id="title">Pixely Store Monochrome</title>
+<desc id="desc">Pixely Store monochrome logo.</desc>
+<g transform="translate(18 15) scale(1.0)">
+  <path d="M25 91V36C25 23.85 34.85 14 47 14H67C83.57 14 97 27.43 97 44C97 60.57 83.57 74 67 74H49V91L25 105V91Z M49 38V50H66C69.31 50 72 47.31 72 44C72 40.69 69.31 38 66 38H49Z" fill="currentColor" fill-rule="evenodd"/>
+  <rect x="11" y="18" width="12" height="12" rx="3" fill="currentColor"/>
+</g>
+<text x="145" y="83" font-family="Inter, system-ui, sans-serif" font-size="66" font-weight="700" letter-spacing="-2" fill="currentColor">Pixely</text>
+<text x="149" y="116" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="700" letter-spacing="6" fill="currentColor">STORE</text>
+</svg>

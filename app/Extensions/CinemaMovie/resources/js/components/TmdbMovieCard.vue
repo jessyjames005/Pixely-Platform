@@ -25,22 +25,48 @@ const menuOpen = ref(false)
           :src="posterUrl || 'https://picsum.photos/300/450'"
           :alt="title"
           class="pixely-movies-poster"
-        />
+        >
       </router-link>
       <button
         class="pixely-movies-options-btn"
         aria-label="Options"
         @click.stop="menuOpen = !menuOpen"
       >
-        <v-icon icon="mdi-dots-horizontal" size="small" />
+        <v-icon
+          icon="mdi-dots-horizontal"
+          size="small"
+        />
       </button>
 
       <!-- Context menu popup -->
-      <div v-if="menuOpen" class="pixely-movies-context-menu">
-        <div class="pixely-movies-menu-item"><v-icon icon="mdi-format-list-bulleted" size="small" /> {{ t('cinema-movie.public.add_to_list', 'Add to list') }}</div>
-        <div class="pixely-movies-menu-item"><v-icon icon="mdi-heart" size="small" /> {{ t('cinema-movie.public.favorites', 'Favorites') }}</div>
-        <div class="pixely-movies-menu-item"><v-icon icon="mdi-bookmark" size="small" /> {{ t('cinema-movie.public.watchlist', 'Watchlist') }}</div>
-        <div class="pixely-movies-menu-item"><v-icon icon="mdi-star" size="small" /> {{ t('cinema-movie.public.your_rating', 'Your rating') }}</div>
+      <div
+        v-if="menuOpen"
+        class="pixely-movies-context-menu"
+      >
+        <div class="pixely-movies-menu-item">
+          <v-icon
+            icon="mdi-format-list-bulleted"
+            size="small"
+          /> {{ t('cinema-movie.public.add_to_list', 'Add to list') }}
+        </div>
+        <div class="pixely-movies-menu-item">
+          <v-icon
+            icon="mdi-heart"
+            size="small"
+          /> {{ t('cinema-movie.public.favorites', 'Favorites') }}
+        </div>
+        <div class="pixely-movies-menu-item">
+          <v-icon
+            icon="mdi-bookmark"
+            size="small"
+          /> {{ t('cinema-movie.public.watchlist', 'Watchlist') }}
+        </div>
+        <div class="pixely-movies-menu-item">
+          <v-icon
+            icon="mdi-star"
+            size="small"
+          /> {{ t('cinema-movie.public.your_rating', 'Your rating') }}
+        </div>
       </div>
 
       <!-- Circular rating score badge -->
@@ -50,10 +76,15 @@ const menuOpen = ref(false)
     </div>
 
     <div class="pixely-movies-card-content">
-      <router-link :to="`/pixely-movies/movie/${id}`" class="pixely-movies-movie-title">
+      <router-link
+        :to="`/pixely-movies/movie/${id}`"
+        class="pixely-movies-movie-title"
+      >
         {{ title }}
       </router-link>
-      <div class="pixely-movies-movie-date">{{ releaseDate || 'Upcoming' }}</div>
+      <div class="pixely-movies-movie-date">
+        {{ releaseDate || 'Upcoming' }}
+      </div>
     </div>
   </div>
 </template>

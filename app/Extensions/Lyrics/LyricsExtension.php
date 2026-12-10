@@ -18,7 +18,14 @@ use App\Core\Extensions\Permissions\ExtensionPermissionsInterface;
 use App\Core\Extensions\Translations\ExtensionTranslatableInterface;
 use App\Extensions\Lyrics\Providers\LyricsServiceProvider;
 
-final class LyricsExtension implements ExtensionConfigurableInterface, ExtensionInterface, ExtensionNavigationInterface, ExtensionPermissionsInterface, ExtensionRoutesInterface, ExtensionSettingsInterface, ExtensionTranslatableInterface
+final class LyricsExtension implements
+    ExtensionConfigurableInterface,
+    ExtensionInterface,
+    ExtensionNavigationInterface,
+    ExtensionPermissionsInterface,
+    ExtensionRoutesInterface,
+    ExtensionSettingsInterface,
+    ExtensionTranslatableInterface
 {
     public function manifest(): ExtensionManifest
     {
@@ -43,7 +50,7 @@ final class LyricsExtension implements ExtensionConfigurableInterface, Extension
             'id' => 'lyrics',
             'label' => 'Lyrics',
             'to' => '/admin/lyrics',
-            'icon' => 'mdi-music-note-outline',
+            'icon' => 'mdi-book-open-page-variant-outline',
             'permission' => 'lyrics.view',
             'surface' => 'admin',
             'order' => 110,
@@ -99,8 +106,15 @@ final class LyricsExtension implements ExtensionConfigurableInterface, Extension
             ],
             'enable_ai_translation' => [
                 'type' => 'boolean',
-                'label' => 'Enable Real-Time AI Translation & Romanization',
+                'label' => 'Enable Translation & Romanization',
                 'default' => false,
+            ],
+            'public_provider_allowlist' => [
+                'type' => 'string[]',
+                'label' => 'Public Lyrics Provider Allowlist',
+                'description' => 'Keep empty until public reuse and display rights are documented.',
+                'default' => [],
+                'options' => ['lrclib'],
             ],
         ];
     }
@@ -110,6 +124,7 @@ final class LyricsExtension implements ExtensionConfigurableInterface, Extension
         return [
             'default_provider' => 'lrclib',
             'enable_ai_translation' => false,
+            'public_provider_allowlist' => [],
         ];
     }
 

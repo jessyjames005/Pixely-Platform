@@ -73,4 +73,29 @@ describe('syncExtensionRoutes', () => {
 
     expect(router.resolve('/admin').name).toBe('admin.dashboard')
   })
+
+  it('removes stale routes and surfaces a loader failure instead of hiding it', async () => {
+    const router = makeRouter()
+    const galleryLoader = loaderFor({ path: 'gallery', name: 'admin.gallery', component: EmptyView })
+
+    await syncExtensionRoutes(router, ['gallery'], { gallery: galleryLoader })
+    const failingLoader = vi.fn(async () => {
+      throw new Error('module unavailable')
+    })
+
+    await expect(
+      syncExtensionRoutes(router, ['files'], { gallery: galleryLoader, files: failingLoader }),
+    ).rejects.toThrow('module unavailable')
+
+    expect(router.hasRoute('admin.gallery')).toBe(false)
+  })
+
+  it('rejects unnamed routes instead of registering unstable names', async () => {
+    const router = makeRouter()
+    const unnamedLoader = loaderFor({ path: 'gallery', component: EmptyView })
+
+    await expect(
+      syncExtensionRoutes(router, ['gallery'], { gallery: unnamedLoader }),
+    ).rejects.toThrow('without a stable name')
+  })
 })

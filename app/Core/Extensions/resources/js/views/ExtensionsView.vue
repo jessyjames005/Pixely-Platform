@@ -13,6 +13,7 @@ import type { ExtensionSummary, ExtensionDetail } from "../models/Extension";
 import ExtensionDependencyGraph from "../components/ExtensionDependencyGraph.vue";
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { translate as t } from '@shared/plugins/i18n'
+import { PixelyPageHeader } from '@design-system'
 
 const headers = computed(() => [
   { title: t("extensions.msg.name_column", "Name"), key: "name" },
@@ -150,6 +151,7 @@ const { execute: submitUninstall } = useApi(extensionsStore.uninstall);
 onMounted(() => {
   if (authStore.can('system.extensions.view')) {
     fetchExtensions();
+    extensionsStore.fetchNavigation(true);
   }
 });
 
@@ -265,24 +267,30 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
 </script>
 
 <template>
-  <div>
-    <div class="d-flex align-center justify-space-between mb-4">
-      <h1 class="text-h5">
-        {{ $t('extensions.title.extensions_list', 'Extensions') }}
-      </h1>
-      <v-btn
-        v-if="authStore.can('system.extensions.install')"
-        color="primary"
-        prepend-icon="mdi-plus"
-        @click="openInstallDialog"
-      >
-        {{ $t('extensions.action.install', 'Install extension') }}
-      </v-btn>
-    </div>
+  <div class="extensions-view">
+    <PixelyPageHeader
+      title="Extension Manager"
+      description="Manage installed extensions, toggle states, inspect dependencies and apply updates."
+    >
+      <template #actions>
+        <v-btn
+          v-if="authStore.can('system.extensions.install')"
+          color="primary"
+          prepend-icon="mdi-plus"
+          variant="flat"
+          @click="openInstallDialog"
+        >
+          {{ $t('extensions.action.install', 'Install extension') }}
+        </v-btn>
+      </template>
+    </PixelyPageHeader>
 
-    <v-card>
-      <v-card-title class="d-flex align-center justify-space-between">
-        {{ $t('extensions.title.extensions_list', 'Extensions') }}
+    <v-card
+      elevation="0"
+      border
+    >
+      <v-card-title class="d-flex align-center justify-space-between py-3">
+        <span class="text-subtitle-1 font-weight-bold">Installed Extensions</span>
         <div class="d-flex align-center ga-4">
           <v-switch
             v-if="authStore.can('system.extensions.install')"

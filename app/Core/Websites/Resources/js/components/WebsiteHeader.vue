@@ -27,19 +27,23 @@ function isInternal(href: string): boolean {
 </script>
 
 <template>
-  <header class="website-header">
-    <div class="website-shell website-header__inner">
+  <header class="website-header border-bottom bg-surface">
+    <div
+      class="website-shell website-header__inner d-flex align-center justify-space-between py-4 px-6 mx-auto"
+      style="max-width: 1120px;"
+    >
       <RouterLink
-        class="website-brand"
+        class="website-brand text-h6 font-weight-bold text-decoration-none text-primary d-flex align-center ga-2"
         to="/"
       >
-        Pixely
+        <v-icon icon="mdi-shape-polygon-plus" />
+        Pixely Platform
       </RouterLink>
 
       <nav
         v-if="items.length"
         aria-label="Main navigation"
-        class="website-nav"
+        class="website-nav d-flex align-center ga-6"
       >
         <template
           v-for="item in items"
@@ -48,14 +52,14 @@ function isInternal(href: string): boolean {
           <RouterLink
             v-if="isInternal(item.href)"
             :to="item.href"
-            class="website-nav__link"
+            class="website-nav__link text-body-2 font-weight-medium text-decoration-none text-medium-emphasis"
           >
             {{ item.title }}
           </RouterLink>
           <a
             v-else
             :href="item.href"
-            class="website-nav__link"
+            class="website-nav__link text-body-2 font-weight-medium text-decoration-none text-medium-emphasis"
           >{{ item.title }}</a>
         </template>
       </nav>

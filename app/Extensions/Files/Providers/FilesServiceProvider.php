@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Extensions\Files\Providers;
 
+use App\Core\AdminSearch\Contracts\AdminSearchProviderInterface;
+use App\Extensions\Files\Services\FilesAdminSearchProvider;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -17,6 +19,14 @@ use Illuminate\Support\ServiceProvider;
  */
 final class FilesServiceProvider extends ServiceProvider
 {
+    /**
+     * Tag the extension-owned search provider when the enabled extension boots.
+     */
+    public function register(): void
+    {
+        $this->app->tag(FilesAdminSearchProvider::class, AdminSearchProviderInterface::class);
+    }
+
     public function boot(): void
     {
 

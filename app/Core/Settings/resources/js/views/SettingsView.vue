@@ -1,19 +1,15 @@
 <script setup lang="ts">
-// Settings screen: platform-wide settings and the current user's own
-// locale preference, both backed by the Core Settings Pinia store.
-//
-// Note: "My preferences" here duplicates the language field already on
-// My Profile → Preferences (and the quick flag switcher in the top
-// bar) — all three write the same UserSetting.locale. Left as-is since
-// consolidating it wasn't asked for; translated as it stands.
 import { onMounted, ref } from "vue";
 import { useApi } from "@shared/composables/useApi";
+import { useNotify } from "@shared/composables/useNotify";
 import { useSettingsStore } from "../store/settings.store";
 import { useAuthStore } from "@core/auth/store/auth.store";
 import { translate as t } from "@shared/plugins/i18n";
+import { PixelyPageHeader } from "@design-system";
 
 const settingsStore = useSettingsStore();
 const authStore = useAuthStore();
+const notify = useNotify();
 
 const { loading: platformLoading, execute: fetchPlatform } = useApi(
   settingsStore.fetchPlatformSettings,
@@ -57,28 +53,40 @@ onMounted(async () => {
 });
 
 async function handleSavePlatform(): Promise<void> {
-  await submitPlatform({
+  const res = await submitPlatform({
     site_name: siteName.value,
     locale: platformLocale.value,
   });
+  if (res) {
+    notify.success(t('core.settings.msg.platform_saved', 'Platform settings saved successfully.'));
+  }
 }
 
 async function handleSaveUserSettings(): Promise<void> {
-  await submitUserSettings({ locale: userLocale.value });
+  const res = await submitUserSettings({ locale: userLocale.value });
+  if (res) {
+    notify.success(t('core.settings.msg.preferences_saved', 'User preferences saved successfully.'));
+  }
 }
 </script>
 
 <template>
-  <div>
-    <h1 class="text-h5 mb-4">
-      {{ $t('core.settings.title.settings', 'Settings') }}
-    </h1>
+  <div class="settings-view">
+    <PixelyPageHeader
+      :show-action="false"
+      :title="$t('core.settings.title.settings', 'Settings')"
+      :subtitle="$t('core.settings.subtitle.settings', 'Configure global platform parameters, site name, default locale and user preferences.')"
+    />
 
     <v-card
       v-if="authStore.can('settings.platform.view')"
-      :title="$t('core.settings.title.platform_settings', 'Platform settings')"
+      elevation="0"
+      border
       class="mb-6"
     >
+      <v-card-title class="text-subtitle-1 font-weight-bold py-3">
+        {{ $t('core.settings.title.platform_settings', 'Platform settings') }}
+      </v-card-title>
       <v-card-text>
         <v-form
           class="d-flex align-end ga-4 flex-wrap"
@@ -88,6 +96,7 @@ async function handleSaveUserSettings(): Promise<void> {
             v-model="siteName"
             :label="$t('core.settings.object.platform.site_name.label', 'Site name')"
             density="compact"
+            variant="outlined"
             style="max-width: 240px"
             hide-details
             :disabled="
@@ -105,6 +114,7 @@ async function handleSaveUserSettings(): Promise<void> {
             "
             :label="$t('core.settings.object.platform.locale.label', 'Default locale')"
             density="compact"
+            variant="outlined"
             style="max-width: 220px"
             hide-details
             :disabled="
@@ -116,6 +126,7 @@ async function handleSaveUserSettings(): Promise<void> {
             v-if="authStore.can('settings.platform.manage')"
             type="submit"
             color="primary"
+            variant="flat"
             :loading="savingPlatform"
           >
             {{ $t('core.settings.action.save_platform_settings', 'Save platform settings') }}
@@ -133,7 +144,13 @@ async function handleSaveUserSettings(): Promise<void> {
       </v-card-text>
     </v-card>
 
-    <v-card :title="$t('core.settings.title.my_preferences', 'My preferences')">
+    <v-card
+      elevation="0"
+      border
+    >
+      <v-card-title class="text-subtitle-1 font-weight-bold py-3">
+        {{ $t('core.settings.title.my_preferences', 'My preferences') }}
+      </v-card-title>
       <v-card-text>
         <v-form
           class="d-flex align-end ga-4 flex-wrap"
@@ -149,6 +166,7 @@ async function handleSaveUserSettings(): Promise<void> {
             "
             :label="$t('core.profile.preference.locale', 'Language')"
             density="compact"
+            variant="outlined"
             style="max-width: 220px"
             hide-details
             clearable
@@ -167,6 +185,7 @@ async function handleSaveUserSettings(): Promise<void> {
           <v-btn
             type="submit"
             color="primary"
+            variant="flat"
             :loading="savingUserSettings"
           >
             {{ $t('core.profile.action.save_preferences', 'Save preferences') }}

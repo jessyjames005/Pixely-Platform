@@ -11,6 +11,7 @@ import { useRolesStore } from "@core/roles/store/roles.store";
 import type { User } from "../models/User";
 import { useAuthStore } from "@core/auth/store/auth.store";
 import { translate as t } from "@shared/plugins/i18n";
+import { PixelyPageHeader } from "@design-system";
 
 const headers = computed(() => [
   { title: t("users.msg.id_column", "ID"), key: "id", align: "center" as const, sortable: false },
@@ -151,24 +152,30 @@ async function handleAssignRole(
 </script>
 
 <template>
-  <div>
-    <div class="d-flex align-center justify-space-between mb-4">
-      <h1 class="text-h5">
-        {{ $t('users.title.users_list', 'Users') }}
-      </h1>
-      <v-btn
-        v-if="authStore.can('users.manage')"
-        color="primary"
-        prepend-icon="mdi-plus"
-        @click="openCreateDialog"
-      >
-        {{ $t('users.action.new_user', 'New user') }}
-      </v-btn>
-    </div>
+  <div class="users-view">
+    <PixelyPageHeader
+      title="Users"
+      description="Manage platform user accounts, assign roles and configure access permissions."
+    >
+      <template #actions>
+        <v-btn
+          v-if="authStore.can('users.manage')"
+          color="primary"
+          prepend-icon="mdi-plus"
+          variant="flat"
+          @click="openCreateDialog"
+        >
+          {{ $t('users.action.new_user', 'New user') }}
+        </v-btn>
+      </template>
+    </PixelyPageHeader>
 
-    <v-card>
-      <v-card-title class="d-flex align-center justify-space-between">
-        {{ $t('users.title.users_list', 'Users') }}
+    <v-card
+      elevation="0"
+      border
+    >
+      <v-card-title class="d-flex align-center justify-space-between py-3">
+        <span class="text-subtitle-1 font-weight-bold">User Directory</span>
         <v-btn
           size="small"
           variant="tonal"

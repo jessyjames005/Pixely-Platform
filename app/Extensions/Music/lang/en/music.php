@@ -3,6 +3,17 @@
 declare(strict_types=1);
 
 return [
+    // Public provider notices distinguish unavailable services from empty results.
+    'msg' => [
+        'public_lyrics_not_approved' => 'Public lyrics are unavailable because no rights-approved provider is configured.',
+        'public_lyrics_provider_unavailable' => 'Public lyrics are temporarily unavailable. Please try again later.',
+        'public_lyrics_no_match' => 'No lyrics were found for this track.',
+        'youtube_provider_unavailable' => 'YouTube Music content is temporarily unavailable. Please try again later.',
+        'youtube_playlist_loading' => 'Loading playlist…',
+        'youtube_playlist_unavailable' => 'This playlist could not be loaded right now.',
+        'youtube_playlist_empty' => 'This playlist has no tracks.',
+        'youtube_search_loading' => 'Searching YouTube Music…',
+    ],
     'public' => [
         'title' => 'Pixely Music Library',
         'search_placeholder' => 'Search an artist, a track, an album…',

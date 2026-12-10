@@ -4,7 +4,8 @@
  */
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useApi } from '@shared/composables/useApi'
+import AuthCard from '@core/auth/components/AuthCard.vue'
+import { extensionAccents } from '@design-system/tokens/design-tokens'
 
 const router = useRouter()
 const name = ref('')
@@ -41,82 +42,89 @@ async function handleRegister(): Promise<void> {
 </script>
 
 <template>
-  <div class="music-auth-container d-flex align-center justify-center min-vh-100 bg-grey-lighten-4">
-    <v-card class="w-100 pa-8" max-width="480" elevation="2" rounded="xl">
-      <div class="text-center mb-6">
-        <div class="zm-brand-mark mx-auto mb-3" style="width: 48px; height: 48px; font-size: 1.25rem;">PM</div>
-        <h1 class="text-h5 font-weight-bold">Pixely Music - Inscription</h1>
-        <p class="text-body-2 text-medium-emphasis">Créez votre compte dédié à l'extension Musique</p>
-      </div>
+  <AuthCard
+    title="Créer un compte Pixely Music"
+    subtitle="Rejoignez votre espace musique et retrouvez vos découvertes."
+    brand-logo="/brand/extensions/music/logo-dark.svg"
+    mobile-logo="/brand/extensions/music/logo-light.svg"
+    logo-alt="Pixely Music"
+    brand-eyebrow="PIXELY MUSIC"
+    brand-heading="Écoutez. Découvrez. Vibrez."
+    brand-description="Rejoignez une communauté de passionnés et gardez vos découvertes musicales à portée de main."
+    brand-footer="La musique, à votre rythme."
+    form-eyebrow="VOTRE ESPACE MUSICAL"
+    home-href="/pixely-music"
+    home-label="Retour à Pixely Music"
+    :accent-color="extensionAccents.light.music.primary"
+    :accent-glow-color="extensionAccents.dark.music.accent"
+  >
+    <v-alert
+      v-if="errorMessage"
+      type="error"
+      density="compact"
+      class="mb-4"
+    >
+      {{ errorMessage }}
+    </v-alert>
 
-      <v-alert v-if="errorMessage" type="error" density="compact" class="mb-4">
-        {{ errorMessage }}
-      </v-alert>
+    <v-form @submit.prevent="handleRegister">
+      <v-text-field
+        v-model="name"
+        variant="outlined"
+        label="Nom complet / Artiste"
+        prepend-inner-icon="mdi-account-outline"
+        required
+        class="mb-3"
+      />
+      <v-text-field
+        v-model="email"
+        label="Adresse email"
+        type="email"
+        variant="outlined"
+        prepend-inner-icon="mdi-email-outline"
+        required
+        class="mb-3"
+      />
+      <v-text-field
+        v-model="password"
+        label="Mot de passe"
+        type="password"
+        variant="outlined"
+        prepend-inner-icon="mdi-lock-outline"
+        required
+        class="mb-3"
+      />
+      <v-text-field
+        v-model="passwordConfirmation"
+        label="Confirmer le mot de passe"
+        type="password"
+        variant="outlined"
+        prepend-inner-icon="mdi-lock-check-outline"
+        required
+        class="mb-6"
+      />
 
-      <v-form @submit.prevent="handleRegister">
-        <v-text-field
-          v-model="name"
-          label="Nom complet / Artiste"
-          prepend-inner-icon="mdi-account-outline"
-          required
-          class="mb-3"
-        />
-        <v-text-field
-          v-model="email"
-          label="Adresse email"
-          type="email"
-          prepend-inner-icon="mdi-email-outline"
-          required
-          class="mb-3"
-        />
-        <v-text-field
-          v-model="password"
-          label="Mot de passe"
-          type="password"
-          prepend-inner-icon="mdi-lock-outline"
-          required
-          class="mb-3"
-        />
-        <v-text-field
-          v-model="passwordConfirmation"
-          label="Confirmer le mot de passe"
-          type="password"
-          prepend-inner-icon="mdi-lock-check-outline"
-          required
-          class="mb-6"
-        />
+      <v-btn
+        :style="{ backgroundColor: extensionAccents.light.music.primary, color: '#fff' }"
+        block
+        size="large"
+        type="submit"
+        :loading="loading"
+        class="font-weight-bold mb-4 text-white"
+      >
+        S'inscrire
+      </v-btn>
+    </v-form>
 
-        <v-btn
-          color="#00d26a"
-          block
-          size="large"
-          type="submit"
-          :loading="loading"
-          class="font-weight-bold mb-4"
-        >
-          S'inscrire
-        </v-btn>
-      </v-form>
-
-      <div class="text-center mt-6">
-        <span class="text-body-2 text-medium-emphasis">Déjà un compte ? </span>
-        <router-link to="/music/login" class="text-success font-weight-bold text-decoration-none">Se connecter</router-link>
-      </div>
-    </v-card>
-  </div>
+    <div class="text-center mt-6">
+      <span class="text-body-2 text-medium-emphasis">Déjà un compte ? </span>
+      <router-link
+        to="/pixely-music/login"
+        class="font-weight-bold text-decoration-none"
+        :style="{ color: extensionAccents.light.music.primary }"
+      >
+        Se connecter
+      </router-link>
+    </div>
+  </AuthCard>
 </template>
-
-<style scoped>
-.music-auth-container {
-  min-height: 100dvh;
-  background: #f9fafb;
-}
-.zm-brand-mark {
-  border-radius: 12px;
-  background: #00d26a;
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  font-weight: 900;
-}
-</style>
