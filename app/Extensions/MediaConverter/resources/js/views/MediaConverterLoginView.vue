@@ -141,7 +141,8 @@ function handleOAuth(provider: 'google' | 'github'): void {
       </template>
 
       <v-btn
-        :style="{ backgroundColor: '#e11d48', color: '#fff' }"
+        variant="flat"
+        :style="{ backgroundColor: '#e11d48', color: '#ffffff !important' }"
         block
         size="large"
         type="submit"
