@@ -153,10 +153,25 @@ final class ConversionProcessor
                 '--max-filesize', (string) $maxBytes,
                 // Prefer a merged MP4 (up to 1080p); fall back to the best single file.
                 '-f', 'bv*[height<=1080]+ba/b[height<=1080]/b',
+                // Prefer MP4/M4A streams (H.264 + AAC) so merging into MP4 never needs a re-encode.
+                '-S', 'ext:mp4:m4a',
                 '--merge-output-format', 'mp4',
-                '--ffmpeg-location', (string) config('media-converter.ffmpeg_binary', 'ffmpeg'),
                 '-o', $outputTemplate,
             ];
+
+            // yt-dlp expects a real path here; a bare "ffmpeg" is resolved from PATH on its own.
+            $ffmpegBinary = (string) config('media-converter.ffmpeg_binary', 'ffmpeg');
+            if (str_contains($ffmpegBinary, '/')) {
+                $command[] = '--ffmpeg-location';
+                $command[] = $ffmpegBinary;
+            }
+
+            // Only Deno is enabled by default in yt-dlp; set e.g. "node" to use another runtime.
+            $jsRuntimes = config('media-converter.yt_dlp_js_runtimes');
+            if (is_string($jsRuntimes) && $jsRuntimes !== '') {
+                $command[] = '--js-runtimes';
+                $command[] = $jsRuntimes;
+            }
 
             $cookiesFile = config('media-converter.yt_dlp_cookies_file');
             if (is_string($cookiesFile) && $cookiesFile !== '' && is_file($cookiesFile)) {

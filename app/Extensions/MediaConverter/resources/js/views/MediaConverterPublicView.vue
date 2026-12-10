@@ -41,7 +41,30 @@ const rightsConfirmed = ref(false)
 const loading = ref(false)
 const errorMessage = ref<string | null>(null)
 const conversion = ref<any>(null)
+const conversionProgress = ref(0)
 let pollTimer: number | null = null
+let progressTimer: number | null = null
+
+/**
+ * Fake progress bar: the API only exposes queued/processing/completed,
+ * so we ease towards 92% and jump to 100% when the conversion completes.
+ */
+function startProgressSimulation(): void {
+  conversionProgress.value = 15
+  if (progressTimer) clearInterval(progressTimer)
+  progressTimer = window.setInterval(() => {
+    if (conversionProgress.value < 92) {
+      conversionProgress.value = Math.min(92, conversionProgress.value + Math.floor(Math.random() * 10) + 5)
+    }
+  }, 1500)
+}
+
+function stopProgressSimulation(): void {
+  if (progressTimer) {
+    clearInterval(progressTimer)
+    progressTimer = null
+  }
+}
 
 // Formats available
 const formats = [
@@ -72,6 +95,8 @@ async function submitConversion(): Promise<void> {
   errorMessage.value = null
   conversion.value = null
   stopPolling()
+  stopProgressSimulation()
+  conversionProgress.value = 0
 
   try {
     const body = new FormData()
@@ -102,7 +127,7 @@ async function submitConversion(): Promise<void> {
       conversionProgress.value = 100
     } else {
       startProgressSimulation()
-      startPolling(conversion.value.uuid)
+      startPolling(conversion.value.id)
     }
   } catch (err: any) {
     errorMessage.value = err.message || 'Une erreur est survenue lors de la demande de conversion.'
@@ -126,10 +151,10 @@ const errorLabels: Record<string, string> = {
 /**
  * Poll conversion status until ready, failed, or expired.
  */
-function startPolling(uuid: string): void {
+function startPolling(id: string): void {
   pollTimer = window.setInterval(async () => {
     try {
-      const res = await fetch(`/api/v1/public/media-converter/conversions/${uuid}`, {
+      const res = await fetch(`/api/v1/public/media-converter/conversions/${id}`, {
         headers: { 'Accept': 'application/json' },
       })
       if (!res.ok) return
@@ -184,17 +209,7 @@ onUnmounted(() => {
 
     <main class="pc-main">
       <div class="pc-hero">
-        <div class="pc-badge d-flex align-center ga-2 flex-wrap">
-          <span>Rapide, sécurisé et sans publicité</span>
-          <v-chip
-            v-if="ytDlpAvailable !== null"
-            size="x-small"
-            :color="ytDlpAvailable ? 'success' : 'warning'"
-            variant="tonal"
-          >
-            {{ ytDlpAvailable ? 'yt-dlp disponible' : 'Mode démo (yt-dlp absent)' }}
-          </v-chip>
-        </div>
+        <div class="pc-badge">Rapide, sécurisé et sans publicité</div>
         <h2 class="pc-title">Convertisseur Multimédia Pixely</h2>
         <p class="pc-subtitle">
           Convertissez et téléchargez vos vidéos et musiques préférées en MP3 ou MP4 instantanément.
@@ -337,6 +352,20 @@ onUnmounted(() => {
             >
               <p>Échec de la conversion ou fichier expiré. Code erreur : {{ conversion.error_code ?? 'INCONNU' }}</p>
             </div>
+          </div>
+
+          <!-- System status (yt-dlp availability) -->
+          <div
+            v-if="ytDlpAvailable !== null"
+            class="pc-system-status"
+          >
+            <v-chip
+              size="x-small"
+              :color="ytDlpAvailable ? 'success' : 'warning'"
+              variant="tonal"
+            >
+              {{ ytDlpAvailable ? 'yt-dlp disponible' : 'Mode démo (yt-dlp absent)' }}
+            </v-chip>
           </div>
         </div>
       </div>
@@ -599,5 +628,45 @@ onUnmounted(() => {
 .pc-ttl-note {
   font-size: 0.75rem;
   color: #64748b;
+}
+.pc-system-status {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.25rem;
+  border-top: 1px solid #334155;
+}
+
+.pc-progress-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pc-progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  color: #cbd5e1;
+}
+
+.pc-progress-pct {
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.pc-progress-track {
+  height: 6px;
+  background: #0f172a;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.pc-progress-fill {
+  height: 100%;
+  background: var(--converter-accent);
+  border-radius: 9999px;
+  transition: width 0.6s ease;
 }
 </style>

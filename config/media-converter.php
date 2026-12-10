@@ -22,5 +22,7 @@ return [
     'ffmpeg_binary' => env('MEDIA_CONVERTER_FFMPEG_BINARY', 'ffmpeg'),
     'yt_dlp_binary' => env('MEDIA_CONVERTER_YT_DLP_BINARY', 'yt-dlp'),
     // Optional Netscape cookies file; YouTube often asks datacenter IPs to sign in.
+    // Extra JS runtime for yt-dlp's YouTube extraction (Deno works out of the box).
+    'yt_dlp_js_runtimes' => env('MEDIA_CONVERTER_YT_DLP_JS_RUNTIMES'),
     'yt_dlp_cookies_file' => env('MEDIA_CONVERTER_YT_DLP_COOKIES'),
 ];

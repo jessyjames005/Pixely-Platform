@@ -12,11 +12,13 @@ use App\Extensions\MediaConverter\Services\SourceUrlPolicy;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\Process\Process;
 use Throwable;
 
 /**
@@ -179,6 +181,39 @@ final class PublicConversionController
                 'X-Content-Type-Options' => 'nosniff',
             ],
         );
+    }
+
+    /**
+     * Report whether yt-dlp and ffmpeg can be executed by this application.
+     *
+     * Cached briefly because the endpoint is public and spawns two processes.
+     */
+    public function systemStatus(): JsonResponse
+    {
+        $data = Cache::remember('media-converter.system-status', 60, function (): array {
+            return [
+                'yt_dlp_available' => $this->binaryWorks((string) config('media-converter.yt_dlp_binary', 'yt-dlp'), '--version'),
+                'ffmpeg_available' => $this->binaryWorks((string) config('media-converter.ffmpeg_binary', 'ffmpeg'), '-version'),
+            ];
+        });
+
+        return response()->json(['data' => $data]);
+    }
+
+    /**
+     * Run a binary with a version flag and report whether it exits successfully.
+     */
+    private function binaryWorks(string $binary, string $flag): bool
+    {
+        try {
+            $process = new Process([$binary, $flag]);
+            $process->setTimeout(10);
+            $process->run();
+
+            return $process->isSuccessful();
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     /**
