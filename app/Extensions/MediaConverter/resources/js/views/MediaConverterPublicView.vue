@@ -337,7 +337,7 @@ onUnmounted(() => {
             >
               <p class="pc-success-msg">Votre fichier converti est prêt !</p>
               <a
-                :href="conversion.download_url ?? `/api/v1/public/media-converter/conversions/${conversion.id}/download`"
+                :href="`/api/v1/public/media-converter/conversions/${conversion.id}/download`"
                 class="pc-download-btn"
                 download
               >
@@ -359,13 +359,14 @@ onUnmounted(() => {
             v-if="ytDlpAvailable !== null"
             class="pc-system-status"
           >
-            <v-chip
-              size="x-small"
-              :color="ytDlpAvailable ? 'success' : 'warning'"
-              variant="tonal"
+            <span
+              class="pc-status-pill"
+              :class="ytDlpAvailable ? 'pc-status-pill--ok' : 'pc-status-pill--ko'"
+              role="status"
             >
-              {{ ytDlpAvailable ? 'yt-dlp disponible' : 'Mode démo (yt-dlp absent)' }}
-            </v-chip>
+              <span class="pc-status-dot" />
+              {{ ytDlpAvailable ? 'yt-dlp disponible' : 'yt-dlp indisponible' }}
+            </span>
           </div>
         </div>
       </div>
@@ -634,6 +635,36 @@ onUnmounted(() => {
   justify-content: flex-end;
   padding-top: 0.25rem;
   border-top: 1px solid #334155;
+}
+
+.pc-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.pc-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pc-status-pill--ok {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.15);
+  border-color: rgba(34, 197, 94, 0.4);
+}
+
+.pc-status-pill--ko {
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.4);
 }
 
 .pc-progress-wrapper {

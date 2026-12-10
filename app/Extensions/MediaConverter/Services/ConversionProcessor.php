@@ -74,6 +74,7 @@ final class ConversionProcessor
             if (! is_file($outputPath) || filesize($outputPath) === 0) {
                 throw new ConversionException('conversion_output_missing');
             }
+            @chmod($outputPath, 0664);
 
             $conversion->update([
                 'status' => 'completed',
@@ -136,7 +137,7 @@ final class ConversionProcessor
 
         $path = Storage::disk('local')->path('media-converter/source/' . $conversion->uuid . '.input');
         $directory = dirname($path);
-        if (! is_dir($directory) && ! mkdir($directory, 0700, true) && ! is_dir($directory)) {
+        if (! is_dir($directory) && ! mkdir($directory, 0775, true) && ! is_dir($directory)) {
             throw new ConversionException('source_storage_unavailable');
         }
 
@@ -288,8 +289,13 @@ final class ConversionProcessor
             'media-converter/output/' . $conversion->uuid . '.' . $conversion->format,
         );
         $directory = dirname($path);
-        if (! is_dir($directory) && ! mkdir($directory, 0700, true) && ! is_dir($directory)) {
+        if (! is_dir($directory) && ! mkdir($directory, 0775, true) && ! is_dir($directory)) {
             throw new ConversionException('output_storage_unavailable');
+        }
+        // The queue worker and the web process may run as different users: keep the
+        // output directories traversable so the download endpoint can read the file.
+        foreach ([dirname($directory), $directory] as $dir) {
+            @chmod($dir, 0775);
         }
 
         return $path;
