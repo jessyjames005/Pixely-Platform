@@ -5,6 +5,7 @@ import { useSettingsStore } from '@core/settings/store/settings.store'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { PixelyPageHeader, PixelyStatCard } from '@design-system'
 import { extensionAccents } from '@design-system/tokens/design-tokens'
+import { translate as t } from '@shared/plugins/i18n'
 import { RouterLink } from 'vue-router'
 
 const settingsStore = useSettingsStore()
@@ -38,8 +39,8 @@ onMounted(() => {
 <template>
   <div class="dashboard-view">
     <PixelyPageHeader
-      title="Bienvenue sur Pixely Platform 🎉"
-      description="Gérez votre site et vos extensions depuis un espace unique."
+      :title="t('core.dashboard.title.welcome', 'Bienvenue sur Pixely Platform 🎉')"
+      :description="t('core.dashboard.subtitle.manage', 'Gérez votre site et vos extensions depuis un espace unique.')"
     >
       <template #actions>
         <v-btn
@@ -49,7 +50,7 @@ onMounted(() => {
           :loading="refreshing"
           @click="fetchPlatform()"
         >
-          Refresh Status
+          {{ t('core.dashboard.action.refresh_status', 'Refresh Status') }}
         </v-btn>
       </template>
     </PixelyPageHeader>
@@ -65,13 +66,13 @@ onMounted(() => {
         @click="openCardDetails('status')"
       >
         <PixelyStatCard
-          label="Platform Status"
-          value="Healthy"
-          hint="All core services online"
+          :label="t('core.dashboard.stat.platform_status', 'Platform Status')"
+          :value="t('core.dashboard.status.healthy', 'Healthy')"
+          :hint="t('core.dashboard.hint.services_online', 'All core services online')"
           icon="mdi-shield-check"
           icon-color="success"
           icon-background="rgba(var(--v-theme-success), 0.12)"
-          trend="Online"
+          :trend="t('core.dashboard.trend.online', 'Online')"
           trend-direction="up"
         />
       </v-col>
@@ -84,13 +85,13 @@ onMounted(() => {
         @click="openCardDetails('php')"
       >
         <PixelyStatCard
-          label="Environment"
-          value="Production"
-          hint="Laravel 13 & Vue 3"
+          :label="t('core.dashboard.stat.environment', 'Environment')"
+          :value="t('core.dashboard.status.production', 'Production')"
+          :hint="t('core.dashboard.hint.laravel_vue', 'Laravel 13 & Vue 3')"
           icon="mdi-server"
           icon-color="primary"
           icon-background="rgba(var(--v-theme-primary), 0.12)"
-          trend="Stable"
+          :trend="t('core.dashboard.trend.stable', 'Stable')"
           trend-direction="up"
         />
       </v-col>
@@ -103,13 +104,13 @@ onMounted(() => {
         @click="openCardDetails('extensions')"
       >
         <PixelyStatCard
-          label="Extensions"
-          value="8 Active"
-          hint="SDK v2 compliant"
+          :label="t('core.nav.title.extensions', 'Extensions')"
+          :value="t('core.dashboard.stat.extensions_active', '8 Active')"
+          :hint="t('core.dashboard.hint.sdk_compliant', 'SDK v2 compliant')"
           icon="mdi-puzzle"
           icon-color="info"
           icon-background="rgba(var(--v-theme-info), 0.12)"
-          trend="Ready"
+          :trend="t('core.dashboard.trend.ready', 'Ready')"
           trend-direction="up"
         />
       </v-col>
@@ -122,13 +123,13 @@ onMounted(() => {
         @click="openCardDetails('site')"
       >
         <PixelyStatCard
-          label="Site Name"
+          :label="t('core.dashboard.stat.site_name', 'Site Name')"
           :value="settingsStore.platformSettings?.site_name ?? 'Pixely Platform'"
-          hint="Configured domain"
+          :hint="t('core.dashboard.hint.configured_domain', 'Configured domain')"
           icon="mdi-web"
           icon-color="warning"
           icon-background="rgba(var(--v-theme-warning), 0.12)"
-          trend="Active"
+          :trend="t('core.dashboard.trend.active', 'Active')"
           trend-direction="up"
         />
       </v-col>
@@ -145,10 +146,10 @@ onMounted(() => {
             id="dashboard-extensions-title"
             class="text-h6 font-weight-bold"
           >
-            Vos extensions
+            {{ t('core.dashboard.title.your_extensions', 'Vos extensions') }}
           </h2>
           <p class="text-body-2 text-medium-emphasis mb-0">
-            Un accès rapide à votre écosystème Pixely.
+            {{ t('core.dashboard.subtitle.ecosystem', 'Un accès rapide à votre écosystème Pixely.') }}
           </p>
         </div>
         <v-btn
@@ -157,7 +158,7 @@ onMounted(() => {
           color="primary"
           append-icon="mdi-arrow-right"
         >
-          Tout voir
+          {{ t('core.common.action.view_all', 'Tout voir') }}
         </v-btn>
       </div>
       <div class="dashboard-extensions__grid">
@@ -191,9 +192,9 @@ onMounted(() => {
         >
           <div class="d-flex align-center justify-space-between mb-3">
             <div>
-              <span class="text-caption text-uppercase text-primary font-weight-bold tracking-wider">Welcome</span>
+              <span class="text-caption text-uppercase text-primary font-weight-bold tracking-wider">{{ t('core.dashboard.label.welcome', 'Welcome') }}</span>
               <h2 class="text-h6 font-weight-bold mt-1">
-                {{ settingsStore.platformSettings?.site_name ?? 'Pixely Platform' }} Administration
+                {{ settingsStore.platformSettings?.site_name ?? 'Pixely Platform' }} {{ t('core.dashboard.label.administration', 'Administration') }}
               </h2>
             </div>
             <v-chip
@@ -202,12 +203,12 @@ onMounted(() => {
               variant="tonal"
               prepend-icon="mdi-check-circle"
             >
-              Operational
+              {{ t('core.dashboard.status.operational', 'Operational') }}
             </v-chip>
           </div>
           <v-card-text class="px-0 py-1 text-body-2 text-medium-emphasis">
             <p class="mb-3">
-              Pixely Platform provides a modular enterprise architecture combining a robust Laravel 13 backend with a modern Vue 3 / Vuetify administration interface. Use the sidebar navigation or command palette (<kbd class="px-1 py-0.5 rounded bg-surface-variant font-monospace text-xs">Ctrl+K</kbd>) to access administration modules. Click any stat card above to inspect live system diagnostics.
+              {{ t('core.dashboard.msg.intro', 'Pixely Platform provides a modular enterprise architecture combining a robust Laravel 13 backend with a modern Vue 3 / Vuetify administration interface. Use the sidebar navigation or command palette (Ctrl+K) to access administration modules. Click any stat card above to inspect live system diagnostics.') }}
             </p>
             <div class="d-flex flex-wrap ga-3 mt-3">
               <v-btn
@@ -218,7 +219,7 @@ onMounted(() => {
                 to="/admin/users"
                 size="small"
               >
-                Manage Users
+                {{ t('core.users.action.manage_users', 'Manage Users') }}
               </v-btn>
               <v-btn
                 v-if="authStore.can('roles.view')"
@@ -228,7 +229,7 @@ onMounted(() => {
                 to="/admin/roles"
                 size="small"
               >
-                Roles & Permissions
+                {{ t('core.roles.action.roles_permissions', 'Roles & Permissions') }}
               </v-btn>
               <v-btn
                 v-if="authStore.can('settings.platform.view')"
@@ -238,7 +239,7 @@ onMounted(() => {
                 to="/admin/settings"
                 size="small"
               >
-                Platform Settings
+                {{ t('core.settings.action.platform_settings', 'Platform Settings') }}
               </v-btn>
               <v-btn
                 v-if="authStore.can('gallery.view')"
@@ -248,7 +249,7 @@ onMounted(() => {
                 to="/admin/gallery"
                 size="small"
               >
-                Gallery Manager
+                {{ t('core.gallery.action.gallery_manager', 'Gallery Manager') }}
               </v-btn>
             </div>
           </v-card-text>
@@ -266,23 +267,23 @@ onMounted(() => {
           rounded="lg"
         >
           <div class="text-caption text-uppercase text-medium-emphasis font-weight-bold mb-3">
-            System Information
+            {{ t('core.dashboard.title.system_info', 'System Information') }}
           </div>
           <v-card-text class="px-0 py-0">
             <div class="d-flex justify-space-between align-center py-2.5 border-b">
-              <span class="text-medium-emphasis text-body-2">Architecture</span>
-              <span class="font-weight-medium text-body-2">Modular Core + Extensions</span>
+              <span class="text-medium-emphasis text-body-2">{{ t('core.dashboard.label.architecture', 'Architecture') }}</span>
+              <span class="font-weight-medium text-body-2">{{ t('core.dashboard.value.modular_core', 'Modular Core + Extensions') }}</span>
             </div>
             <div class="d-flex justify-space-between align-center py-2.5 border-b">
-              <span class="text-medium-emphasis text-body-2">API Specification</span>
+              <span class="text-medium-emphasis text-body-2">{{ t('core.dashboard.label.api_spec', 'API Specification') }}</span>
               <span class="font-weight-medium text-body-2 font-monospace">OpenAPI / Scramble</span>
             </div>
             <div class="d-flex justify-space-between align-center py-2.5 border-b">
-              <span class="text-medium-emphasis text-body-2">Design System</span>
+              <span class="text-medium-emphasis text-body-2">{{ t('core.dashboard.label.design_system', 'Design System') }}</span>
               <span class="font-weight-medium text-body-2">Pixely Minimal / MD3</span>
             </div>
             <div class="d-flex justify-space-between align-center py-2.5">
-              <span class="text-medium-emphasis text-body-2">Authorization</span>
+              <span class="text-medium-emphasis text-body-2">{{ t('core.dashboard.label.authorization', 'Authorization') }}</span>
               <span class="font-weight-medium text-body-2">
                 <abbr
                   title="Role-Based Access Control + Surface Guards"
@@ -308,9 +309,9 @@ onMounted(() => {
         <v-card-item class="px-6 pt-6 pb-4">
           <div class="d-flex align-center justify-space-between">
             <div>
-              <span class="text-caption text-uppercase text-primary font-weight-bold">Diagnostics & Telemetry</span>
+              <span class="text-caption text-uppercase text-primary font-weight-bold">{{ t('core.dashboard.title.diagnostics', 'Diagnostics & Telemetry') }}</span>
               <v-card-title class="text-h6 font-weight-bold px-0 pt-1">
-                System Diagnostics & Technical Inspection
+                {{ t('core.dashboard.title.technical_inspection', 'System Diagnostics & Technical Inspection') }}
               </v-card-title>
             </div>
             <v-btn
@@ -334,43 +335,43 @@ onMounted(() => {
             value="status"
             prepend-icon="mdi-shield-check"
           >
-            Status & Health
+            {{ t('core.dashboard.tab.status_health', 'Status & Health') }}
           </v-tab>
           <v-tab
             value="php"
             prepend-icon="mdi-server"
           >
-            PHP & Server
+            {{ t('core.dashboard.tab.php_server', 'PHP & Server') }}
           </v-tab>
           <v-tab
             value="sql"
             prepend-icon="mdi-database"
           >
-            Database (SQL)
+            {{ t('core.dashboard.tab.database', 'Database (SQL)') }}
           </v-tab>
           <v-tab
             value="cache"
             prepend-icon="mdi-lightning-bolt"
           >
-            Cache & OPcache
+            {{ t('core.dashboard.tab.cache', 'Cache & OPcache') }}
           </v-tab>
           <v-tab
             value="laravel"
             prepend-icon="mdi-laravel"
           >
-            Laravel
+            {{ t('core.dashboard.tab.laravel', 'Laravel') }}
           </v-tab>
           <v-tab
             value="extensions"
             prepend-icon="mdi-puzzle"
           >
-            Extensions
+            {{ t('core.nav.title.extensions', 'Extensions') }}
           </v-tab>
           <v-tab
             value="site"
             prepend-icon="mdi-web"
           >
-            Site Config
+            {{ t('core.dashboard.tab.site_config', 'Site Config') }}
           </v-tab>
         </v-tabs>
 
@@ -710,7 +711,7 @@ onMounted(() => {
             variant="flat"
             @click="detailsDialog = false"
           >
-            Close Diagnostics
+            {{ t('core.dashboard.action.close_diagnostics', 'Close Diagnostics') }}
           </v-btn>
         </v-card-actions>
       </v-card>
