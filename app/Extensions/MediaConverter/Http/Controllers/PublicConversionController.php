@@ -8,6 +8,7 @@ use App\Extensions\MediaConverter\Exceptions\ConversionException;
 use App\Extensions\MediaConverter\Jobs\ConvertMedia;
 use App\Extensions\MediaConverter\Models\Conversion;
 use App\Extensions\MediaConverter\Services\ConversionProcessor;
+use App\Extensions\MediaConverter\Services\MediaMetadata;
 use App\Extensions\MediaConverter\Services\SourceUrlPolicy;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
@@ -70,7 +71,14 @@ final class PublicConversionController
         $uploadedFile = $request->file('media_file');
         $sourcePath = null;
         $sourceMime = null;
+        $uploadTitle = null;
+        $uploadName = null;
         if ($uploadedFile !== null) {
+            // An uploaded file is named after itself; there is no remote metadata to read.
+            $originalStem = pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME);
+            $uploadTitle = MediaMetadata::clean($originalStem, 300);
+            $uploadName = MediaMetadata::sanitizeFilename($originalStem);
+
             $extension = $uploadedFile->guessExtension() ?? 'bin';
             $sourcePath = $uploadedFile->storeAs(
                 'media-converter/source',
@@ -95,6 +103,8 @@ final class PublicConversionController
             'source_mime' => $sourceMime,
             'format' => $validated['format'],
             'quality' => $validated['quality'],
+            'title' => $uploadTitle,
+            'download_name' => $uploadName,
             'rights_confirmed_at' => now(),
             'expires_at' => now()->addMinutes((int) config('media-converter.output_ttl_minutes', 60)),
         ]);
@@ -175,7 +185,7 @@ final class PublicConversionController
 
         return Storage::disk($conversion->output_disk ?? 'local')->download(
             $conversion->output_path,
-            'pixely-converted.' . $conversion->format,
+            $this->downloadFilename($conversion),
             [
                 'Cache-Control' => 'private, no-store',
                 'X-Content-Type-Options' => 'nosniff',
@@ -229,11 +239,27 @@ final class PublicConversionController
             'format' => $conversion->format,
             'quality' => $conversion->quality,
             'error_code' => $conversion->error_code,
+            'title' => $conversion->title,
+            'artist' => $conversion->artist,
+            'thumbnail_url' => $conversion->thumbnail_url,
+            'filename' => $this->downloadFilename($conversion),
             'expires_at' => $conversion->expires_at->toIso8601String(),
             'status_url' => url('/api/v1/public/media-converter/conversions/' . $conversion->uuid),
             'download_url' => $conversion->status === 'completed'
                 ? url('/api/v1/public/media-converter/conversions/' . $conversion->uuid . '/download')
                 : null,
         ];
+    }
+
+    /**
+     * "Artist - Title.mp3" when known, otherwise a neutral default name.
+     */
+    private function downloadFilename(Conversion $conversion): string
+    {
+        $base = $conversion->download_name !== null && $conversion->download_name !== ''
+            ? $conversion->download_name
+            : MediaMetadata::fallbackName();
+
+        return $base . '.' . $conversion->format;
     }
 }

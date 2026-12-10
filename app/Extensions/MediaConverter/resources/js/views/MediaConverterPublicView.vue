@@ -42,6 +42,7 @@ const loading = ref(false)
 const errorMessage = ref<string | null>(null)
 const conversion = ref<any>(null)
 const conversionProgress = ref(0)
+const thumbFailed = ref(false)
 let pollTimer: number | null = null
 let progressTimer: number | null = null
 
@@ -97,6 +98,7 @@ async function submitConversion(): Promise<void> {
   stopPolling()
   stopProgressSimulation()
   conversionProgress.value = 0
+  thumbFailed.value = false
 
   try {
     const body = new FormData()
@@ -302,6 +304,42 @@ onUnmounted(() => {
             v-if="conversion"
             class="pc-result-box"
           >
+            <!-- Media identity: thumbnail, title, artist and final file name -->
+            <div
+              v-if="conversion.title || conversion.thumbnail_url"
+              class="pc-media-card"
+            >
+              <img
+                v-if="conversion.thumbnail_url && !thumbFailed"
+                :src="conversion.thumbnail_url"
+                :alt="conversion.title ?? ''"
+                class="pc-media-thumb"
+                referrerpolicy="no-referrer"
+                loading="lazy"
+                @error="thumbFailed = true"
+              >
+              <div class="pc-media-meta">
+                <p
+                  v-if="conversion.title"
+                  class="pc-media-title"
+                >
+                  {{ conversion.title }}
+                </p>
+                <p
+                  v-if="conversion.artist"
+                  class="pc-media-artist"
+                >
+                  {{ conversion.artist }}
+                </p>
+                <p
+                  v-if="conversion.filename"
+                  class="pc-media-file"
+                >
+                  {{ conversion.filename }}
+                </p>
+              </div>
+            </div>
+
             <div class="pc-status-header">
               <span class="pc-status-title">État de la conversion :</span>
               <span
@@ -339,7 +377,7 @@ onUnmounted(() => {
               <a
                 :href="`/api/v1/public/media-converter/conversions/${conversion.id}/download`"
                 class="pc-download-btn"
-                download
+                :download="conversion.filename ?? ''"
               >
                 📥 Télécharger le fichier ({{ conversion.format.toUpperCase() }})
               </a>
@@ -630,6 +668,61 @@ onUnmounted(() => {
   font-size: 0.75rem;
   color: #64748b;
 }
+.pc-media-card {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  text-align: left;
+  margin-bottom: 1rem;
+}
+
+.pc-media-thumb {
+  width: 160px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #0f172a;
+  flex-shrink: 0;
+}
+
+.pc-media-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pc-media-meta p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.pc-media-title {
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.pc-media-artist {
+  color: #cbd5e1;
+  font-size: 0.9rem;
+}
+
+.pc-media-file {
+  color: #64748b;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 520px) {
+  .pc-media-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pc-media-thumb {
+    width: 100%;
+  }
+}
+
 .pc-system-status {
   display: flex;
   justify-content: flex-end;
