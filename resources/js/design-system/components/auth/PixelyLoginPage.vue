@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { translate as t } from '@shared/plugins/i18n'
 
 const props = withDefaults(
   defineProps<{
@@ -88,11 +89,11 @@ function handleLogin(): void {
           href="#"
           class="text-body-2 text-decoration-underline text-primary"
           @click.prevent="emit('forgot-password')"
-        >{{ $t?.('common.action.forgot_password', 'Forgot Password?') }}</a>
+        >{{ t('common.action.forgot_password', 'Mot de passe oublié ?') }}</a>
       </div>
       <v-text-field
         v-model="modelPassword"
-        :label="$t?.('auth.password', 'Password') ?? 'Password'"
+        :label="t('auth.password', 'Mot de passe')"
         :type="showPassword ? 'text' : 'password'"
         prepend-inner-icon="mdi-lock-outline"
         :append-inner-icon="showPassword ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
@@ -108,19 +109,19 @@ function handleLogin(): void {
           prepend-icon="mdi-login"
           @click="handleLogin"
         >
-          {{ $t?.('common.action.login', 'Login') }}
+          {{ t('common.action.login', 'Connexion') }}
         </v-btn>
       </div>
       <div class="text-center mt-6">
         <span class="text-body-2 text-medium-emphasis mr-2">
-          {{ $t?.('auth.new_here', 'New on our platform?') }}
+          {{ t('auth.new_here', 'Nouveau sur la plateforme ?') }}
         </span>
         <a
           href="#"
           class="text-primary font-weight-medium text-decoration-underline"
           @click.prevent="emit('register')"
         >
-          {{ $t?.('auth.create_account', 'Create an account') }}
+          {{ t('auth.create_account', 'Créer un compte') }}
         </a>
       </div>
       <div class="d-flex align-center justify-center mt-8 border-t border-opacity-10 border-gray-light pt-6">
