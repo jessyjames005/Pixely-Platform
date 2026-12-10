@@ -4,9 +4,10 @@
  * Allows users to input a media URL or search keywords, select format (MP3/MP4),
  * confirm rights, trigger conversion, track real-time progress, and download the converted file.
  */
-import { ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@core/auth/store/auth.store'
+import { translate as t } from '@shared/plugins/i18n'
 import { PixelyPublicHeader } from '@design-system'
 import { extensionAccents } from '@design-system/tokens/design-tokens'
 
@@ -67,28 +68,35 @@ function stopProgressSimulation(): void {
   }
 }
 
-// Formats available
-const formats = [
-  { label: 'MP3 (Audio)', value: 'mp3' },
-  { label: 'MP4 (Video)', value: 'mp4' },
-]
+// Formats and qualities (computed so labels follow the loaded locale)
+const formats = computed(() => [
+  { label: t('media-converter.public.format.mp3', 'MP3 (Audio)'), value: 'mp3' },
+  { label: t('media-converter.public.format.mp4', 'MP4 (Vidéo)'), value: 'mp4' },
+])
 
-const qualities = [
-  { label: 'Basse (128 kbps / 480p)', value: 'low' },
-  { label: 'Standard (192 kbps / 720p)', value: 'standard' },
-  { label: 'Haute (320 kbps / 1080p)', value: 'high' },
-]
+const qualities = computed(() => [
+  { label: t('media-converter.public.quality_option.low', 'Basse (128 kbps / 480p)'), value: 'low' },
+  { label: t('media-converter.public.quality_option.standard', 'Standard (192 kbps / 720p)'), value: 'standard' },
+  { label: t('media-converter.public.quality_option.high', 'Haute (320 kbps / 1080p)'), value: 'high' },
+])
+
+/** Translated message for an API error code, or null when the code is unknown. */
+function errorText(code?: string | null): string | null {
+  if (!code) return null
+  const text = t(`media-converter.error.${String(code).toLowerCase()}`, '')
+  return text !== '' ? text : null
+}
 
 /**
  * Start conversion request.
  */
 async function submitConversion(): Promise<void> {
   if (!sourceUrl.value.trim() && !mediaFile.value) {
-    errorMessage.value = 'Veuillez saisir un lien ou choisir un fichier.'
+    errorMessage.value = t('media-converter.msg.source_required', 'Veuillez saisir un lien ou choisir un fichier.')
     return
   }
   if (sourceUrl.value.trim() && mediaFile.value) {
-    errorMessage.value = 'Utilisez soit un lien, soit un fichier (pas les deux).'
+    errorMessage.value = t('media-converter.msg.source_exclusive', 'Utilisez soit un lien, soit un fichier (pas les deux).')
     return
   }
 
@@ -121,7 +129,7 @@ async function submitConversion(): Promise<void> {
 
     if (!res.ok) {
       const firstError = data.errors ? (Object.values(data.errors).flat()[0] as string | undefined) : undefined
-      throw new Error(errorLabels[data.code] ?? firstError ?? data.message ?? 'La conversion a échoué.')
+      throw new Error(errorText(data.code) ?? firstError ?? data.message ?? t('media-converter.msg.conversion_failed', 'La conversion a échoué.'))
     }
 
     conversion.value = data.data ?? data
@@ -132,7 +140,7 @@ async function submitConversion(): Promise<void> {
       startPolling(conversion.value.id)
     }
   } catch (err: any) {
-    errorMessage.value = err.message || 'Une erreur est survenue lors de la demande de conversion.'
+    errorMessage.value = err.message || t('media-converter.msg.request_error', 'Une erreur est survenue lors de la demande de conversion.')
   } finally {
     loading.value = false
   }
@@ -142,12 +150,6 @@ function onFileChange(event: Event): void {
   const input = event.target as HTMLInputElement
   mediaFile.value = input.files?.[0] ?? null
   if (mediaFile.value) sourceUrl.value = ''
-}
-
-const errorLabels: Record<string, string> = {
-  source_host_not_allowed: "Ce site n'est pas autorisé. Utilisez YouTube, Dailymotion, Vimeo ou un fichier.",
-  source_url_invalid: 'Le lien est invalide.',
-  QUEUE_UNAVAILABLE: 'Le service de conversion est momentanément indisponible.',
 }
 
 /**
@@ -203,7 +205,7 @@ onUnmounted(() => {
       home-to="/pixely-converter"
       extension-name="Converter"
       :extension-accent="extensionAccents.light.mediaConverter?.primary ?? '#e11d48'"
-      search-placeholder="Rechercher..."
+      :search-placeholder="$t('media-converter.public.search_placeholder', 'Rechercher...')"
       :is-authenticated="false"
       @login="router.push('/login')"
       @register="router.push('/register')"
@@ -211,10 +213,14 @@ onUnmounted(() => {
 
     <main class="pc-main">
       <div class="pc-hero">
-        <div class="pc-badge">Rapide, sécurisé et sans publicité</div>
-        <h2 class="pc-title">Convertisseur Multimédia Pixely</h2>
+        <div class="pc-badge">
+          {{ $t('media-converter.public.badge', 'Rapide, sécurisé et sans publicité') }}
+        </div>
+        <h2 class="pc-title">
+          {{ $t('media-converter.public.title', 'Convertisseur Multimédia Pixely') }}
+        </h2>
         <p class="pc-subtitle">
-          Convertissez et téléchargez vos vidéos et musiques préférées en MP3 ou MP4 instantanément.
+          {{ $t('media-converter.public.subtitle', 'Convertissez et téléchargez vos vidéos et musiques préférées en MP3 ou MP4 instantanément.') }}
         </p>
 
         <!-- Converter Form Card (Notube-inspired layout) -->
@@ -228,7 +234,7 @@ onUnmounted(() => {
                 v-model="sourceUrl"
                 type="text"
                 class="pc-url-input"
-                placeholder="Collez le lien YouTube / Dailymotion / Vimeo..."
+                :placeholder="$t('media-converter.public.url_placeholder', 'Collez le lien YouTube / Dailymotion / Vimeo...')"
               >
               <select
                 v-model="selectedFormat"
@@ -247,13 +253,13 @@ onUnmounted(() => {
                 class="pc-submit-btn"
                 :disabled="loading"
               >
-                {{ loading ? 'Patientez...' : 'OK' }}
+                {{ loading ? $t('media-converter.public.submitting', 'Patientez...') : $t('media-converter.public.submit', 'OK') }}
               </button>
             </div>
 
             <div class="pc-options-row">
               <label class="pc-label">
-                ou un fichier :
+                {{ $t('media-converter.public.or_file', 'ou un fichier :') }}
                 <input
                   type="file"
                   accept="video/*,audio/*"
@@ -264,7 +270,7 @@ onUnmounted(() => {
 
             <div class="pc-options-row">
               <div class="pc-quality-group">
-                <label class="pc-label">Qualité :</label>
+                <label class="pc-label">{{ $t('media-converter.public.quality', 'Qualité :') }}</label>
                 <select
                   v-model="selectedQuality"
                   class="pc-select-sm"
@@ -285,7 +291,7 @@ onUnmounted(() => {
                   type="checkbox"
                   required
                 >
-                <span>Je certifie détenir les droits d'utilisation / accord de la source</span>
+                <span>{{ $t('media-converter.public.rights', 'Je certifie détenir les droits d’utilisation / accord de la source') }}</span>
               </label>
             </div>
           </form>
@@ -341,12 +347,12 @@ onUnmounted(() => {
             </div>
 
             <div class="pc-status-header">
-              <span class="pc-status-title">État de la conversion :</span>
+              <span class="pc-status-title">{{ $t('media-converter.public.status_title', 'État de la conversion :') }}</span>
               <span
                 class="pc-badge-status"
                 :class="conversion.status"
               >
-                {{ conversion.status.toUpperCase() }}
+                {{ $t(`media-converter.public.status.${conversion.status}`, conversion.status) }}
               </span>
             </div>
 
@@ -357,7 +363,7 @@ onUnmounted(() => {
               <div class="pc-spinner" />
               <div class="pc-progress-wrapper">
                 <div class="pc-progress-header">
-              <span>Traitement en cours par FFmpeg... Veuillez patienter.</span>
+              <span>{{ $t('media-converter.public.processing', 'Conversion en cours... Veuillez patienter.') }}</span>
                   <span class="pc-progress-pct">{{ conversionProgress }}%</span>
                 </div>
                 <div class="pc-progress-track">
@@ -373,22 +379,30 @@ onUnmounted(() => {
               v-else-if="conversion.status === 'completed'"
               class="pc-ready-info"
             >
-              <p class="pc-success-msg">Votre fichier converti est prêt !</p>
+              <p class="pc-success-msg">
+                {{ $t('media-converter.public.ready', 'Votre fichier converti est prêt !') }}
+              </p>
               <a
                 :href="`/api/v1/public/media-converter/conversions/${conversion.id}/download`"
                 class="pc-download-btn"
                 :download="conversion.filename ?? ''"
               >
-                📥 Télécharger le fichier ({{ conversion.format.toUpperCase() }})
+                📥 {{ $t('media-converter.public.download', 'Télécharger le fichier (:format)', { format: conversion.format.toUpperCase() }) }}
               </a>
-              <span class="pc-ttl-note">Disponible pendant encore quelques minutes.</span>
+              <span class="pc-ttl-note">{{ $t('media-converter.public.ttl_note', 'Disponible pendant encore quelques minutes.') }}</span>
             </div>
 
             <div
               v-else-if="conversion.status === 'failed' || conversion.status === 'expired'"
               class="pc-error-info"
             >
-              <p>Échec de la conversion ou fichier expiré. Code erreur : {{ conversion.error_code ?? 'INCONNU' }}</p>
+              <p>{{ errorText(conversion.error_code) ?? $t('media-converter.public.failed', 'Échec de la conversion ou fichier expiré.') }}</p>
+              <p
+                v-if="conversion.error_code"
+                class="pc-error-code"
+              >
+                {{ $t('media-converter.public.error_code', 'Code erreur : :code', { code: conversion.error_code }) }}
+              </p>
             </div>
           </div>
 
@@ -403,7 +417,7 @@ onUnmounted(() => {
               role="status"
             >
               <span class="pc-status-dot" />
-              {{ ytDlpAvailable ? 'yt-dlp disponible' : 'yt-dlp indisponible' }}
+              {{ ytDlpAvailable ? $t('media-converter.public.system.ytdlp_ok', 'yt-dlp disponible') : $t('media-converter.public.system.ytdlp_ko', 'yt-dlp indisponible') }}
             </span>
           </div>
         </div>
@@ -594,6 +608,7 @@ onUnmounted(() => {
 }
 
 .pc-badge-status {
+  text-transform: uppercase;
   padding: 2px 8px;
   border-radius: 4px;
   font-size: 0.7rem;
@@ -605,7 +620,7 @@ onUnmounted(() => {
   color: #fde047;
 }
 
-.pc-badge-status.ready {
+.pc-badge-status.ready, .pc-badge-status.completed {
   background: rgba(34, 197, 94, 0.2);
   color: #86efac;
 }
@@ -651,7 +666,7 @@ onUnmounted(() => {
 
 .pc-download-btn {
   display: inline-block;
-  background: #22c55e;
+  background: var(--converter-accent, #e11d48);
   color: white;
   padding: 12px 24px;
   border-radius: 8px;
@@ -661,7 +676,7 @@ onUnmounted(() => {
 }
 
 .pc-download-btn:hover {
-  background: #16a34a;
+  filter: brightness(0.9);
 }
 
 .pc-ttl-note {
