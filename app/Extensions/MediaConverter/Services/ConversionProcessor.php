@@ -7,6 +7,7 @@ namespace App\Extensions\MediaConverter\Services;
 use App\Extensions\MediaConverter\Exceptions\ConversionException;
 use App\Extensions\MediaConverter\Models\Conversion;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\Process\Process;
 use Throwable;
@@ -16,6 +17,27 @@ use Throwable;
  */
 final class ConversionProcessor
 {
+    /**
+     * Video and audio containers accepted as conversion sources.
+     */
+    public const SUPPORTED_MIMES = [
+        'video/mp4',
+        'video/quicktime',
+        'video/webm',
+        'video/x-matroska',
+        'audio/mpeg',
+        'audio/mp3',
+        'audio/mp4',
+        'audio/x-m4a',
+        'audio/aac',
+        'audio/x-wav',
+        'audio/wav',
+        'audio/ogg',
+        'audio/webm',
+        'audio/flac',
+        'audio/x-flac',
+    ];
+
     private const AUDIO_BITRATES = [
         'low' => '128k',
         'standard' => '192k',
@@ -52,6 +74,7 @@ final class ConversionProcessor
             if (! is_file($outputPath) || filesize($outputPath) === 0) {
                 throw new ConversionException('conversion_output_missing');
             }
+            @chmod($outputPath, 0664);
 
             $conversion->update([
                 'status' => 'completed',
@@ -67,7 +90,11 @@ final class ConversionProcessor
                 'status' => 'failed',
                 'error_code' => $exception->errorCode,
             ]);
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
+            Log::error('media-converter: unexpected failure', [
+                'conversion' => $conversion->uuid,
+                'message' => $exception->getMessage(),
+            ]);
             if ($outputPath !== null && is_file($outputPath)) {
                 @unlink($outputPath);
             }
@@ -95,7 +122,7 @@ final class ConversionProcessor
             if (! is_file($path)) {
                 throw new ConversionException('source_file_missing');
             }
-            $this->assertSupportedMedia($path);
+            $this->assertSupportedMedia($path, $conversion->format);
             return $path;
         }
 
@@ -110,30 +137,42 @@ final class ConversionProcessor
 
         $path = Storage::disk('local')->path('media-converter/source/' . $conversion->uuid . '.input');
         $directory = dirname($path);
-        if (! is_dir($directory) && ! mkdir($directory, 0700, true) && ! is_dir($directory)) {
+        if (! is_dir($directory) && ! mkdir($directory, 0775, true) && ! is_dir($directory)) {
             throw new ConversionException('source_storage_unavailable');
         }
 
         $maxBytes = (int) config('media-converter.max_source_bytes', 104857600);
 
         if ($isPlatform) {
-            $outputTemplate = dirname($path) . '/' . $conversion->uuid . '.%(ext)s';
-            $command = [
-                (string) config('media-converter.yt_dlp_binary', 'yt-dlp'),
-                '--no-playlist',
-                '--max-filesize', (string) $maxBytes,
-                '-f', 'best[ext=mp4]/best',
-                '-o', $outputTemplate,
-                $conversion->source_url,
-            ];
+            $this->fetchMetadata($conversion);
 
-            $process = new Process($command);
+            $outputTemplate = dirname($path) . '/' . $conversion->uuid . '.%(ext)s';
+            $command = array_merge($this->ytDlpBaseCommand(), [
+                '--max-filesize', (string) $maxBytes,
+                // Prefer a merged MP4 (up to 1080p); fall back to the best single file.
+                '-f', 'bv*[height<=1080]+ba/b[height<=1080]/b',
+                // Prefer MP4/M4A streams (H.264 + AAC) so merging into MP4 never needs a re-encode.
+                '-S', 'ext:mp4:m4a',
+                '--merge-output-format', 'mp4',
+                '-o', $outputTemplate,
+                '--',
+                $conversion->source_url,
+            ]);
+
+            $process = new Process($command, null, ['HOME' => sys_get_temp_dir()]);
             $process->setTimeout((float) config('media-converter.max_conversion_seconds', 900));
 
             try {
                 $process->mustRun();
-            } catch (Throwable) {
-                @unlink($path);
+            } catch (Throwable $exception) {
+                // Keep the real yt-dlp reason in the logs only; clients get a safe code.
+                Log::warning('media-converter: yt-dlp failed', [
+                    'conversion' => $conversion->uuid,
+                    'stderr' => mb_substr($process->getErrorOutput() ?: $exception->getMessage(), 0, 2000),
+                ]);
+                foreach (glob(dirname($path) . '/' . $conversion->uuid . '.*') ?: [] as $leftover) {
+                    @unlink($leftover);
+                }
                 throw new ConversionException('source_unavailable');
             }
 
@@ -192,7 +231,7 @@ final class ConversionProcessor
         }
 
         try {
-            $this->assertSupportedMedia($path);
+            $this->assertSupportedMedia($path, $conversion->format);
         } catch (Throwable $exception) {
             @unlink($path);
             throw $exception;
@@ -201,20 +240,62 @@ final class ConversionProcessor
     }
 
     /**
+     * Options shared by every yt-dlp call (metadata and download).
+     *
+     * @return list<string>
+     */
+    private function ytDlpBaseCommand(): array
+    {
+        return YtDlpCommand::base();
+    }
+
+    /**
+     * Read title, artist and thumbnail before downloading so the UI can show them early.
+     *
+     * Best effort: a failure here never fails the conversion, the download step reports real errors.
+     */
+    private function fetchMetadata(Conversion $conversion): void
+    {
+        $command = array_merge($this->ytDlpBaseCommand(), [
+            '--skip-download',
+            '--dump-single-json',
+            '--',
+            (string) $conversion->source_url,
+        ]);
+
+        $process = new Process($command, null, ['HOME' => sys_get_temp_dir()]);
+        $process->setTimeout(60);
+
+        try {
+            $process->mustRun();
+            $info = json_decode($process->getOutput(), true);
+            if (! is_array($info)) {
+                return;
+            }
+
+            $conversion->update(MediaMetadata::fromYtDlp($info));
+        } catch (Throwable $exception) {
+            Log::info('media-converter: metadata lookup failed', [
+                'conversion' => $conversion->uuid,
+                'stderr' => mb_substr($process->getErrorOutput() ?: $exception->getMessage(), 0, 1000),
+            ]);
+        }
+    }
+
+    /**
      * Reject files whose detected MIME type is not a supported video container.
      */
-    private function assertSupportedMedia(string $path): void
+    private function assertSupportedMedia(string $path, ?string $format = null): void
     {
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($path);
-        $supported = [
-            'video/mp4',
-            'video/quicktime',
-            'video/webm',
-            'video/x-matroska',
-        ];
 
-        if (! is_string($mime) || ! in_array($mime, $supported, true)) {
+        if (! is_string($mime) || ! in_array($mime, self::SUPPORTED_MIMES, true)) {
             throw new ConversionException('source_type_unsupported');
+        }
+
+        // An audio-only source cannot be turned into a video file.
+        if ($format === 'mp4' && str_starts_with($mime, 'audio/')) {
+            throw new ConversionException('source_has_no_video');
         }
     }
 
@@ -227,8 +308,13 @@ final class ConversionProcessor
             'media-converter/output/' . $conversion->uuid . '.' . $conversion->format,
         );
         $directory = dirname($path);
-        if (! is_dir($directory) && ! mkdir($directory, 0700, true) && ! is_dir($directory)) {
+        if (! is_dir($directory) && ! mkdir($directory, 0775, true) && ! is_dir($directory)) {
             throw new ConversionException('output_storage_unavailable');
+        }
+        // The queue worker and the web process may run as different users: keep the
+        // output directories traversable so the download endpoint can read the file.
+        foreach ([dirname($directory), $directory] as $dir) {
+            @chmod($dir, 0775);
         }
 
         return $path;
@@ -249,6 +335,14 @@ final class ConversionProcessor
             '-i',
             $sourcePath,
         ];
+
+        // Embed what we know so players show the right title and artist.
+        foreach (['title' => $conversion->title, 'artist' => $conversion->artist] as $key => $value) {
+            if (is_string($value) && $value !== '') {
+                $command[] = '-metadata';
+                $command[] = $key . '=' . $value;
+            }
+        }
 
         if ($conversion->format === 'mp3') {
             $command = array_merge($command, [
@@ -288,7 +382,11 @@ final class ConversionProcessor
 
         try {
             $process->mustRun();
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
+            Log::warning('media-converter: ffmpeg failed', [
+                'conversion' => $conversion->uuid,
+                'stderr' => mb_substr($process->getErrorOutput() ?: $exception->getMessage(), 0, 2000),
+            ]);
             throw new ConversionException('conversion_failed');
         }
     }

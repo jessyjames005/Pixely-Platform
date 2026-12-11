@@ -20,6 +20,8 @@ RUN apt-get update && apt-get install -y \
 # Install yt-dlp binary
 RUN curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp \
     && chmod a+rx /usr/local/bin/yt-dlp
+# Install Deno: yt-dlp needs a JavaScript runtime to extract YouTube streams
+RUN curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/usr/local sh
 # Configure GD
 RUN docker-php-ext-configure gd \
     --with-freetype \

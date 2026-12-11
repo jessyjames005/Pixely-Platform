@@ -7,7 +7,7 @@
 import { ref } from 'vue'
 import { useVisibleNav } from '@shared/navigation/useVisibleNav'
 import SidebarItem from './SidebarItem.vue'
-import PixelyLogo from '@design-system/components/PixelyLogo.vue'
+import PixelyWordmark from '@design-system/components/PixelyWordmark.vue'
 import PixelySymbol from '@design-system/components/PixelySymbol.vue'
 
 const props = defineProps<{ rail: boolean }>()
@@ -40,11 +40,10 @@ function handleToggle(item: string): void {
       v-else
       class="admin-nav-brand__copy"
     >
-      <PixelyLogo
-        variant="dark-background"
-        width="172"
-        height="46"
-        alt="Pixely Platform"
+      <PixelyWordmark
+        variant="auto"
+        size="26"
+        alt="Pixely Wordmark"
       />
     </div>
   </div>

@@ -25,21 +25,29 @@ async function handleLogin(): Promise<void> {
   errorMessage.value = ''
   try {
     if (twoFactorRequired.value) {
-      await authStore.submitTwoFactorChallenge(twoFactorCode.value)
-      router.push({ name: 'admin.cinema-movie' })
+      await authStore.completeTwoFactorChallenge({ code: twoFactorCode.value })
+      if (authStore.can('system.admin.access')) {
+        router.push({ name: 'admin.cinema-movie' })
+      } else {
+        router.push('/pixely-movies')
+      }
       return
     }
 
-    const res = await authStore.login({
-      email: email.value,
-      password: password.value,
-      remember: remember.value,
-    })
+    const res = await authStore.login(
+      email.value,
+      password.value,
+      remember.value,
+    )
 
-    if ((res as any)?.two_factor_required) {
+    if (res.twoFactorRequired) {
       twoFactorRequired.value = true
     } else {
-      router.push({ name: 'admin.cinema-movie' })
+      if (authStore.can('system.admin.access')) {
+        router.push({ name: 'admin.cinema-movie' })
+      } else {
+        router.push('/pixely-movies')
+      }
     }
   } catch (err: any) {
     errorMessage.value = err?.message || 'Identifiants invalides.'
@@ -85,6 +93,7 @@ function handleOAuth(provider: 'google' | 'github'): void {
           v-model="email"
           label="Adresse email"
           type="email"
+          autocomplete="email"
           variant="outlined"
           prepend-inner-icon="mdi-email-outline"
           required
@@ -94,18 +103,26 @@ function handleOAuth(provider: 'google' | 'github'): void {
           v-model="password"
           label="Mot de passe"
           type="password"
+          autocomplete="current-password"
           variant="outlined"
           prepend-inner-icon="mdi-lock-outline"
           required
           class="mb-3"
         />
-        <div class="d-flex align-center justify-space-between mb-4">
+        <div class="d-flex align-center justify-space-between mb-4 flex-wrap">
           <v-checkbox
             v-model="remember"
             label="Se souvenir de moi"
             hide-details
             density="compact"
           />
+          <router-link
+            to="/forgot-password"
+            class="text-body-2 text-decoration-none"
+            :style="{ color: extensionAccents.light.movies.primary }"
+          >
+            Mot de passe oublié ?
+          </router-link>
         </div>
       </template>
 
@@ -129,14 +146,15 @@ function handleOAuth(provider: 'google' | 'github'): void {
       </template>
 
       <v-btn
-        :style="{ backgroundColor: extensionAccents.light.movies.primary, color: '#fff' }"
+        variant="flat"
+        :style="{ backgroundColor: extensionAccents.light.movies.primary }"
         block
         size="large"
         type="submit"
         :loading="loading"
         class="font-weight-bold mb-4 text-white"
       >
-        {{ twoFactorRequired ? 'Vérifier 2FA' : 'Se connecter' }}
+        <span class="text-white font-weight-bold">{{ twoFactorRequired ? 'Vérifier 2FA' : 'Se connecter' }}</span>
       </v-btn>
     </v-form>
 

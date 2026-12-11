@@ -13,8 +13,7 @@ against the current source code and the current guides below.
   principles that apply across Core and extensions.
 - [Frontend architecture](architecture/frontend-architecture.md) — Vue
   application structure, routing, navigation and shared UI.
-- [Design system](design-system/DESIGN_SYSTEM.md) — visual tokens and component
-  conventions.
+- [Design system](design-system/README.md) — visual tokens, component reference, thening, accessibility, responsive design, and Storybook documentation.
 
 ## Documentation map
 
@@ -25,7 +24,7 @@ against the current source code and the current guides below.
 - `brand/` — [Pixely Brand Identity](brand/README.md), core logo guidance and
   extension identity assets.
 - `development/` — contributor workflow, CI and browser testing.
-- `design-system/` — UI tokens and design rules.
+- `design-system/` — [UI tokens, components, theming and Storybook guide](design-system/README.md).
 - `handbook/` — operational guides for Core and extension developers.
 
 Versioned sprint architecture notes under `architecture/extensions/` record

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { translate as t } from '@shared/plugins/i18n'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title?: string
     subtitle?: string
@@ -16,11 +17,25 @@ withDefaults(
   },
 )
 
+const emit = defineEmits<{
+  (e: 'login', payload: { email: string; password: string; rememberMe: boolean }): void
+  (e: 'forgot-password'): void
+  (e: 'register'): void
+}>()
+
 const showPassword = ref(false)
 const rememberMe = ref(false)
 
 const modelEmail = ref(props.email)
 const modelPassword = ref(props.password)
+
+function handleLogin(): void {
+  emit('login', {
+    email: modelEmail.value,
+    password: modelPassword.value,
+    rememberMe: rememberMe.value,
+  })
+}
 </script>
 
 <template>
@@ -60,7 +75,7 @@ const modelPassword = ref(props.password)
         v-model="modelEmail"
         label="Email"
         prepend-inner-icon="mdi-email-outline"
-        rules="[(v) => !!v || 'Email is required', (v) => /.+@.+\..+/.test(v) || 'Invalid email']"
+        :rules="[(v: string) => !!v || 'Email is required', (v: string) => /.+@.+\..+/.test(v) || 'Invalid email']"
         class="mb-4"
       />
       <div class="d-flex align-center mb-6">
@@ -73,15 +88,16 @@ const modelPassword = ref(props.password)
         <a
           href="#"
           class="text-body-2 text-decoration-underline text-primary"
-        >{{ $t?.('common.action.forgot_password', 'Forgot Password?') }}</a>
+          @click.prevent="emit('forgot-password')"
+        >{{ t('common.action.forgot_password', 'Mot de passe oublié ?') }}</a>
       </div>
       <v-text-field
         v-model="modelPassword"
-        :label="$t('auth.password', 'Password')"
+        :label="t('auth.password', 'Mot de passe')"
         :type="showPassword ? 'text' : 'password'"
         prepend-inner-icon="mdi-lock-outline"
-        append-inner-icon="showPassword ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
-        rules="[(v) => !!v || 'Password is required', (v) => v!.length >= 6 || 'Minimum 6 characters']"
+        :append-inner-icon="showPassword ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
+        :rules="[(v: string) => !!v || 'Password is required', (v: string) => (v?.length ?? 0) >= 6 || 'Minimum 6 characters']"
         class="mb-8"
         @click:append-inner="showPassword = !showPassword"
       />
@@ -91,20 +107,21 @@ const modelPassword = ref(props.password)
           variant="flat"
           block
           prepend-icon="mdi-login"
-          @click="login"
+          @click="handleLogin"
         >
-          {{ $t('common.action.login', 'Login') }}
+          {{ t('common.action.login', 'Connexion') }}
         </v-btn>
       </div>
       <div class="text-center mt-6">
         <span class="text-body-2 text-medium-emphasis mr-2">
-          {{ $t('auth.new_here', 'New on our platform?') }}
+          {{ t('auth.new_here', 'Nouveau sur la plateforme ?') }}
         </span>
         <a
           href="#"
           class="text-primary font-weight-medium text-decoration-underline"
+          @click.prevent="emit('register')"
         >
-          {{ $t('auth.create_account', 'Create an account') }}
+          {{ t('auth.create_account', 'Créer un compte') }}
         </a>
       </div>
       <div class="d-flex align-center justify-center mt-8 border-t border-opacity-10 border-gray-light pt-6">

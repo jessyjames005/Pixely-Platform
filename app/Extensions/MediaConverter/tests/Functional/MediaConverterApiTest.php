@@ -79,4 +79,74 @@ final class MediaConverterApiTest extends TestCase
         $response->assertStatus(404)
             ->assertJsonPath('code', 'CONVERSION_NOT_FOUND');
     }
+
+    /**
+     * A batch never accepts more items than the configured maximum.
+     */
+    public function test_it_enforces_the_batch_item_limit(): void
+    {
+        Config::set('media-converter.max_batch_items', 2);
+        $batchId = (string) \Illuminate\Support\Str::uuid();
+
+        for ($i = 0; $i < 2; $i++) {
+            Conversion::query()->create([
+                'uuid' => (string) \Illuminate\Support\Str::uuid(),
+                'batch_id' => $batchId,
+                'status' => 'queued',
+                'source_url' => 'https://example.com/video.mp4',
+                'format' => 'mp3',
+                'quality' => 'standard',
+                'rights_confirmed_at' => now(),
+                'expires_at' => now()->addHour(),
+            ]);
+        }
+
+        Config::set('media-converter.allowed_source_hosts', ['example.com']);
+
+        $this->postJson('/api/v1/public/media-converter/conversions', [
+            'source_url' => 'https://example.com/video.mp4',
+            'format' => 'mp3',
+            'quality' => 'standard',
+            'rights_confirmed' => true,
+            'batch_id' => $batchId,
+        ])->assertStatus(422)->assertJsonPath('code', 'batch_limit_reached');
+    }
+
+    /**
+     * Batch status lists its conversions and the ZIP waits for running ones.
+     */
+    public function test_it_lists_a_batch_and_blocks_zip_while_running(): void
+    {
+        $batchId = (string) \Illuminate\Support\Str::uuid();
+        Conversion::query()->create([
+            'uuid' => (string) \Illuminate\Support\Str::uuid(),
+            'batch_id' => $batchId,
+            'status' => 'processing',
+            'source_url' => 'https://example.com/video.mp4',
+            'format' => 'mp3',
+            'quality' => 'standard',
+            'rights_confirmed_at' => now(),
+            'expires_at' => now()->addHour(),
+        ]);
+
+        $this->getJson('/api/v1/public/media-converter/batches/' . $batchId)
+            ->assertOk()
+            ->assertJsonCount(1, 'data.conversions');
+
+        $this->getJson('/api/v1/public/media-converter/batches/' . $batchId . '/download')
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'BATCH_NOT_READY');
+
+        $this->getJson('/api/v1/public/media-converter/batches/' . (string) \Illuminate\Support\Str::uuid())
+            ->assertNotFound();
+    }
+
+    /**
+     * The keyword search rejects missing or too short queries before spawning yt-dlp.
+     */
+    public function test_it_validates_search_queries(): void
+    {
+        $this->getJson('/api/v1/public/media-converter/search')->assertStatus(422);
+        $this->getJson('/api/v1/public/media-converter/search?q=a')->assertStatus(422);
+    }
 }

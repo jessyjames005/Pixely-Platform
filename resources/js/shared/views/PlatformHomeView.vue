@@ -2,44 +2,45 @@
 /** Public directory of the Pixely sites that currently have a dedicated public route. */
 import PixelyLogo from '@design-system/components/PixelyLogo.vue'
 import { RouterLink } from 'vue-router'
+import { translate as t } from '@shared/plugins/i18n'
 
 // Keep this catalog aligned with public routes in resources/js/router/index.ts.
 const publicSites = [
   {
     name: 'Pixely Movies',
-    description: 'Explorez le cinéma, découvrez des films et composez votre prochaine séance.',
+    description: t('core.home.movies.desc', 'Explorez le cinéma, découvrez des films et composez votre prochaine séance.'),
     path: '/pixely-movies',
     logo: '/brand/extensions/movies/logo-light.svg',
     icon: 'mdi-movie-open',
     accent: '#01b4e4',
     tone: 'movies',
-    category: 'Cinéma & découvertes',
-    previewTitle: 'Le cinéma à découvrir',
-    previewText: 'Films, sélections et prochaines séances',
+    category: t('core.home.movies.category', 'Cinéma & découvertes'),
+    previewTitle: t('core.home.movies.preview', 'Le cinéma à découvrir'),
+    previewText: t('core.home.movies.subpreview', 'Films, sélections et prochaines séances'),
   },
   {
     name: 'Pixely Music',
-    description: 'Écoutez, explorez de nouveaux artistes et retrouvez vos titres favoris.',
+    description: t('core.home.music.desc', 'Écoutez, explorez de nouveaux artistes et retrouvez vos titres favoris.'),
     path: '/pixely-music',
     logo: '/brand/extensions/music/logo-light.svg',
     icon: 'mdi-music-note',
     accent: '#7029e8',
     tone: 'music',
-    category: 'Musique & playlists',
-    previewTitle: 'À écouter maintenant',
-    previewText: 'Vos prochains morceaux préférés',
+    category: t('core.home.music.category', 'Musique & playlists'),
+    previewTitle: t('core.home.music.preview', 'À écouter maintenant'),
+    previewText: t('core.home.music.subpreview', 'Vos prochains morceaux préférés'),
   },
   {
     name: 'Pixely Converter',
-    description: 'Convertissez et téléchargez vos médias en MP3 ou MP4 instantanément.',
+    description: t('core.home.converter.desc', 'Convertissez et téléchargez vos médias en MP3 ou MP4 instantanément.'),
     path: '/pixely-converter',
     logo: '/brand/extensions/media-converter/logo-light.svg',
     icon: 'mdi-file-refresh',
     accent: '#e11d48',
     tone: 'converter',
-    category: 'Multimédia & conversion',
-    previewTitle: 'Convertisseur rapide',
-    previewText: 'MP3 & MP4 sans publicité',
+    category: t('core.home.converter.category', 'Multimédia & conversion'),
+    previewTitle: t('core.home.converter.preview', 'Convertisseur rapide'),
+    previewText: t('core.home.converter.subpreview', 'MP3 & MP4 sans publicité'),
   },
 ]
 </script>
@@ -62,15 +63,15 @@ const publicSites = [
         class="site-directory__nav"
         aria-label="Navigation principale"
       >
-        <a href="#sites">Sites publics</a>
+        <a href="#sites">{{ t('core.home.nav.public_sites', 'Sites publics') }}</a>
         <RouterLink to="/login">
-          Connexion
+          {{ t('core.auth.action.login', 'Connexion') }}
         </RouterLink>
         <RouterLink
           class="site-directory__admin"
-          to="/admin"
+          to="/admin/login"
         >
-          Administration <span aria-hidden="true">↗</span>
+          {{ t('core.nav.title.administration', 'Administration') }} <span aria-hidden="true">↗</span>
         </RouterLink>
       </nav>
     </header>
@@ -80,16 +81,16 @@ const publicSites = [
       aria-labelledby="directory-title"
     >
       <p class="site-directory__eyebrow">
-        <span /> L’UNIVERS PIXELY
+        <span /> {{ t('core.home.eyebrow', 'L’UNIVERS PIXELY') }}
       </p>
       <h1 id="directory-title">
-        Un point de départ.<br><span>Plusieurs univers.</span>
+        {{ t('core.home.title.start', 'Un point de départ.') }}<br><span>{{ t('core.home.title.universes', 'Plusieurs univers.') }}</span>
       </h1>
       <p class="site-directory__lead">
-        Retrouvez ici les expériences publiques Pixely et choisissez votre prochaine destination.
+        {{ t('core.home.lead', 'Retrouvez ici les expériences publiques Pixely et choisissez votre prochaine destination.') }}
       </p>
       <div class="site-directory__count">
-        <strong>{{ publicSites.length }}</strong> sites publics disponibles <span aria-hidden="true">·</span> de nouveaux univers à explorer
+        <strong>{{ publicSites.length }}</strong> {{ t('core.home.count.available', 'sites publics disponibles') }} <span aria-hidden="true">·</span> {{ t('core.home.count.explore', 'de nouveaux univers à explorer') }}
       </div>
       <div
         class="site-directory__orb site-directory__orb--one"
@@ -109,13 +110,13 @@ const publicSites = [
       <div class="site-directory__section-heading">
         <div>
           <p class="site-directory__eyebrow">
-            CHOISISSEZ VOTRE UNIVERS
+            {{ t('core.home.section.choose', 'CHOISISSEZ VOTRE UNIVERS') }}
           </p>
           <h2 id="sites-title">
-            Les sites publics
+            {{ t('core.home.section.public_sites', 'Les sites publics') }}
           </h2>
         </div>
-        <span class="site-directory__available"><i /> {{ publicSites.length }} expériences en ligne</span>
+        <span class="site-directory__available"><i /> {{ publicSites.length }} {{ t('core.home.section.online', 'expériences en ligne') }}</span>
       </div>
 
       <div class="site-directory__grid">
@@ -164,7 +165,7 @@ const publicSites = [
                   <span class="site-card__preview-kicker">{{ site.category }}</span>
                   <strong>{{ site.previewTitle }}</strong>
                   <span>{{ site.previewText }}</span>
-                  <b>Explorer <span aria-hidden="true">→</span></b>
+                  <b>{{ t('core.home.action.explore', 'Explorer') }} <span aria-hidden="true">→</span></b>
                 </div>
                 <div class="site-card__preview-art">
                   <v-icon
@@ -182,7 +183,7 @@ const publicSites = [
           </div>
 
           <div class="site-card__footer">
-            <span><i /> Site public disponible</span><strong>Visiter le site <span aria-hidden="true">↗</span></strong>
+            <span><i /> {{ t('core.home.card.available', 'Site public disponible') }}</span><strong>{{ t('core.home.card.visit', 'Visiter le site') }} <span aria-hidden="true">↗</span></strong>
           </div>
         </RouterLink>
       </div>
@@ -194,9 +195,9 @@ const publicSites = [
         height="38"
         alt="Pixely Platform"
       />
-      <span>Créez. Étendez. Partagez.</span>
-      <RouterLink to="/admin">
-        Accéder à votre espace <span aria-hidden="true">↗</span>
+      <span>{{ t('core.home.footer.slogan', 'Créez. Étendez. Partagez.') }}</span>
+      <RouterLink to="/admin/login">
+        {{ t('core.home.footer.access', 'Accéder à votre espace') }} <span aria-hidden="true">↗</span>
       </RouterLink>
     </footer>
   </main>
