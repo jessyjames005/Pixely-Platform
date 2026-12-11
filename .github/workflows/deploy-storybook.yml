@@ -35,7 +35,7 @@ jobs:
       - name: Build Storybook
         env:
           STORYBOOK: true
-          STORYBOOK_BASE: /Pixely/
+          STORYBOOK_BASE: /Pixely-Platform/
           GITHUB_ACTIONS: true
         run: npm run build-storybook
 
