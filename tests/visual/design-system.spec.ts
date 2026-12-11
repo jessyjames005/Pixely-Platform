@@ -13,7 +13,7 @@ const stories = [
 
 test.describe('Pixely Design System Visual Regression', () => {
   for (const story of stories) {
-    test(`renders ${story.name} correctly`, async ({ page }) => {
+    test(`renders ${story.name} correctly`, async ({ page }, testInfo) => {
       await page.goto(`/iframe.html?id=${story.id}&viewMode=story`)
       await page.waitForLoadState('networkidle')
       await page.addStyleTag({
@@ -26,7 +26,8 @@ test.describe('Pixely Design System Visual Regression', () => {
         `,
       })
       await page.waitForTimeout(600)
-      expect(await page.screenshot({ fullPage: true })).toMatchSnapshot(`${story.name}.png`)
+      const projectName = testInfo.project.name
+      await expect(page).toHaveScreenshot(`${projectName}-${story.name}.png`, { fullPage: true })
     })
   }
 })
