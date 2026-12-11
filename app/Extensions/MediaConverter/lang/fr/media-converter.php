@@ -5,7 +5,13 @@ declare(strict_types=1);
 return [
     // Public converter page (/pixely-converter).
     'public' => [
-        'search_placeholder' => 'Rechercher...',
+        'search_placeholder' => 'Rechercher une vidéo YouTube...',
+        'search_title' => 'Résultats pour « :query »',
+        'search_loading' => 'Recherche en cours...',
+        'search_empty' => 'Aucun résultat pour cette recherche.',
+        'search_add' => 'Ajouter',
+        'search_added' => 'Ajouté',
+        'search_close' => 'Fermer les résultats',
         'badge' => 'Rapide, sécurisé et sans publicité',
         'title' => 'Convertisseur Multimédia Pixely',
         'subtitle' => 'Convertissez et téléchargez vos vidéos et musiques préférées en MP3 ou MP4 instantanément.',
@@ -76,6 +82,7 @@ return [
         'batch_limit_reached' => 'Le nombre maximum de liens ou fichiers est atteint.',
         'batch_not_ready' => 'Toutes les conversions ne sont pas encore terminées.',
         'batch_nothing_to_download' => 'Aucun fichier converti à télécharger.',
+        'search_unavailable' => 'La recherche est momentanément indisponible. Collez directement un lien.',
         'queue_unavailable' => 'Le service de conversion est momentanément indisponible.',
     ],
 ];

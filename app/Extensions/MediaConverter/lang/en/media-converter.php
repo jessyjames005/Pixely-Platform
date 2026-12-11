@@ -5,7 +5,13 @@ declare(strict_types=1);
 return [
     // Public converter page (/pixely-converter).
     'public' => [
-        'search_placeholder' => 'Search...',
+        'search_placeholder' => 'Search for a YouTube video...',
+        'search_title' => 'Results for “:query”',
+        'search_loading' => 'Searching...',
+        'search_empty' => 'No results for this search.',
+        'search_add' => 'Add',
+        'search_added' => 'Added',
+        'search_close' => 'Close results',
         'badge' => 'Fast, secure and ad-free',
         'title' => 'Pixely Media Converter',
         'subtitle' => 'Convert and download your favourite videos and music as MP3 or MP4 instantly.',
@@ -76,6 +82,7 @@ return [
         'batch_limit_reached' => 'The maximum number of links or files has been reached.',
         'batch_not_ready' => 'Not all conversions have finished yet.',
         'batch_nothing_to_download' => 'There is no converted file to download.',
+        'search_unavailable' => 'Search is temporarily unavailable. Paste a link directly instead.',
         'queue_unavailable' => 'The conversion service is temporarily unavailable.',
     ],
 ];

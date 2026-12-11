@@ -10,10 +10,12 @@ use App\Extensions\MediaConverter\Models\Conversion;
 use App\Extensions\MediaConverter\Services\ConversionProcessor;
 use App\Extensions\MediaConverter\Services\MediaMetadata;
 use App\Extensions\MediaConverter\Services\SourceUrlPolicy;
+use App\Extensions\MediaConverter\Services\YtDlpCommand;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -307,6 +309,53 @@ final class PublicConversionController
         $used[mb_strtolower($candidate)] = true;
 
         return $candidate;
+    }
+
+    /**
+     * Search YouTube by keywords so the user can pick videos to add to the batch.
+     *
+     * Results are cached for ten minutes: the endpoint is public and spawns yt-dlp.
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'q' => ['required', 'string', 'min:2', 'max:100'],
+        ]);
+        $query = trim((string) preg_replace('/\s+/u', ' ', $validated['q']));
+
+        try {
+            $results = Cache::remember(
+                'media-converter.search.' . sha1(mb_strtolower($query)),
+                600,
+                function () use ($query): array {
+                    // The query is one argv element after "ytsearchN:", never interpreted by a shell.
+                    $process = new Process(
+                        array_merge(YtDlpCommand::base(false), [
+                            '--flat-playlist',
+                            '--skip-download',
+                            '--dump-json',
+                            '--',
+                            'ytsearch6:' . $query,
+                        ]),
+                        null,
+                        ['HOME' => sys_get_temp_dir()],
+                    );
+                    $process->setTimeout(30);
+                    $process->mustRun();
+
+                    return YtDlpCommand::parseSearchOutput($process->getOutput(), 6);
+                },
+            );
+        } catch (Throwable $exception) {
+            Log::info('media-converter: search failed', ['message' => mb_substr($exception->getMessage(), 0, 500)]);
+
+            return response()->json([
+                'code' => 'search_unavailable',
+                'message' => 'The search is temporarily unavailable.',
+            ], 503);
+        }
+
+        return response()->json(['data' => $results]);
     }
 
     /**

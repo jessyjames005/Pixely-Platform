@@ -14,7 +14,26 @@ interface I18nState {
   loaded: boolean
 }
 
-const DEFAULT_LOCALE = navigator.language?.toLowerCase().startsWith('fr') ? 'fr' : 'en'
+// Languages offered by the public sites' language switcher.
+export const PUBLIC_LOCALES = [
+  { code: 'fr', label: 'Français', flag: '🇫🇷' },
+  { code: 'en', label: 'English', flag: '🇬🇧' },
+] as const
+
+const STORAGE_KEY = 'pixely.locale'
+
+// An explicit choice (stored by setLocale) wins over the browser-language guess.
+function initialLocale(): string {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY)
+    if (stored && PUBLIC_LOCALES.some((locale) => locale.code === stored)) return stored
+  } catch {
+    // Storage can be blocked (private mode); fall back to the browser guess.
+  }
+  return navigator.language?.toLowerCase().startsWith('fr') ? 'fr' : 'en'
+}
+
+const DEFAULT_LOCALE = initialLocale()
 
 export const useI18nStore = defineStore('i18n', {
   state: (): I18nState => ({
@@ -31,6 +50,7 @@ export const useI18nStore = defineStore('i18n', {
       this.catalog = result?.catalog ?? {}
       this.locale = locale
       this.loaded = true
+      document.documentElement.lang = locale
     },
 
     // No-op if already on that locale — avoids a redundant refetch
@@ -38,6 +58,11 @@ export const useI18nStore = defineStore('i18n', {
     async setLocale(locale: string): Promise<void> {
       if (locale === this.locale && this.loaded) return
       await this.load(locale)
+      try {
+        localStorage.setItem(STORAGE_KEY, locale)
+      } catch {
+        // Not persisted; the choice still applies for this session.
+      }
     },
   },
 })

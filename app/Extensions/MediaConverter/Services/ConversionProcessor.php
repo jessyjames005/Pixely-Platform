@@ -246,35 +246,7 @@ final class ConversionProcessor
      */
     private function ytDlpBaseCommand(): array
     {
-        $command = [
-            (string) config('media-converter.yt_dlp_binary', 'yt-dlp'),
-            '--no-playlist',
-            '--no-warnings',
-            '--no-progress',
-            '--cache-dir', Storage::disk('local')->path('media-converter/.yt-dlp-cache'),
-        ];
-
-        // yt-dlp expects a real path here; a bare "ffmpeg" is resolved from PATH on its own.
-        $ffmpegBinary = (string) config('media-converter.ffmpeg_binary', 'ffmpeg');
-        if (str_contains($ffmpegBinary, '/')) {
-            $command[] = '--ffmpeg-location';
-            $command[] = $ffmpegBinary;
-        }
-
-        // Only Deno is enabled by default in yt-dlp; set e.g. "node" to use another runtime.
-        $jsRuntimes = config('media-converter.yt_dlp_js_runtimes');
-        if (is_string($jsRuntimes) && $jsRuntimes !== '') {
-            $command[] = '--js-runtimes';
-            $command[] = $jsRuntimes;
-        }
-
-        $cookiesFile = config('media-converter.yt_dlp_cookies_file');
-        if (is_string($cookiesFile) && $cookiesFile !== '' && is_file($cookiesFile)) {
-            $command[] = '--cookies';
-            $command[] = $cookiesFile;
-        }
-
-        return $command;
+        return YtDlpCommand::base();
     }
 
     /**

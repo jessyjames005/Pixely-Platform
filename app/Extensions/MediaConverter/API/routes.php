@@ -21,6 +21,9 @@ Route::prefix('public/media-converter/batches')
         Route::get('/{uuid}/download', [PublicConversionController::class, 'batchDownload'])->whereUuid('uuid');
     });
 
+Route::get('/public/media-converter/search', [PublicConversionController::class, 'search'])
+    ->middleware('throttle:10,1');
+
 Route::get('/public/media-converter/status', [PublicConversionController::class, 'systemStatus']);
 
 Route::prefix('public/media-converter/conversions')

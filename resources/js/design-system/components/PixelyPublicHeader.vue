@@ -5,10 +5,11 @@
  * integrating Pixely branding, extension name, accent colors, navigation,
  * search, language selector, and authentication/user account menu.
  */
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import PixelyLogo from './PixelyLogo.vue'
 import { translate as t } from '@shared/plugins/i18n'
+import { PUBLIC_LOCALES, useI18nStore } from '@shared/store/i18n.store'
 
 const props = withDefaults(
   defineProps<{
@@ -24,6 +25,7 @@ const props = withDefaults(
     userEmail?: string
     userAvatar?: string
     userLoading?: boolean
+    /** Optional label override; by default the active locale is shown. */
     language?: string
   }>(),
   {
@@ -38,7 +40,7 @@ const props = withDefaults(
     userEmail: '',
     userAvatar: '',
     userLoading: false,
-    language: 'FR',
+    language: undefined,
   },
 )
 
@@ -49,6 +51,7 @@ const emit = defineEmits<{
   (e: 'register'): void
   (e: 'logout'): void
   (e: 'profile'): void
+  (e: 'language-change', code: string): void
 }>()
 
 const mobileMenuOpen = ref(false)
@@ -58,14 +61,42 @@ const extensionLogo = computed(() => {
   const logos: Record<string, string> = {
     movies: '/brand/extensions/movies/logo-dark.svg',
     music: '/brand/extensions/music/logo-dark.svg',
+    converter: '/brand/extensions/media-converter/logo-dark.svg',
   }
 
   return logos[props.extensionName.trim().toLowerCase()] ?? null
 })
-const localQuery = computed({
-  get: () => props.searchQuery,
-  set: (val) => emit('update:searchQuery', val),
+
+// Keep our own copy of the query so search also works when the parent does not bind v-model.
+const internalQuery = ref(props.searchQuery)
+watch(() => props.searchQuery, (value) => {
+  internalQuery.value = value
 })
+const localQuery = computed({
+  get: () => internalQuery.value,
+  set: (val: string) => {
+    internalQuery.value = val
+    emit('update:searchQuery', val)
+  },
+})
+
+function submitSearch(): void {
+  emit('search', localQuery.value.trim())
+}
+
+// Language switcher shared by every public site: applies the locale app-wide and remembers it.
+const i18n = useI18nStore()
+const currentLanguage = computed(() => props.language ?? i18n.locale.toUpperCase())
+
+async function changeLanguage(code: string): Promise<void> {
+  if (code === i18n.locale) return
+  try {
+    await i18n.setLocale(code)
+    emit('language-change', code)
+  } catch {
+    // The catalog could not be loaded; keep the current language.
+  }
+}
 </script>
 
 <template>
@@ -126,17 +157,25 @@ const localQuery = computed({
         class="pixely-public-header__center"
       >
         <div class="pixely-public-search">
-          <v-icon
-            icon="mdi-magnify"
-            size="18"
-            class="search-icon"
-          />
+          <button
+            type="button"
+            class="pixely-search-submit"
+            :aria-label="props.searchPlaceholder"
+            @click="submitSearch"
+          >
+            <v-icon
+              icon="mdi-magnify"
+              size="18"
+              class="search-icon"
+            />
+          </button>
           <input
             v-model="localQuery"
             type="search"
             class="pixely-search-input"
             :placeholder="props.searchPlaceholder"
-            @keyup.enter="emit('search', localQuery)"
+            :aria-label="props.searchPlaceholder"
+            @keyup.enter="submitSearch"
           >
         </div>
       </div>
@@ -144,10 +183,46 @@ const localQuery = computed({
       <div class="pixely-public-header__right">
         <slot name="actions" />
 
-        <span
-          class="pixely-lang-badge"
-          aria-label="Language"
-        >{{ props.language }}</span>
+        <v-menu location="bottom end">
+          <template #activator="{ props: languageMenuProps }">
+            <button
+              v-bind="languageMenuProps"
+              type="button"
+              class="pixely-lang-badge pixely-lang-btn"
+              aria-label="Langue / Language"
+              data-testid="public-language-switch"
+            >
+              {{ currentLanguage }}
+              <v-icon
+                icon="mdi-chevron-down"
+                size="14"
+              />
+            </button>
+          </template>
+          <v-list
+            density="compact"
+            min-width="160"
+          >
+            <v-list-item
+              v-for="locale in PUBLIC_LOCALES"
+              :key="locale.code"
+              :active="locale.code === i18n.locale"
+              @click="changeLanguage(locale.code)"
+            >
+              <template #prepend>
+                <span class="pixely-lang-flag">{{ locale.flag }}</span>
+              </template>
+              <v-list-item-title>{{ locale.label }}</v-list-item-title>
+              <template #append>
+                <v-icon
+                  v-if="locale.code === i18n.locale"
+                  icon="mdi-check"
+                  size="small"
+                />
+              </template>
+            </v-list-item>
+          </v-list>
+        </v-menu>
 
         <template v-if="props.isAuthenticated">
           <v-menu
@@ -369,6 +444,29 @@ const localQuery = computed({
   padding: 2px 6px;
   font-size: 0.75rem;
   font-weight: 700;
+}
+.pixely-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+}
+.pixely-lang-btn:hover,
+.pixely-lang-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.15);
+}
+.pixely-lang-flag {
+  margin-right: 8px;
+}
+.pixely-search-submit {
+  display: inline-flex;
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
 }
 .pixely-user-avatar-btn {
   background: #be123c;

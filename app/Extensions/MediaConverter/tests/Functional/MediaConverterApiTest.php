@@ -140,4 +140,13 @@ final class MediaConverterApiTest extends TestCase
         $this->getJson('/api/v1/public/media-converter/batches/' . (string) \Illuminate\Support\Str::uuid())
             ->assertNotFound();
     }
+
+    /**
+     * The keyword search rejects missing or too short queries before spawning yt-dlp.
+     */
+    public function test_it_validates_search_queries(): void
+    {
+        $this->getJson('/api/v1/public/media-converter/search')->assertStatus(422);
+        $this->getJson('/api/v1/public/media-converter/search?q=a')->assertStatus(422);
+    }
 }

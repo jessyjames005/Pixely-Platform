@@ -50,6 +50,24 @@ onMounted(async () => {
   }
 })
 
+// Header search (YouTube keywords)
+interface SearchResult {
+  id: string
+  title: string
+  channel: string | null
+  duration: number | null
+  thumbnail_url: string
+  url: string
+}
+
+const searchQuery = ref('')
+const searchActive = ref(false)
+const searchedFor = ref('')
+const searchResults = ref<SearchResult[]>([])
+const searchLoading = ref(false)
+const searchError = ref<string | null>(null)
+let searchRequestId = 0
+
 // Form state
 const urlInput = ref('')
 const queue = ref<QueueItem[]>([])
@@ -151,6 +169,73 @@ function onFilesChange(event: Event): void {
     queue.value.push({ key: uuidv4(), label: file.name, file })
   }
   input.value = '' // allow picking the same file again after removing it
+}
+
+function isQueued(url: string): boolean {
+  return queue.value.some((item) => item.url === url)
+}
+
+function formatDuration(seconds: number | null): string {
+  if (seconds === null) return ''
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  const rest = String(seconds % 60).padStart(2, '0')
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`
+}
+
+/** Header search: a pasted link is queued directly, any other text searches YouTube. */
+async function runSearch(): Promise<void> {
+  const term = searchQuery.value.trim()
+  if (term === '') {
+    closeSearch()
+    return
+  }
+
+  if (/^https?:\/\/\S+$/i.test(term)) {
+    urlInput.value = term
+    addUrls()
+    searchQuery.value = ''
+    closeSearch()
+    return
+  }
+  if (term.length < 2) return
+
+  const current = ++searchRequestId
+  searchActive.value = true
+  searchedFor.value = term
+  searchLoading.value = true
+  searchError.value = null
+  searchResults.value = []
+
+  try {
+    const res = await fetch(`${API}/search?q=${encodeURIComponent(term)}`, { headers: { Accept: 'application/json' } })
+    const data = await res.json().catch(() => ({}))
+    if (current !== searchRequestId) return
+    if (!res.ok) throw new Error(errorText(data.code) ?? t('media-converter.msg.request_error', 'Une erreur est survenue lors de la demande de conversion.'))
+    searchResults.value = data.data ?? []
+  } catch (err: any) {
+    if (current === searchRequestId) searchError.value = err.message
+  } finally {
+    if (current === searchRequestId) searchLoading.value = false
+  }
+}
+
+function closeSearch(): void {
+  searchRequestId++
+  searchActive.value = false
+  searchResults.value = []
+  searchError.value = null
+  searchLoading.value = false
+}
+
+function addResult(result: SearchResult): void {
+  errorMessage.value = null
+  if (isQueued(result.url)) return
+  if (isFull.value) {
+    errorMessage.value = limitMessage()
+    return
+  }
+  queue.value.push({ key: uuidv4(), label: result.title, url: result.url })
 }
 
 function removeItem(key: string): void {
@@ -308,11 +393,13 @@ onUnmounted(() => {
     </h1>
 
     <PixelyPublicHeader
+      v-model:search-query="searchQuery"
       home-to="/pixely-converter"
       extension-name="Converter"
       :extension-accent="extensionAccents.light.mediaConverter?.primary ?? '#e11d48'"
-      :search-placeholder="$t('media-converter.public.search_placeholder', 'Rechercher...')"
+      :search-placeholder="$t('media-converter.public.search_placeholder', 'Rechercher une vidéo YouTube...')"
       :is-authenticated="false"
+      @search="runSearch"
       @login="router.push('/login')"
       @register="router.push('/register')"
     />
@@ -331,6 +418,79 @@ onUnmounted(() => {
 
         <!-- Converter Form Card (Notube-inspired layout) -->
         <div class="pc-card">
+          <!-- YouTube search results from the header search box -->
+          <section
+            v-if="searchActive"
+            class="pc-search-panel"
+            aria-live="polite"
+          >
+            <div class="pc-search-header">
+              <span class="pc-status-title">{{ $t('media-converter.public.search_title', 'Résultats pour « :query »', { query: searchedFor }) }}</span>
+              <button
+                type="button"
+                class="pc-queue-remove"
+                :aria-label="$t('media-converter.public.search_close', 'Fermer les résultats')"
+                @click="closeSearch"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p
+              v-if="searchLoading"
+              class="pc-search-state"
+            >
+              {{ $t('media-converter.public.search_loading', 'Recherche en cours...') }}
+            </p>
+            <p
+              v-else-if="searchError"
+              class="pc-search-state"
+              role="alert"
+            >
+              {{ searchError }}
+            </p>
+            <p
+              v-else-if="searchResults.length === 0"
+              class="pc-search-state"
+            >
+              {{ $t('media-converter.public.search_empty', 'Aucun résultat pour cette recherche.') }}
+            </p>
+            <ul
+              v-else
+              class="pc-search-list"
+            >
+              <li
+                v-for="result in searchResults"
+                :key="result.id"
+                class="pc-search-item"
+              >
+                <img
+                  :src="result.thumbnail_url"
+                  :alt="result.title"
+                  class="pc-search-thumb"
+                  referrerpolicy="no-referrer"
+                  loading="lazy"
+                >
+                <div class="pc-search-meta">
+                  <p class="pc-media-title">
+                    {{ result.title }}
+                  </p>
+                  <p class="pc-media-artist">
+                    {{ [result.channel, formatDuration(result.duration)].filter(Boolean).join(' · ') }}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="pc-submit-btn pc-search-add"
+                  :disabled="isFull || isQueued(result.url)"
+                  @click="addResult(result)"
+                >
+                  {{ isQueued(result.url) ? $t('media-converter.public.search_added', 'Ajouté') : $t('media-converter.public.search_add', 'Ajouter') }}
+                </button>
+              </li>
+            </ul>
+          </section>
+
           <form
             class="pc-form"
             @submit.prevent="submitConversion"
@@ -919,6 +1079,69 @@ onUnmounted(() => {
   .pc-media-thumb {
     width: 100%;
   }
+}
+
+.pc-search-panel {
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  text-align: left;
+}
+
+.pc-search-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.pc-search-state {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.pc-search-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pc-search-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pc-search-thumb {
+  width: 96px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #1e293b;
+  flex-shrink: 0;
+}
+
+.pc-search-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.pc-search-meta p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pc-search-add {
+  padding: 8px 16px;
+  font-size: 0.85rem;
 }
 
 .pc-counter {
