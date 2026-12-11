@@ -1,8 +1,8 @@
 /**
  * Storybook Main Configuration for Pixely Platform.
  * 
- * Configures story discovery, Storybook vue3-vite framework, essential addons,
- * and Vite plugin/alias resolution matching the application's build setup.
+ * Configures story discovery, Storybook vue3-vite framework, essential and accessibility addons,
+ * and Vite alias / plugin resolution matching the application's build setup.
  */
 import type { StorybookConfig } from '@storybook/vue3-vite'
 import { mergeConfig } from 'vite'
@@ -15,7 +15,7 @@ const config: StorybookConfig = {
     '../resources/js/**/*.stories.@(ts|tsx|js|jsx)',
     '../app/**/*.stories.@(ts|tsx|js|jsx)',
   ],
-  addons: ['@storybook/addon-essentials'],
+  addons: ['@storybook/addon-essentials', '@storybook/addon-a11y'],
   framework: {
     name: '@storybook/vue3-vite',
     options: {},

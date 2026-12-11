@@ -1,0 +1,1 @@
+export{s as createCopyToClipboardFunction}from"./DocsRenderer-CFRXHY34-CNeOuubP.js";
