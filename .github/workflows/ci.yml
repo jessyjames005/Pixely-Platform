@@ -116,6 +116,47 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  visual-regression:
+    name: Visual Regression Tests
+    needs: build-front
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install Node dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Download Storybook artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: pixely-storybook-static
+          path: storybook-static
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run visual regression tests
+        run: npm run test:visual
+
+      - name: Upload visual test reports & snapshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-visual-reports
+          path: |
+            .playwright/visual-report/
+            .playwright/visual-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
   build-fresh-install:
     name: Build fresh install
     needs: [build-back, build-front]
@@ -600,7 +641,7 @@ jobs:
 
   production-quality:
     name: Production quality gate
-    needs: [php-lint, phpstan, php-code-style, frontend-quality, backend-unit, backend-functional, coverage-gate, frontend-e2e]
+    needs: [php-lint, phpstan, php-code-style, frontend-quality, backend-unit, backend-functional, coverage-gate, frontend-e2e, visual-regression]
     # The E2E job is deliberately non-blocking during browser-suite stabilisation.
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
