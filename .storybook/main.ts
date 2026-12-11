@@ -22,6 +22,7 @@ const config: StorybookConfig = {
   },
   async viteFinal(config) {
     return mergeConfig(config, {
+      base: process.env.STORYBOOK_BASE || (process.env.GITHUB_ACTIONS ? '/Pixely/' : '/'),
       plugins: [
         vuetify({ autoImport: true }),
       ],
