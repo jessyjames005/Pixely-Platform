@@ -16,6 +16,8 @@ return [
         static fn (string $host): string => strtolower(trim($host)),
         explode(',', (string) env('MEDIA_CONVERTER_ALLOWED_HOSTS', '')),
     ))),
+    // Links or files accepted in one batch (one ZIP download).
+    'max_batch_items' => (int) env('MEDIA_CONVERTER_MAX_BATCH_ITEMS', 5),
     'max_source_bytes' => (int) env('MEDIA_CONVERTER_MAX_SOURCE_BYTES', 104857600),
     'max_conversion_seconds' => (int) env('MEDIA_CONVERTER_TIMEOUT', 900),
     'output_ttl_minutes' => (int) env('MEDIA_CONVERTER_OUTPUT_TTL', 60),

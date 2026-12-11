@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $source_path
  * @property string|null $source_mime
  * @property string $format
+ * @property string|null $batch_id
  * @property string $quality
  * @property string|null $title
  * @property string|null $artist
@@ -42,6 +43,7 @@ final class Conversion extends Model
         'source_path',
         'source_mime',
         'format',
+        'batch_id',
         'quality',
         'title',
         'artist',

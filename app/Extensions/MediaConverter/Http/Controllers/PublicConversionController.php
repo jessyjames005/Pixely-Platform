@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Process\Process;
 use Throwable;
@@ -45,6 +46,7 @@ final class PublicConversionController
             'format' => ['required', Rule::in(['mp3', 'mp4'])],
             'quality' => ['required', Rule::in(['low', 'standard', 'high'])],
             'rights_confirmed' => ['accepted'],
+            'batch_id' => ['nullable', 'uuid'],
         ]);
 
         $hasSourceUrl = is_string($validated['source_url'] ?? null)
@@ -65,6 +67,17 @@ final class PublicConversionController
                     'message' => 'This direct media source is not allowed.',
                 ], 422);
             }
+        }
+
+        // The batch id is client-generated (an unguessable UUID acts as the capability);
+        // the item limit is enforced here so it cannot be bypassed from the browser.
+        $batchId = $validated['batch_id'] ?? null;
+        $maxBatchItems = (int) config('media-converter.max_batch_items', 5);
+        if ($batchId !== null && Conversion::query()->where('batch_id', $batchId)->count() >= $maxBatchItems) {
+            return response()->json([
+                'code' => 'batch_limit_reached',
+                'message' => 'This batch already holds the maximum number of items.',
+            ], 422);
         }
 
         $uuid = (string) Str::uuid();
@@ -96,6 +109,7 @@ final class PublicConversionController
 
         $conversion = Conversion::query()->create([
             'uuid' => $uuid,
+            'batch_id' => $batchId,
             'status' => 'queued',
             'source_url' => $hasSourceUrl ? $validated['source_url'] : null,
             'source_disk' => $sourcePath !== null ? 'local' : null,
@@ -194,6 +208,108 @@ final class PublicConversionController
     }
 
     /**
+     * List every conversion of a batch so the client can poll one endpoint.
+     */
+    public function batchStatus(string $uuid): JsonResponse
+    {
+        $conversions = Conversion::query()->where('batch_id', $uuid)->orderBy('id')->get();
+        if ($conversions->isEmpty()) {
+            return response()->json([
+                'code' => 'BATCH_NOT_FOUND',
+                'message' => 'The batch was not found.',
+            ], 404);
+        }
+
+        return response()->json(['data' => [
+            'id' => $uuid,
+            'conversions' => $conversions->map(fn (Conversion $conversion): array => $this->conversionPayload($conversion))->all(),
+        ]]);
+    }
+
+    /**
+     * Zip every finished file of a batch.
+     *
+     * Audio/video is already compressed, so entries are stored without recompression.
+     */
+    public function batchDownload(string $uuid): JsonResponse|BinaryFileResponse
+    {
+        $conversions = Conversion::query()->where('batch_id', $uuid)->orderBy('id')->get();
+        if ($conversions->isEmpty()) {
+            return response()->json([
+                'code' => 'BATCH_NOT_FOUND',
+                'message' => 'The batch was not found.',
+            ], 404);
+        }
+
+        $pending = $conversions->contains(
+            fn (Conversion $conversion): bool => in_array($conversion->status, ['queued', 'processing'], true)
+                && ! $conversion->expires_at->isPast(),
+        );
+        if ($pending) {
+            return response()->json([
+                'code' => 'BATCH_NOT_READY',
+                'message' => 'Some conversions are still running.',
+            ], 409);
+        }
+
+        $ready = $conversions->filter(
+            fn (Conversion $conversion): bool => $conversion->status === 'completed'
+                && ! $conversion->expires_at->isPast()
+                && $conversion->output_path !== null
+                && Storage::disk($conversion->output_disk ?? 'local')->exists($conversion->output_path),
+        );
+        if ($ready->isEmpty()) {
+            return response()->json([
+                'code' => 'BATCH_NOTHING_TO_DOWNLOAD',
+                'message' => 'No converted file is available for this batch.',
+            ], 409);
+        }
+
+        $zipPath = tempnam(sys_get_temp_dir(), 'pixely-zip-');
+        $zip = new \ZipArchive();
+        if ($zipPath === false || $zip->open($zipPath, \ZipArchive::OVERWRITE) !== true) {
+            return response()->json([
+                'code' => 'BATCH_ARCHIVE_FAILED',
+                'message' => 'The archive could not be created.',
+            ], 500);
+        }
+
+        $usedNames = [];
+        foreach ($ready as $conversion) {
+            $entryName = $this->uniqueEntryName($this->downloadFilename($conversion), $usedNames);
+            $zip->addFile(Storage::disk($conversion->output_disk ?? 'local')->path((string) $conversion->output_path), $entryName);
+            $zip->setCompressionName($entryName, \ZipArchive::CM_STORE);
+        }
+        $zip->close();
+
+        return response()->download($zipPath, 'Pixely-Converter.zip', [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Avoid two zip entries sharing a name ("Song.mp3", "Song (2).mp3").
+     *
+     * @param  array<string, true>  $used
+     */
+    private function uniqueEntryName(string $name, array &$used): string
+    {
+        $extension = pathinfo($name, PATHINFO_EXTENSION);
+        $stem = pathinfo($name, PATHINFO_FILENAME);
+        $candidate = $name;
+        $counter = 2;
+
+        while (isset($used[mb_strtolower($candidate)])) {
+            $candidate = $stem . ' (' . $counter++ . ')' . ($extension !== '' ? '.' . $extension : '');
+        }
+
+        $used[mb_strtolower($candidate)] = true;
+
+        return $candidate;
+    }
+
+    /**
      * Report whether yt-dlp and ffmpeg can be executed by this application.
      *
      * Cached briefly because the endpoint is public and spawns two processes.
@@ -204,6 +320,7 @@ final class PublicConversionController
             return [
                 'yt_dlp_available' => $this->binaryWorks((string) config('media-converter.yt_dlp_binary', 'yt-dlp'), '--version'),
                 'ffmpeg_available' => $this->binaryWorks((string) config('media-converter.ffmpeg_binary', 'ffmpeg'), '-version'),
+                'max_batch_items' => (int) config('media-converter.max_batch_items', 5),
             ];
         });
 
@@ -235,7 +352,8 @@ final class PublicConversionController
     {
         return [
             'id' => $conversion->uuid,
-            'status' => $conversion->status,
+            'batch_id' => $conversion->batch_id,
+            'status' => $conversion->expires_at->isPast() && $conversion->status !== 'failed' ? 'expired' : $conversion->status,
             'format' => $conversion->format,
             'quality' => $conversion->quality,
             'error_code' => $conversion->error_code,

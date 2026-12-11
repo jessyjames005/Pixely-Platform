@@ -12,7 +12,14 @@ use App\Extensions\MediaConverter\Http\Controllers\PublicConversionController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/public/media-converter/conversions', [PublicConversionController::class, 'create'])
-    ->middleware('throttle:5,1');
+    ->middleware('throttle:10,1');
+
+Route::prefix('public/media-converter/batches')
+    ->middleware('throttle:60,1')
+    ->group(function (): void {
+        Route::get('/{uuid}', [PublicConversionController::class, 'batchStatus'])->whereUuid('uuid');
+        Route::get('/{uuid}/download', [PublicConversionController::class, 'batchDownload'])->whereUuid('uuid');
+    });
 
 Route::get('/public/media-converter/status', [PublicConversionController::class, 'systemStatus']);
 
