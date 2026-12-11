@@ -10,6 +10,7 @@ import WebsiteLayout from '../components/WebsiteLayout.vue'
 import TmdbNavbar from '@extensions/cinema-movie/components/TmdbNavbar.vue'
 import TmdbHomeContent from '@extensions/cinema-movie/components/TmdbHomeContent.vue'
 import TmdbMovieDetailContent from '@extensions/cinema-movie/components/TmdbMovieDetailContent.vue'
+import TmdbSearchView from '@extensions/cinema-movie/components/TmdbSearchView.vue'
 import TmdbPeopleView from '@extensions/cinema-movie/components/TmdbPeopleView.vue'
 import TmdbPersonDetailView from '@extensions/cinema-movie/components/TmdbPersonDetailView.vue'
 import TmdbMovieWizard from '@extensions/cinema-movie/components/TmdbMovieWizard.vue'
@@ -24,6 +25,7 @@ const slug = computed(() => {
 })
 
 const isCinemaHome = computed(() => slug.value === 'pixely-movies')
+const isCinemaSearch = computed(() => slug.value === 'pixely-movies/search')
 const isCinemaPeople = computed(() => slug.value === 'pixely-movies/people')
 const isCinemaPerson = computed(() => slug.value.startsWith('pixely-movies/person/'))
 const isCinemaMovie = computed(() => slug.value.startsWith('pixely-movies/movie/'))
@@ -35,7 +37,7 @@ const tmdbMovieId = computed(() => {
 })
 
 const isCinemaRoute = computed(() =>
-  isCinemaHome.value || isCinemaPeople.value || isCinemaPerson.value || isCinemaMovie.value,
+  isCinemaHome.value || isCinemaSearch.value || isCinemaPeople.value || isCinemaPerson.value || isCinemaMovie.value,
 )
 
 const wizardOpen = ref(false)
@@ -87,6 +89,11 @@ watch(page, (value) => {
     <!-- Pixely Movies Home View -->
     <template v-if="isCinemaHome">
       <TmdbHomeContent />
+    </template>
+
+    <!-- Pixely Movies Search Results View -->
+    <template v-else-if="isCinemaSearch">
+      <TmdbSearchView />
     </template>
 
     <!-- Pixely Movies People / Artists Listing View -->

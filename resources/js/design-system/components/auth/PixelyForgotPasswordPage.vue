@@ -1,5 +1,7 @@
 <script setup lang="ts">
-withDefaults(
+import { ref } from 'vue'
+
+const props = withDefaults(
   defineProps<{
     email?: string
   }>(),
@@ -8,7 +10,16 @@ withDefaults(
   },
 )
 
+const emit = defineEmits<{
+  (e: 'submit', email: string): void
+  (e: 'back'): void
+}>()
+
 const modelEmail = ref(props.email)
+
+function resetPassword(): void {
+  emit('submit', modelEmail.value)
+}
 </script>
 
 <template>
@@ -48,7 +59,7 @@ const modelEmail = ref(props.email)
         v-model="modelEmail"
         label="Email"
         prepend-inner-icon="mdi-email-outline"
-        rules="[(v) => !!v || 'Email is required', (v) => /.+@.+\..+/.test(v) || 'Invalid email']"
+        :rules="[(v: string) => !!v || 'Email is required', (v: string) => /.+@.+\..+/.test(v) || 'Invalid email']"
         class="mb-8"
       />
 
@@ -59,7 +70,7 @@ const modelEmail = ref(props.email)
           block
           @click="resetPassword"
         >
-          {{ $t('common.action.send_email', 'Send Email') }}
+          {{ $t?.('common.action.send_email', 'Send Email') }}
         </v-btn>
       </div>
 
@@ -67,8 +78,9 @@ const modelEmail = ref(props.email)
         <a
           href="#"
           class="text-primary font-weight-medium text-decoration-underline"
+          @click.prevent="emit('back')"
         >
-          {{ $t('auth.back_to_login', 'Back to login') }}
+          {{ $t?.('auth.back_to_login', 'Back to login') }}
         </a>
       </div>
     </v-card>

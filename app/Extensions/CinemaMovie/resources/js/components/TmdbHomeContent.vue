@@ -4,6 +4,7 @@
  * tabs, and popular movies carousel.
  */
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { translate as t } from '@shared/plugins/i18n'
 import TmdbMovieCard from './TmdbMovieCard.vue'
 
@@ -15,7 +16,16 @@ interface MovieItem {
   vote_average?: number
 }
 
+const router = useRouter()
+const heroQuery = ref('')
 const trendingMovies = ref<MovieItem[]>([])
+
+/** Open the results page for the hero search box. */
+function submitHeroSearch(): void {
+  const query = heroQuery.value.trim()
+  if (query === '') return
+  router.push({ path: '/pixely-movies/search', query: { q: query } })
+}
 const activeTab = ref('streaming')
 
 onMounted(async () => {
@@ -42,11 +52,17 @@ onMounted(async () => {
         </p>
         <div class="pixely-movies-search-box">
           <input
-            type="text"
-            :placeholder="t('cinema-movie.public.search_placeholder', 'Search for a movie, TV show, person...')"
+            v-model="heroQuery"
+            type="search"
+            :placeholder="t('cinema-movie.public.search_placeholder', 'Rechercher un film...')"
             class="pixely-movies-search-input"
+            @keyup.enter="submitHeroSearch"
           >
-          <button class="pixely-movies-search-btn">
+          <button
+            type="button"
+            class="pixely-movies-search-btn"
+            @click="submitHeroSearch"
+          >
             {{ t('cinema-movie.public.search', 'Rechercher') }}
           </button>
         </div>

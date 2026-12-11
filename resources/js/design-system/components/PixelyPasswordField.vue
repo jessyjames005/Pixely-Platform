@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+
 withDefaults(
   defineProps<{
     label?: string
@@ -16,6 +18,8 @@ withDefaults(
 defineEmits<{
   'update:modelValue': [value: string]
 }>()
+
+const showPassword = ref(false)
 </script>
 
 <template>
@@ -24,11 +28,12 @@ defineEmits<{
     :label="label"
     :autocomplete="autocomplete"
     :error-messages="errorMessages"
-    type="password"
+    :type="showPassword ? 'text' : 'password'"
     variant="outlined"
     color="primary"
     density="comfortable"
-    append-inner-icon="mdi-eye-outline"
+    :append-inner-icon="showPassword ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
+    @click:append-inner="showPassword = !showPassword"
     @update:model-value="$emit('update:modelValue', $event)"
   />
 </template>

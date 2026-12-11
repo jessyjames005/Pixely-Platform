@@ -1,0 +1,52 @@
+name: Deploy Storybook to GitHub Pages
+
+on:
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy Storybook
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install Node dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build Storybook
+        env:
+          STORYBOOK: true
+          STORYBOOK_BASE: /Pixely-Platform/
+          GITHUB_ACTIONS: true
+        run: npm run build-storybook
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v4
+
+      - name: Upload static Storybook artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: 'storybook-static'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
