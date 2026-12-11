@@ -15,12 +15,16 @@
       "assets/BurndownChart-BI1qRHEp.css"
     ]
   },
-  "_ProjectSprintSelector-CeQ7rWog.js": {
-    "file": "assets/ProjectSprintSelector-CeQ7rWog.js",
+  "_ProjectSprintSelector-D48FgPMA.css": {
+    "file": "assets/ProjectSprintSelector-D48FgPMA.css",
+    "src": "_ProjectSprintSelector-D48FgPMA.css"
+  },
+  "_ProjectSprintSelector-tOalsVtM.js": {
+    "file": "assets/ProjectSprintSelector-tOalsVtM.js",
     "name": "ProjectSprintSelector",
     "imports": [
       "_VCard-DA3mS7ZL.js",
-      "_tuleap.store-vMCiyRtH.js",
+      "_tuleap.store-BxTLbjap.js",
       "resources/js/app.ts",
       "_VCheckboxBtn-DfJRQV0D.js",
       "_VChip-B6jGhvxu.js",
@@ -32,10 +36,6 @@
     "css": [
       "assets/ProjectSprintSelector-D48FgPMA.css"
     ]
-  },
-  "_ProjectSprintSelector-D48FgPMA.css": {
-    "file": "assets/ProjectSprintSelector-D48FgPMA.css",
-    "src": "_ProjectSprintSelector-D48FgPMA.css"
   },
   "_VBtn-CxV7S4hq.js": {
     "file": "assets/VBtn-CxV7S4hq.js",
@@ -155,15 +155,15 @@
     "file": "assets/VTextField-Cy2syEk4.css",
     "src": "_VTextField-Cy2syEk4.css"
   },
-  "_tuleap.store-vMCiyRtH.js": {
-    "file": "assets/tuleap.store-vMCiyRtH.js",
+  "_tuleap.store-BxTLbjap.js": {
+    "file": "assets/tuleap.store-BxTLbjap.js",
     "name": "tuleap.store",
     "imports": [
       "resources/js/app.ts"
     ]
   },
   "app/Extensions/CinemaMovie/resources/js/routes.ts": {
-    "file": "assets/routes-DhlVMq22.js",
+    "file": "assets/routes-CrFgcKH1.js",
     "name": "routes",
     "src": "app/Extensions/CinemaMovie/resources/js/routes.ts",
     "isDynamicEntry": true,
@@ -175,7 +175,7 @@
     ]
   },
   "app/Extensions/CinemaMovie/resources/js/views/CinemaLoginView.vue": {
-    "file": "assets/CinemaLoginView-DitQKrf5.js",
+    "file": "assets/CinemaLoginView-DW1voE9d.js",
     "name": "CinemaLoginView",
     "src": "app/Extensions/CinemaMovie/resources/js/views/CinemaLoginView.vue",
     "isDynamicEntry": true,
@@ -187,7 +187,7 @@
     ]
   },
   "app/Extensions/CinemaMovie/resources/js/views/CinemaMovieView.vue": {
-    "file": "assets/CinemaMovieView-cM9G_tE-.js",
+    "file": "assets/CinemaMovieView-CEjlD2W9.js",
     "name": "CinemaMovieView",
     "src": "app/Extensions/CinemaMovie/resources/js/views/CinemaMovieView.vue",
     "isDynamicEntry": true,
@@ -201,7 +201,7 @@
     ]
   },
   "app/Extensions/CinemaMovie/resources/js/views/CinemaRegisterView.vue": {
-    "file": "assets/CinemaRegisterView-Cq1AC25i.js",
+    "file": "assets/CinemaRegisterView-CaObbDna.js",
     "name": "CinemaRegisterView",
     "src": "app/Extensions/CinemaMovie/resources/js/views/CinemaRegisterView.vue",
     "isDynamicEntry": true,
@@ -213,7 +213,7 @@
     ]
   },
   "app/Extensions/Files/resources/js/routes.ts": {
-    "file": "assets/routes-C56ng7XQ.js",
+    "file": "assets/routes-ZqN_rFHo.js",
     "name": "routes",
     "src": "app/Extensions/Files/resources/js/routes.ts",
     "isDynamicEntry": true,
@@ -225,7 +225,7 @@
     ]
   },
   "app/Extensions/Files/resources/js/views/FilesView.vue": {
-    "file": "assets/FilesView-C73y4KGq.js",
+    "file": "assets/FilesView-A6eGglFk.js",
     "name": "FilesView",
     "src": "app/Extensions/Files/resources/js/views/FilesView.vue",
     "isDynamicEntry": true,
@@ -237,7 +237,7 @@
     ]
   },
   "app/Extensions/Gallery/resources/js/routes.ts": {
-    "file": "assets/routes-BMGTPcaR.js",
+    "file": "assets/routes-BoBW3l48.js",
     "name": "routes",
     "src": "app/Extensions/Gallery/resources/js/routes.ts",
     "isDynamicEntry": true,
@@ -249,7 +249,7 @@
     ]
   },
   "app/Extensions/Gallery/resources/js/views/GalleryView.vue": {
-    "file": "assets/GalleryView-CvE39xhJ.js",
+    "file": "assets/GalleryView-CpO2ECOt.js",
     "name": "GalleryView",
     "src": "app/Extensions/Gallery/resources/js/views/GalleryView.vue",
     "isDynamicEntry": true,
@@ -262,7 +262,7 @@
     ]
   },
   "app/Extensions/Lyrics/resources/js/routes.ts": {
-    "file": "assets/routes-BWMFWosY.js",
+    "file": "assets/routes-wRf6xMGV.js",
     "name": "routes",
     "src": "app/Extensions/Lyrics/resources/js/routes.ts",
     "isDynamicEntry": true,
@@ -283,7 +283,7 @@
     ]
   },
   "app/Extensions/MediaConverter/resources/js/routes.ts": {
-    "file": "assets/routes-DcuiEWHT.js",
+    "file": "assets/routes-D_sqOymE.js",
     "name": "routes",
     "src": "app/Extensions/MediaConverter/resources/js/routes.ts",
     "isDynamicEntry": true,
@@ -296,7 +296,7 @@
     ]
   },
   "app/Extensions/MediaConverter/resources/js/views/MediaConverterLoginView.vue": {
-    "file": "assets/MediaConverterLoginView-BbmV0Zvf.js",
+    "file": "assets/MediaConverterLoginView-DfgzWAXn.js",
     "name": "MediaConverterLoginView",
     "src": "app/Extensions/MediaConverter/resources/js/views/MediaConverterLoginView.vue",
     "isDynamicEntry": true,
@@ -308,21 +308,20 @@
     ]
   },
   "app/Extensions/MediaConverter/resources/js/views/MediaConverterPublicView.vue": {
-    "file": "assets/MediaConverterPublicView-DwyG-0I3.js",
+    "file": "assets/MediaConverterPublicView-DY-4-8E1.js",
     "name": "MediaConverterPublicView",
     "src": "app/Extensions/MediaConverter/resources/js/views/MediaConverterPublicView.vue",
     "isDynamicEntry": true,
     "imports": [
       "_VCard-DA3mS7ZL.js",
-      "resources/js/app.ts",
-      "_VChip-B6jGhvxu.js"
+      "resources/js/app.ts"
     ],
     "css": [
-      "assets/MediaConverterPublicView-B6U-357j.css"
+      "assets/MediaConverterPublicView-DU0l59ci.css"
     ]
   },
   "app/Extensions/MediaConverter/resources/js/views/MediaConverterRegisterView.vue": {
-    "file": "assets/MediaConverterRegisterView-DlKwzfBC.js",
+    "file": "assets/MediaConverterRegisterView-BuekWHXk.js",
     "name": "MediaConverterRegisterView",
     "src": "app/Extensions/MediaConverter/resources/js/views/MediaConverterRegisterView.vue",
     "isDynamicEntry": true,
@@ -334,7 +333,7 @@
     ]
   },
   "app/Extensions/MediaConverter/resources/js/views/MediaConverterView.vue": {
-    "file": "assets/MediaConverterView-Dy0uDTF0.js",
+    "file": "assets/MediaConverterView-Nwi8nNt5.js",
     "name": "MediaConverterView",
     "src": "app/Extensions/MediaConverter/resources/js/views/MediaConverterView.vue",
     "isDynamicEntry": true,
@@ -344,7 +343,7 @@
     ]
   },
   "app/Extensions/Music/resources/js/routes.ts": {
-    "file": "assets/routes-C6hpKA-y.js",
+    "file": "assets/routes-DpZUCI-M.js",
     "name": "routes",
     "src": "app/Extensions/Music/resources/js/routes.ts",
     "isDynamicEntry": true,
@@ -356,7 +355,7 @@
     ]
   },
   "app/Extensions/Music/resources/js/views/MusicLoginView.vue": {
-    "file": "assets/MusicLoginView-C_UO9H3Z.js",
+    "file": "assets/MusicLoginView-DU46_U7u.js",
     "name": "MusicLoginView",
     "src": "app/Extensions/Music/resources/js/views/MusicLoginView.vue",
     "isDynamicEntry": true,
@@ -368,7 +367,7 @@
     ]
   },
   "app/Extensions/Music/resources/js/views/MusicPublicView.vue": {
-    "file": "assets/MusicPublicView-gHrKiKKG.js",
+    "file": "assets/MusicPublicView-D6SFx0vi.js",
     "name": "MusicPublicView",
     "src": "app/Extensions/Music/resources/js/views/MusicPublicView.vue",
     "isDynamicEntry": true,
@@ -384,7 +383,7 @@
     ]
   },
   "app/Extensions/Music/resources/js/views/MusicRegisterView.vue": {
-    "file": "assets/MusicRegisterView-1dTQqYno.js",
+    "file": "assets/MusicRegisterView-DFjxBg2H.js",
     "name": "MusicRegisterView",
     "src": "app/Extensions/Music/resources/js/views/MusicRegisterView.vue",
     "isDynamicEntry": true,
@@ -396,7 +395,7 @@
     ]
   },
   "app/Extensions/Music/resources/js/views/MusicView.vue": {
-    "file": "assets/MusicView-Ji76UVCW.js",
+    "file": "assets/MusicView-BSSfFmxT.js",
     "name": "MusicView",
     "src": "app/Extensions/Music/resources/js/views/MusicView.vue",
     "isDynamicEntry": true,
@@ -413,7 +412,7 @@
     ]
   },
   "app/Extensions/Translations/resources/js/routes.ts": {
-    "file": "assets/routes-ICXzRwVM.js",
+    "file": "assets/routes-wJ7sK83Z.js",
     "name": "routes",
     "src": "app/Extensions/Translations/resources/js/routes.ts",
     "isDynamicEntry": true,
@@ -425,7 +424,7 @@
     ]
   },
   "app/Extensions/Translations/resources/js/views/TranslationsView.vue": {
-    "file": "assets/TranslationsView-BjPX6gqZ.js",
+    "file": "assets/TranslationsView-C_ZZdy1T.js",
     "name": "TranslationsView",
     "src": "app/Extensions/Translations/resources/js/views/TranslationsView.vue",
     "isDynamicEntry": true,
@@ -442,7 +441,7 @@
     ]
   },
   "app/Extensions/Tuleap/resources/js/routes.ts": {
-    "file": "assets/routes-CZxz3KLl.js",
+    "file": "assets/routes-DNiLYT8u.js",
     "name": "routes",
     "src": "app/Extensions/Tuleap/resources/js/routes.ts",
     "isDynamicEntry": true,
@@ -460,58 +459,58 @@
     ]
   },
   "app/Extensions/Tuleap/resources/js/views/DashboardView.vue": {
-    "file": "assets/DashboardView-BYdyYWmi.js",
+    "file": "assets/DashboardView-Ckf7YoiF.js",
     "name": "DashboardView",
     "src": "app/Extensions/Tuleap/resources/js/views/DashboardView.vue",
     "isDynamicEntry": true,
     "imports": [
       "_VCard-DA3mS7ZL.js",
-      "_ProjectSprintSelector-CeQ7rWog.js",
+      "_ProjectSprintSelector-tOalsVtM.js",
       "_BurndownChart-ByiVBM4K.js",
       "resources/js/app.ts",
       "_VChip-B6jGhvxu.js",
       "_VSelect-D4URI7J4.js",
-      "_tuleap.store-vMCiyRtH.js",
+      "_tuleap.store-BxTLbjap.js",
       "_VBtn-CxV7S4hq.js"
     ]
   },
   "app/Extensions/Tuleap/resources/js/views/RetrospectiveView.vue": {
-    "file": "assets/RetrospectiveView-IC2gigya.js",
+    "file": "assets/RetrospectiveView-CUB6FVoL.js",
     "name": "RetrospectiveView",
     "src": "app/Extensions/Tuleap/resources/js/views/RetrospectiveView.vue",
     "isDynamicEntry": true,
     "imports": [
       "_VCard-DA3mS7ZL.js",
-      "_ProjectSprintSelector-CeQ7rWog.js",
-      "_tuleap.store-vMCiyRtH.js",
+      "_ProjectSprintSelector-tOalsVtM.js",
+      "_tuleap.store-BxTLbjap.js",
       "resources/js/app.ts",
       "_VBtn-CxV7S4hq.js",
       "_VChip-B6jGhvxu.js"
     ]
   },
   "app/Extensions/Tuleap/resources/js/views/SprintAnalyticsView.vue": {
-    "file": "assets/SprintAnalyticsView-BpHyW9ov.js",
+    "file": "assets/SprintAnalyticsView-Ck8zwyY5.js",
     "name": "SprintAnalyticsView",
     "src": "app/Extensions/Tuleap/resources/js/views/SprintAnalyticsView.vue",
     "isDynamicEntry": true,
     "imports": [
       "_VCard-DA3mS7ZL.js",
-      "_ProjectSprintSelector-CeQ7rWog.js",
-      "_tuleap.store-vMCiyRtH.js",
+      "_ProjectSprintSelector-tOalsVtM.js",
+      "_tuleap.store-BxTLbjap.js",
       "resources/js/app.ts",
       "_VBtn-CxV7S4hq.js",
       "_VChip-B6jGhvxu.js"
     ]
   },
   "app/Extensions/Tuleap/resources/js/views/SprintPlanningView.vue": {
-    "file": "assets/SprintPlanningView-8CGeUxHI.js",
+    "file": "assets/SprintPlanningView-DS-cTGTw.js",
     "name": "SprintPlanningView",
     "src": "app/Extensions/Tuleap/resources/js/views/SprintPlanningView.vue",
     "isDynamicEntry": true,
     "imports": [
       "_VCard-DA3mS7ZL.js",
-      "_ProjectSprintSelector-CeQ7rWog.js",
-      "_tuleap.store-vMCiyRtH.js",
+      "_ProjectSprintSelector-tOalsVtM.js",
+      "_tuleap.store-BxTLbjap.js",
       "resources/js/app.ts",
       "_VBtn-CxV7S4hq.js",
       "_VChip-B6jGhvxu.js",
@@ -521,15 +520,15 @@
     ]
   },
   "app/Extensions/Tuleap/resources/js/views/SprintReviewView.vue": {
-    "file": "assets/SprintReviewView-yLpMhxzY.js",
+    "file": "assets/SprintReviewView-B_1YngEF.js",
     "name": "SprintReviewView",
     "src": "app/Extensions/Tuleap/resources/js/views/SprintReviewView.vue",
     "isDynamicEntry": true,
     "imports": [
       "_VCard-DA3mS7ZL.js",
-      "_ProjectSprintSelector-CeQ7rWog.js",
+      "_ProjectSprintSelector-tOalsVtM.js",
       "_BurndownChart-ByiVBM4K.js",
-      "_tuleap.store-vMCiyRtH.js",
+      "_tuleap.store-BxTLbjap.js",
       "resources/js/app.ts",
       "_VBtn-CxV7S4hq.js",
       "_VChip-B6jGhvxu.js",
@@ -537,13 +536,13 @@
     ]
   },
   "app/Extensions/Tuleap/resources/js/views/SystemSettingsView.vue": {
-    "file": "assets/SystemSettingsView-JL5mdN7s.js",
+    "file": "assets/SystemSettingsView-CFiByY9Z.js",
     "name": "SystemSettingsView",
     "src": "app/Extensions/Tuleap/resources/js/views/SystemSettingsView.vue",
     "isDynamicEntry": true,
     "imports": [
       "_VCard-DA3mS7ZL.js",
-      "_tuleap.store-vMCiyRtH.js",
+      "_tuleap.store-BxTLbjap.js",
       "resources/js/app.ts",
       "_VBtn-CxV7S4hq.js",
       "_VChip-B6jGhvxu.js",
@@ -551,14 +550,14 @@
     ]
   },
   "app/Extensions/Tuleap/resources/js/views/TeamSettingsView.vue": {
-    "file": "assets/TeamSettingsView-DxMJS5w-.js",
+    "file": "assets/TeamSettingsView-D3VEwe1H.js",
     "name": "TeamSettingsView",
     "src": "app/Extensions/Tuleap/resources/js/views/TeamSettingsView.vue",
     "isDynamicEntry": true,
     "imports": [
       "_VCard-DA3mS7ZL.js",
-      "_ProjectSprintSelector-CeQ7rWog.js",
-      "_tuleap.store-vMCiyRtH.js",
+      "_ProjectSprintSelector-tOalsVtM.js",
+      "_tuleap.store-BxTLbjap.js",
       "resources/js/app.ts",
       "_VBtn-CxV7S4hq.js",
       "_VSelect-D4URI7J4.js",
@@ -819,7 +818,7 @@
     "isEntry": true
   },
   "resources/js/app.ts": {
-    "file": "assets/app-DWgwueut.js",
+    "file": "assets/app-BlfC6VEc.js",
     "name": "app",
     "src": "resources/js/app.ts",
     "isEntry": true,
