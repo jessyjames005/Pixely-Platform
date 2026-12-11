@@ -42,7 +42,14 @@ async function handleSubmit(): Promise<void> {
 </script>
 
 <template>
-  <AuthCard :title="$t('core.auth.title.reset_password', 'Choose a new password')">
+  <AuthCard
+    :title="$t('core.auth.title.reset_password', 'Choose a new password')"
+    :subtitle="!linkIsUsable
+      ? $t('core.auth.msg.invalid_reset_token', 'This password reset link is invalid or has expired.')
+      : done
+        ? $t('core.auth.msg.password_reset_done', 'Your password has been changed. You can now sign in.')
+        : $t('core.auth.msg.reset_password_intro', 'Choose a new password to secure your account.')"
+  >
     <v-alert
       v-if="!linkIsUsable"
       type="error"

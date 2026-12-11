@@ -6,9 +6,12 @@
  * spacing, radii, colours, or elevation values.
  */
 
+
+/* BEGIN GENERATED PIXELY DESIGN TOKENS */
+
+/* Generated from resources/js/design-system/tokens/design-tokens.ts. Do not edit directly. */
 :root {
-  /* Typography */
-  --px-font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --px-font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --px-font-size-xs: 0.75rem;
   --px-font-size-sm: 0.875rem;
   --px-font-size-md: 1rem;
@@ -20,8 +23,6 @@
   --px-line-height-tight: 1.25;
   --px-line-height-normal: 1.5;
   --px-line-height-relaxed: 1.7;
-
-  /* Spacing scale: multiples of 4px at the default root font size. */
   --px-space-0: 0;
   --px-space-1: 0.25rem;
   --px-space-2: 0.5rem;
@@ -33,25 +34,21 @@
   --px-space-10: 2.5rem;
   --px-space-12: 3rem;
   --px-space-16: 4rem;
-
-  /* Shape */
   --px-radius-sm: 0.25rem;
   --px-radius-md: 0.5rem;
   --px-radius-lg: 0.75rem;
   --px-radius-xl: 1rem;
   --px-radius-pill: 999px;
-
-  /* Elevation */
   --px-elevation-1: 0 1px 2px rgb(15 23 42 / 8%);
   --px-elevation-2: 0 4px 12px rgb(15 23 42 / 10%);
   --px-elevation-3: 0 12px 28px rgb(15 23 42 / 14%);
-
-  /* Interaction and layout */
   --px-focus-ring-width: 3px;
   --px-focus-ring-offset: 2px;
   --px-content-max-width: 80rem;
   --px-layout-gutter: clamp(1rem, 2.5vw, 2rem);
 }
+
+/* END GENERATED PIXELY DESIGN TOKENS */
 
 /**
  * Administration-only aliases map to Vuetify's active theme, so they adapt
@@ -64,6 +61,8 @@
   --px-admin-text: rgb(var(--v-theme-on-background));
   --px-admin-text-muted: rgb(var(--v-theme-on-surface-variant));
   --px-admin-primary: rgb(var(--v-theme-primary));
+  --px-admin-primary-hover: rgb(var(--v-theme-primary-hover));
+  --px-admin-primary-light: rgb(var(--v-theme-primary-light));
   --px-admin-border: rgb(var(--v-theme-outline));
   --px-admin-radius: var(--px-radius-lg);
   --px-admin-card-shadow: var(--px-elevation-1);

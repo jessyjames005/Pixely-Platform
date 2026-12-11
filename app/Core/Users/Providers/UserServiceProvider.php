@@ -11,12 +11,12 @@ final class UserServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        $this->app->router
+        $this->app['router']
             ->middleware('api')
             ->prefix('api/v1')
             ->group(__DIR__ . '/../routes/api.php');
 
-        $this->app->router
+        $this->app['router']
             ->middleware('api')
             ->prefix('api/v1')
             ->group(__DIR__ . '/../routes/engagement.php');

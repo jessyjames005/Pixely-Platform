@@ -19,7 +19,16 @@ export const extensionRouteLoaders: ExtensionRouteLoaders = {
   tuleap: () => import('@extensions/tuleap/routes'),
   'cinema-movie': () => import('@extensions/cinema-movie/routes'),
   music: () => import('@extensions/music/routes'),
+  'media-converter': () => import('@extensions/media-converter/routes'),
   lyrics: () => import('@extensions/lyrics/routes'),
+}
+
+/** Reuse the static route allowlist wherever navigation destinations are filtered. */
+export function isExtensionRouteAllowlisted(
+  extensionId: string,
+  loaders: ExtensionRouteLoaders = extensionRouteLoaders,
+): boolean {
+  return Object.hasOwn(loaders, extensionId)
 }
 
 /** Track exactly which named routes this registry adds to each router instance. */
@@ -36,7 +45,7 @@ export async function syncExtensionRoutes(
   extensionIds: readonly string[],
   loaders: ExtensionRouteLoaders = extensionRouteLoaders,
 ): Promise<void> {
-  const requested = new Set(extensionIds.filter((id) => Object.hasOwn(loaders, id)))
+  const requested = new Set(extensionIds.filter((id) => isExtensionRouteAllowlisted(id, loaders)))
   const registered = registeredRoutes.get(router) ?? new Map<string, string[]>()
   registeredRoutes.set(router, registered)
 

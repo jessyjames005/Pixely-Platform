@@ -5,6 +5,9 @@ declare(strict_types=1);
 return [
     'title' => [
         'profile' => 'My Profile',
+        // These labels keep the profile overview and editable details clearly grouped.
+        'account_overview' => 'Account overview',
+        'personal_information' => 'Personal information',
         'preferences' => 'Preferences',
     ],
     'action' => [
@@ -22,6 +25,8 @@ return [
         'allowed_types_hint' => 'Allowed image types, per Files extension settings.',
         'avatar_updated' => 'Avatar updated.',
         'profile_updated' => 'Profile updated.',
+        'profile_subtitle' => 'Manage your information, preferences, and the security of your Pixely account.',
+        'profile_details_subtitle' => 'Keep the details associated with your Pixely account current.',
         'preferences_subtitle' => 'These settings are personal and only affect your own session.',
         'preferences_saved' => 'Preferences saved.',
     ],

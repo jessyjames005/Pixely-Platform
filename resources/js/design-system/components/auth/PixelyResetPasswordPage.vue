@@ -1,5 +1,7 @@
 <script setup lang="ts">
-withDefaults(
+import { ref } from 'vue'
+
+const props = withDefaults(
   defineProps<{
     password?: string
     confirmPassword?: string
@@ -10,17 +12,29 @@ withDefaults(
   },
 )
 
+const emit = defineEmits<{
+  (e: 'submit', payload: { password: string; confirmPassword: string }): void
+  (e: 'back'): void
+}>()
+
 const modelPassword = ref(props.password)
 const modelConfirmPassword = ref(props.confirmPassword)
 const showPassword = ref(false)
 const showConfirmPassword = ref(false)
+
+function resetPassword(): void {
+  emit('submit', {
+    password: modelPassword.value,
+    confirmPassword: modelConfirmPassword.value,
+  })
+}
 </script>
 
 <template>
-  <div class="auth-layout d-flex align-center justify-center min-vh-100 bg-gray-light">
+  <div class="auth-layout d-flex align-center justify-center min-vh-100 bg-background">
     <v-card
       class="w-100 max-w-400 p-8"
-      :style="{ borderRadius: '24px', backgroundColor: '#FFFFFF' }"
+      :style="{ borderRadius: '24px', backgroundColor: 'rgb(var(--v-theme-surface))' }"
       elevation="0"
       border
     >
@@ -31,14 +45,14 @@ const showConfirmPassword = ref(false)
             width: '48px',
             height: '48px',
             borderRadius: '12px',
-            backgroundColor: '#EDEDFE',
+            backgroundColor: 'rgb(var(--v-theme-primary-light))',
             marginInline: 'auto',
           }"
         >
           <v-icon
             icon="mdi-letter-m"
             size="28"
-            color="#5B5BF5"
+            color="primary"
           />
         </div>
         <h1 class="text-h5 font-weight-bold mb-2">
@@ -53,21 +67,21 @@ const showConfirmPassword = ref(false)
         v-model="modelPassword"
         label="New Password"
         prepend-inner-icon="mdi-lock-outline"
-        append-inner-icon="showPassword ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
+        :append-inner-icon="showPassword ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
         :type="showPassword ? 'text' : 'password'"
-        @click:append-inner="showPassword = !showPassword"
-        rules="[(v) => !!v || 'Password is required', (v) => v!.length >= 6 || 'Minimum 6 characters']"
+        :rules="[(v: string) => !!v || 'Password is required', (v: string) => (v?.length ?? 0) >= 6 || 'Minimum 6 characters']"
         class="mb-6"
+        @click:append-inner="showPassword = !showPassword"
       />
       <v-text-field
         v-model="modelConfirmPassword"
         label="Confirm Password"
         prepend-inner-icon="mdi-lock-outline"
-        append-inner-icon="showConfirmPassword ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
+        :append-inner-icon="showConfirmPassword ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
         :type="showConfirmPassword ? 'text' : 'password'"
-        @click:append-inner="showConfirmPassword = !showConfirmPassword"
-        rules="[(v) => !!v || 'Please confirm your password', (v) => v === modelPassword || 'Passwords do not match']"
+        :rules="[(v: string) => !!v || 'Please confirm your password', (v: string) => v === modelPassword || 'Passwords do not match']"
         class="mb-8"
+        @click:append-inner="showConfirmPassword = !showConfirmPassword"
       />
 
       <div class="d-flex justify-center mb-4">
@@ -77,7 +91,7 @@ const showConfirmPassword = ref(false)
           block
           @click="resetPassword"
         >
-          {{ $t('common.action.set_new_password', 'Set New Password') }}
+          {{ $t?.('common.action.set_new_password', 'Set New Password') }}
         </v-btn>
       </div>
 
@@ -85,8 +99,9 @@ const showConfirmPassword = ref(false)
         <a
           href="#"
           class="text-primary font-weight-medium text-decoration-underline"
+          @click.prevent="emit('back')"
         >
-          {{ $t('auth.back_to_login', 'Back to login') }}
+          {{ $t?.('auth.back_to_login', 'Back to login') }}
         </a>
       </div>
     </v-card>

@@ -118,16 +118,29 @@ watch(() => props.tmdbId, loadMovie, { immediate: true })
 <template>
   <div class="pixely-movies-detail-view">
     <!-- Loading state -->
-    <div v-if="loading" class="pixely-movies-detail-state">
+    <div
+      v-if="loading"
+      class="pixely-movies-detail-state"
+    >
       <p>Chargement…</p>
     </div>
 
     <!-- Not found state -->
-    <div v-else-if="notFound || !movie" class="pixely-movies-detail-state">
-      <p class="pixely-movies-detail-404">404</p>
+    <div
+      v-else-if="notFound || !movie"
+      class="pixely-movies-detail-state"
+    >
+      <p class="pixely-movies-detail-404">
+        404
+      </p>
       <h1>Film introuvable</h1>
       <p>Ce film n'existe pas ou n'est pas disponible.</p>
-      <router-link to="/pixely-movies" class="pixely-movies-back-link">Retour à l'accueil</router-link>
+      <router-link
+        to="/pixely-movies"
+        class="pixely-movies-back-link"
+      >
+        Retour à l'accueil
+      </router-link>
     </div>
 
     <!-- Movie detail -->
@@ -145,8 +158,11 @@ watch(() => props.tmdbId, loadMovie, { immediate: true })
                 :src="`${TMDB_IMAGE_BASE}/w500${movie.poster_path}`"
                 :alt="movie.title"
                 class="pixely-movies-detail-poster"
-              />
-              <div v-else class="pixely-movies-detail-poster pixely-movies-poster-placeholder">
+              >
+              <div
+                v-else
+                class="pixely-movies-detail-poster pixely-movies-poster-placeholder"
+              >
                 {{ movie.title }}
               </div>
             </div>
@@ -155,17 +171,35 @@ watch(() => props.tmdbId, loadMovie, { immediate: true })
             <div class="pixely-movies-info-container">
               <h1 class="pixely-movies-detail-title">
                 {{ movie.title }}
-                <span v-if="releaseYear(movie.release_date)" class="pixely-movies-year">({{ releaseYear(movie.release_date) }})</span>
+                <span
+                  v-if="releaseYear(movie.release_date)"
+                  class="pixely-movies-year"
+                >({{ releaseYear(movie.release_date) }})</span>
               </h1>
 
-              <div v-if="movie.release_date || movie.genres?.length || movie.runtime" class="pixely-movies-cert-row">
-                <span v-if="movie.release_date" class="pixely-movies-date">{{ formatDate(movie.release_date) }}</span>
-                <span v-if="movie.genres?.length" class="pixely-movies-genres">• {{ movie.genres.map((g) => g.name).join(', ') }}</span>
-                <span v-if="movie.runtime" class="pixely-movies-runtime">• {{ formatRuntime(movie.runtime) }}</span>
+              <div
+                v-if="movie.release_date || movie.genres?.length || movie.runtime"
+                class="pixely-movies-cert-row"
+              >
+                <span
+                  v-if="movie.release_date"
+                  class="pixely-movies-date"
+                >{{ formatDate(movie.release_date) }}</span>
+                <span
+                  v-if="movie.genres?.length"
+                  class="pixely-movies-genres"
+                >• {{ movie.genres.map((g) => g.name).join(', ') }}</span>
+                <span
+                  v-if="movie.runtime"
+                  class="pixely-movies-runtime"
+                >• {{ formatRuntime(movie.runtime) }}</span>
               </div>
 
               <div class="pixely-movies-actions-row">
-                <div v-if="movie.vote_average !== undefined && movie.vote_average !== null" class="pixely-movies-score-circle">
+                <div
+                  v-if="movie.vote_average !== undefined && movie.vote_average !== null"
+                  class="pixely-movies-score-circle"
+                >
                   <span class="score-num">{{ Math.round(movie.vote_average * 10) }}%</span>
                   <span class="score-label">Score d'évaluation</span>
                 </div>
@@ -174,7 +208,10 @@ watch(() => props.tmdbId, loadMovie, { immediate: true })
                 </button>
               </div>
 
-              <div v-if="movie.tagline" class="pixely-movies-tagline">
+              <div
+                v-if="movie.tagline"
+                class="pixely-movies-tagline"
+              >
                 {{ movie.tagline }}
               </div>
 
@@ -184,14 +221,30 @@ watch(() => props.tmdbId, loadMovie, { immediate: true })
               </div>
 
               <!-- Cast & Crew -->
-              <div v-if="directors.length || cast.length" class="pixely-movies-crew-grid">
-                <div v-for="director in directors" :key="`dir-${director.id}`">
+              <div
+                v-if="directors.length || cast.length"
+                class="pixely-movies-crew-grid"
+              >
+                <div
+                  v-for="director in directors"
+                  :key="`dir-${director.id}`"
+                >
                   <strong>{{ director.name }}</strong>
-                  <div class="crew-role">Réalisateur</div>
+                  <div class="crew-role">
+                    Réalisateur
+                  </div>
                 </div>
-                <div v-for="member in cast" :key="`cast-${member.id}`">
+                <div
+                  v-for="member in cast"
+                  :key="`cast-${member.id}`"
+                >
                   <strong>{{ member.name }}</strong>
-                  <div v-if="member.character" class="crew-role">{{ member.character }}</div>
+                  <div
+                    v-if="member.character"
+                    class="crew-role"
+                  >
+                    {{ member.character }}
+                  </div>
                 </div>
               </div>
             </div>

@@ -26,11 +26,11 @@ const props = withDefaults(
   {
     events: () => [],
     categories: () => [
-      { id: 'business', label: 'Business', color: '#5B5BF5' },
-      { id: 'personal', label: 'Personal', color: '#4CAF50' },
-      { id: 'family', label: 'Family', color: '#03A9F4' },
-      { id: 'holiday', label: 'Holiday', color: '#F2A93B' },
-      { id: 'etc', label: 'ETC', color: '#EF5350' },
+      { id: 'business', label: 'Business', color: 'rgb(var(--v-theme-primary))' },
+      { id: 'personal', label: 'Personal', color: 'rgb(var(--v-theme-success))' },
+      { id: 'family', label: 'Family', color: 'rgb(var(--v-theme-info))' },
+      { id: 'holiday', label: 'Holiday', color: 'rgb(var(--v-theme-warning))' },
+      { id: 'etc', label: 'ETC', color: 'rgb(var(--v-theme-error))' },
     ],
     initialView: 'month',
     initialDate: new Date().toISOString().slice(0, 10),
@@ -202,11 +202,20 @@ function formatTime(value: string): string {
 }
 
 function eventStyle(event: PixelyCalendarEvent): Record<string, string> {
-  const color = (event.category && categoryMap.value[event.category]?.color) || '#5B5BF5'
+  const color = (event.category && categoryMap.value[event.category]?.color)
+    || 'rgb(var(--v-theme-primary))'
   return {
-    backgroundColor: `${color}1A`,
-    color,
+    backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)`,
+    color: 'rgb(var(--v-theme-on-surface))',
     borderLeft: `3px solid ${color}`,
+  }
+}
+
+function categoryStyle(color: string): Record<string, string> {
+  return {
+    backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)`,
+    color: 'rgb(var(--v-theme-on-surface))',
+    border: `1px solid ${color}`,
   }
 }
 </script>
@@ -249,7 +258,7 @@ function eventStyle(event: PixelyCalendarEvent): Record<string, string> {
           <v-chip
             size="small"
             variant="flat"
-            :style="{ backgroundColor: `${category.color}1A`, color: category.color }"
+            :style="categoryStyle(category.color)"
           >
             {{ category.label }}
           </v-chip>
@@ -571,7 +580,7 @@ function eventStyle(event: PixelyCalendarEvent): Record<string, string> {
 
 .calendar-sidebar {
   width: 260px;
-  border-right: 1px solid rgba(31, 42, 68, 0.08);
+  border-right: 1px solid rgb(var(--v-theme-outline));
   flex: 0 0 auto;
 }
 
@@ -585,7 +594,7 @@ function eventStyle(event: PixelyCalendarEvent): Record<string, string> {
 
 .month-headrow {
   grid-template-columns: repeat(7, 1fr);
-  border-bottom: 1px solid rgba(31, 42, 68, 0.08);
+  border-bottom: 1px solid rgb(var(--v-theme-outline));
 }
 
 .month-headcell {
@@ -600,9 +609,9 @@ function eventStyle(event: PixelyCalendarEvent): Record<string, string> {
 .month-cell {
   text-align: left;
   padding: 6px 8px;
-  border-right: 1px solid rgba(31, 42, 68, 0.06);
-  border-bottom: 1px solid rgba(31, 42, 68, 0.06);
-  background: #fff;
+  border-right: 1px solid rgb(var(--v-theme-outline));
+  border-bottom: 1px solid rgb(var(--v-theme-outline));
+  background: rgb(var(--v-theme-surface));
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -610,20 +619,20 @@ function eventStyle(event: PixelyCalendarEvent): Record<string, string> {
 }
 
 .month-cell:hover {
-  background: #f9fafb;
+  background: rgb(var(--v-theme-surface-variant));
 }
 
 .month-cell--muted {
-  background: #fcfcfd;
+  background: rgb(var(--v-theme-background));
 }
 
 .month-cell--muted .month-daynum {
-  color: #9ca3af;
+  color: rgb(var(--v-theme-on-surface-variant));
 }
 
 .month-cell--today .month-daynum {
-  color: #fff;
-  background: #5b5bf5;
+  color: rgb(var(--v-theme-on-primary));
+  background: rgb(var(--v-theme-primary));
   border-radius: 999px;
   width: 22px;
   height: 22px;
@@ -642,11 +651,11 @@ function eventStyle(event: PixelyCalendarEvent): Record<string, string> {
 
 .week-headrow {
   grid-template-columns: 64px repeat(7, 1fr);
-  border-bottom: 1px solid rgba(31, 42, 68, 0.08);
+  border-bottom: 1px solid rgb(var(--v-theme-outline));
 }
 
 .week-headcell--today .text-subtitle-1 {
-  color: #5b5bf5;
+  color: rgb(var(--v-theme-primary));
 }
 
 .week-body {
@@ -659,16 +668,16 @@ function eventStyle(event: PixelyCalendarEvent): Record<string, string> {
   height: 48px;
   padding: 2px 6px;
   text-align: right;
-  border-bottom: 1px solid rgba(31, 42, 68, 0.06);
+  border-bottom: 1px solid rgb(var(--v-theme-outline));
 }
 
 .week-col {
   position: relative;
-  border-right: 1px solid rgba(31, 42, 68, 0.06);
+  border-right: 1px solid rgb(var(--v-theme-outline));
 }
 
 .week-col--today {
-  background: rgba(91, 91, 245, 0.03);
+  background: rgba(var(--v-theme-primary), 0.08);
 }
 
 .week-slot {
@@ -702,7 +711,7 @@ function eventStyle(event: PixelyCalendarEvent): Record<string, string> {
   .calendar-sidebar {
     width: 100%;
     border-right: none;
-    border-bottom: 1px solid rgba(31, 42, 68, 0.08);
+    border-bottom: 1px solid rgb(var(--v-theme-outline));
   }
 }
 </style>

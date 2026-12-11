@@ -18,7 +18,7 @@ withDefaults(
     <v-icon
       :icon="icon"
       size="56"
-      color="#9CA3AF"
+      color="on-surface-variant"
       class="mb-2"
     />
     <h3 class="text-h6 font-weight-medium mb-1">

@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
+
+const props = withDefaults(
+  defineProps<{
+    email?: string
+  }>(),
+  {
+    email: '',
+  },
+)
 
 const codeLength = 6
 const digits = ref(Array(codeLength).fill(''))
@@ -25,10 +34,10 @@ const code = computed(() => digits.value.join(''))
 </script>
 
 <template>
-  <div class="auth-layout d-flex align-center justify-center min-vh-100 bg-gray-light">
+  <div class="auth-layout d-flex align-center justify-center min-vh-100 bg-background">
     <v-card
       class="w-100 max-w-440 p-8"
-      :style="{ borderRadius: '24px', backgroundColor: '#FFFFFF' }"
+      :style="{ borderRadius: '24px', backgroundColor: 'rgb(var(--v-theme-surface))' }"
       elevation="0"
       border
     >
@@ -39,21 +48,21 @@ const code = computed(() => digits.value.join(''))
             width: '48px',
             height: '48px',
             borderRadius: '12px',
-            backgroundColor: '#EDEDFE',
+            backgroundColor: 'rgb(var(--v-theme-primary-light))',
             marginInline: 'auto',
           }"
         >
           <v-icon
             icon="mdi-letter-m"
             size="28"
-            color="#5B5BF5"
+            color="primary"
           />
         </div>
         <h1 class="text-h5 font-weight-bold mb-2">
           Two Step Verification
         </h1>
         <p class="text-body-2 text-medium-emphasis mb-2">
-          {{ $t('auth.two_step_description', 'We sent a verification code to your mobile. Enter the code from the mobile in the field below.') }}
+          {{ $t?.('auth.two_step_description', 'We sent a verification code to your mobile. Enter the code from the mobile in the field below.') }}
         </p>
         <div class="text-h6 font-weight-bold">
           {{ props.email }}
@@ -70,9 +79,9 @@ const code = computed(() => digits.value.join(''))
           width="48px"
           hide-details
           variant="outlined"
-          :rules="[(v) => v === '' || /^\d$/.test(v) || 'Digit only']"
+          :rules="[(v: string) => v === '' || /^\d$/.test(v) || 'Digit only']"
           :class="{ 'border-primary': activeIndex === index }"
-          @input="setDigit($event, index)"
+          @input="setDigit(($event.target as HTMLInputElement).value, index)"
           @keydown.backspace="clearDigit(index)"
           @focus="focusInput(index)"
         />
@@ -80,7 +89,7 @@ const code = computed(() => digits.value.join(''))
 
       <div class="text-center mb-4">
         <span class="text-body-2 text-medium-emphasis">
-          {{ $t('auth.type_security_code', 'Type your 6 digit security code') }}
+          {{ $t?.('auth.type_security_code', 'Type your 6 digit security code') }}
         </span>
       </div>
 
@@ -89,21 +98,21 @@ const code = computed(() => digits.value.join(''))
           color="primary"
           variant="flat"
           block
-          :disabled="code.value.length !== 6"
+          :disabled="code.length !== 6"
         >
-          {{ $t('common.action.verify_my_account', 'Verify My Account') }}
+          {{ $t?.('common.action.verify_my_account', 'Verify My Account') }}
         </v-btn>
       </div>
 
       <div class="text-center mt-8 border-t border-opacity-10 border-gray-light pt-6">
         <span class="text-caption text-medium-emphasis mr-2">
-          {{ $t('auth.didnt_get_code', "Didn't get the code?") }}
+          {{ $t?.('auth.didnt_get_code', "Didn't get the code?") }}
         </span>
         <a
           href="#"
           class="text-primary font-weight-medium text-decoration-underline"
         >
-          {{ $t('common.action.resend', 'Resend') }}
+          {{ $t?.('common.action.resend', 'Resend') }}
         </a>
       </div>
     </v-card>

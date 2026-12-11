@@ -25,8 +25,18 @@ const emit = defineEmits<{
 
 <template>
   <div class="cinema-catalog-grid-component">
-    <div v-if="title" class="text-h6 font-weight-bold mb-4">{{ title }}</div>
-    <v-progress-linear v-if="loading" indeterminate color="primary" class="mb-4" />
+    <div
+      v-if="title"
+      class="text-h6 font-weight-bold mb-4"
+    >
+      {{ title }}
+    </div>
+    <v-progress-linear
+      v-if="loading"
+      indeterminate
+      color="primary"
+      class="mb-4"
+    />
     <div class="cinema-cards-grid">
       <div
         v-for="movie in items"
@@ -35,14 +45,25 @@ const emit = defineEmits<{
         @click="emit('select', movie)"
       >
         <div class="cinema-card-art">
-          <div class="cinema-art-empty">🎬</div>
-          <div class="cinema-play-badge">▶</div>
+          <div class="cinema-art-empty">
+            🎬
+          </div>
+          <div class="cinema-play-badge">
+            ▶
+          </div>
         </div>
-        <div class="cinema-card-title">{{ movie.originalTitle }}</div>
-        <div class="cinema-card-sub">{{ movie.releaseDate || 'TBD' }} • {{ movie.productionStatus }}</div>
+        <div class="cinema-card-title">
+          {{ movie.originalTitle }}
+        </div>
+        <div class="cinema-card-sub">
+          {{ movie.releaseDate || 'TBD' }} • {{ movie.productionStatus }}
+        </div>
       </div>
     </div>
-    <div v-if="!loading && items.length === 0" class="text-center text-medium-emphasis py-8">
+    <div
+      v-if="!loading && items.length === 0"
+      class="text-center text-medium-emphasis py-8"
+    >
       {{ t('cinema-movie.state.empty', 'No movies available.') }}
     </div>
   </div>

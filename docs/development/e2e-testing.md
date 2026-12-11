@@ -15,8 +15,17 @@ inspect the latest report. For the shortest local feedback loop, run
 `npm run test:e2e:chromium`; run the full Chromium + Firefox suite before merging
 or when validating browser compatibility.
 
-Authenticated tests use the `admin@pixely.test` persona defined by the
-`E2eUserSeeder`. Supply `E2E_PASSWORD` at runtime; the password is not stored in
+Authenticated tests use two personas defined by the `E2eUserSeeder`
+(`tests/E2E/fixtures/personas.ts`):
+
+- `ADMIN_PERSONA` — `admin@pixely.test` (role `admin`, every permission). Its
+  e-mail may be overridden with `E2E_USER_EMAIL`.
+- `EDITOR_PERSONA` — `editor@pixely.test` (role `editor`: `gallery.photos.view`
+  and `gallery.photos.manage` only). Its e-mail is fixed and is **not** read from
+  `E2E_USER_EMAIL`, which CI sets to the administrator; reading it would silently
+  turn permission tests into admin tests.
+
+Supply `E2E_PASSWORD` at runtime; the password is not stored in
 source control. Tests creating persistent content must use unique values so the
 two browser projects can run concurrently.
 
@@ -28,51 +37,65 @@ alone is not treated as proof of authentication. API session, cookie and CSRF
 middleware must be supplied by `statefulApi()` only, not duplicated manually in
 the API middleware group or on individual auth routes.
 
+## Writing stable specs
+
+- **Navigation:** runtime extension entries (Gallery, Music, CinemaMovie...) are
+  nested under the collapsed "Extensions" group of the administration sidebar.
+  Call `AdminDashboardPage.openExtensionsMenu()` before asserting on them. The
+  group is shown whenever at least one extension entry is permitted, even without
+  `system.extensions.view`.
+- **Tabbed screens:** CinemaMovie administration is split into Movies, Genres and
+  Users tabs. Open the relevant tab (`CinemaMoviePage.openGenresTab()`) before
+  using its content.
+- **External data:** never assert on content fetched from third parties. The
+  public Music page is built from YouTube-backed endpoints
+  (`/api/v1/public/music/playlists`, `/playlist-videos`); `MusicPublic.spec.ts`
+  serves deterministic fixtures with `page.route()`. Fixture tracks omit
+  `youtube_video_id` so the external IFrame player is not loaded.
+- **Public routes:** `/` renders the Pixely Platform home page.
+  `/pixely-movies` and `/pixely-music` are separate public extension routes.
+- **Login:** always use `LoginPage.login()`, which waits for the authentication
+  response and verifies the session, before navigating elsewhere.
+- **Locators:** an assertion such as `toBeVisible()` fails in strict mode when a
+  locator matches several elements; assert a container, a count, or use `.first()`.
+- **Accessible names:** icon-only buttons need an `aria-label` from the i18n
+  catalogue, as page objects locate them by role and name.
+
 ## Isolated local environment
 
-The local E2E Compose project is separate from the development Compose project.
-It uses database `pixely_e2e`, its own MySQL volume, Redis, PHP-FPM, Nginx, and a
-Playwright image containing the matching Chromium and Firefox browsers. The
-development Compose stack has no E2E runner attached to its database.
+E2E runs only on the dedicated `pixely-e2e` Compose stack. Reuse its existing
+`pixely-e2e-app-e2e-1`, `pixely-e2e-nginx-e2e-1`, and
+`pixely-e2e-playwright-1` containers; do not create one-off Playwright
+containers or another Compose project. The stack uses its isolated
+`pixely_e2e` database, separate from development data.
 
-Create `.env.e2e` from the example, set distinct local-only database passwords
-and `E2E_PASSWORD`, and fill in an `APP_KEY` generated for this environment.
-This file is ignored by Git. After starting the services, a key can be generated
-inside the E2E PHP container with `php artisan key:generate --show`; copy it into
-`.env.e2e` and recreate `app-e2e` so the container receives it.
+Prepare the database inside the existing E2E application container:
 
 ```powershell
-Copy-Item .env.e2e.example .env.e2e
+docker exec pixely-e2e-app-e2e-1 composer install
+docker exec pixely-e2e-app-e2e-1 php artisan migrate:fresh --seed --force
+docker exec pixely-e2e-app-e2e-1 php artisan pixely:extension:migrate CinemaMovie
+docker exec pixely-e2e-app-e2e-1 php artisan pixely:extension:migrate Music
+docker exec pixely-e2e-app-e2e-1 php artisan db:seed --class=E2eUserSeeder --force
 ```
 
-Start the isolated services and prepare only their database:
+`migrate:fresh` is destructive. Run it only through the dedicated E2E
+application container, never against development data.
+
+Run all specs in both browsers from the existing Playwright service:
 
 ```powershell
-docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml up -d --build mysql-e2e redis-e2e app-e2e nginx-e2e
-docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml exec app-e2e composer install
-docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml exec app-e2e php artisan migrate:fresh --seed --force
-docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml exec app-e2e php artisan pixely:extension:migrate CinemaMovie
-docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml exec app-e2e php artisan db:seed --class=E2eUserSeeder --force
-```
-
-`migrate:fresh` is destructive. Run it only against the isolated `pixely_e2e`
-database shown in `.env.e2e`, never against development data.
-
-Run all specs in both browsers:
-
-```powershell
-docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml run --rm playwright
+docker exec pixely-e2e-playwright-1 npx playwright test
 ```
 
 Run only one browser by overriding the runner command:
 
 ```powershell
-docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml run --rm playwright npm run test:e2e:chromium
-docker compose --env-file .env.e2e -p pixely-e2e -f docker-compose.e2e.yml run --rm playwright npm run test:e2e:firefox
+docker exec pixely-e2e-playwright-1 npm run test:e2e:chromium
+docker exec pixely-e2e-playwright-1 npm run test:e2e:firefox
 ```
 
-The default runner command installs Node dependencies, builds the frontend, and
-runs Playwright. Playwright uses an 8-second assertion timeout, an 8-second action
+Playwright uses an 8-second assertion timeout, an 8-second action
 timeout, a 15-second navigation timeout, and at most one CI retry. These limits
 make broken selectors and authentication failures fail promptly; tests that
 represent a genuinely slower workflow should declare a local, explicit timeout

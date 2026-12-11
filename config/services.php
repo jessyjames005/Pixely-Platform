@@ -52,4 +52,8 @@ return [
         'key' => env('YOUTUBE_API_KEY'),
     ],
 
+    'lrclib' => [
+        'user_agent' => env('LRCLIB_USER_AGENT', 'Pixely Platform lyrics integration/1.0'),
+    ],
+
 ];

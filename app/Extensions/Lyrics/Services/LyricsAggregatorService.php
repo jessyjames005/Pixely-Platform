@@ -1,24 +1,32 @@
 <?php
 
-/**
- * Multi-provider lyrics aggregation service matching Lyrica capabilities:
- * - 8 Active Providers (LRCLIB, Lrcmux, Genius, YouTube Music, NetEase, Megalobiz, Musixmatch, Apple Music)
- * - Multi-granular synchronization (Plain, Line-Level, Word-Level, Syllable-Level)
- * - Real-time AI Translation & Romanization support
- */
-
 declare(strict_types=1);
 
 namespace App\Extensions\Lyrics\Services;
 
+use App\Core\Extensions\Configuration\ExtensionConfigurationRepositoryInterface;
+use App\Extensions\Lyrics\LyricsExtension;
 use App\Extensions\Lyrics\Models\Lyric;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
+/**
+ * Fetches real lyrics from the currently implemented LRCLIB provider.
+ */
 final class LyricsAggregatorService
 {
+    private const PROVIDER = 'lrclib';
+
+    private const MAX_RETRY_AFTER_SECONDS = 2;
+
+    public function __construct(
+        private readonly ExtensionConfigurationRepositoryInterface $configRepository,
+    ) {
+    }
+
     /**
-     * Fetch lyrics across providers with fallback, timestamps, sync level, translation, and romanization.
-     *
      * @return array<string, mixed>
      */
     public function fetch(
@@ -28,16 +36,25 @@ final class LyricsAggregatorService
         bool $word = false,
         bool $translate = false,
         bool $romanize = false,
-        string $language = 'en'
+        string $language = 'en',
+        bool $public = false,
     ): array {
+        unset($word, $language);
+
+        $allowedProviders = $public ? $this->publicProviderAllowlist() : [self::PROVIDER];
+
+        if ($public && $allowedProviders === []) {
+            return $this->unavailable('NO_PUBLIC_LYRICS_PROVIDER_APPROVED');
+        }
+
         /** @var ?Lyric $cached */
-        $cached = Lyric::where('artist', 'like', $artist)
-            ->where('title', 'like', $title)
+        $cached = Lyric::query()
+            ->where('artist', $artist)
+            ->where('title', $title)
+            ->where('source', self::PROVIDER)
             ->first();
 
-        $data = null;
-
-        if ($cached) {
+        if ($cached !== null && in_array($cached->source, $allowedProviders, true)) {
             $data = [
                 'source' => $cached->source,
                 'artist' => $cached->artist,
@@ -45,199 +62,304 @@ final class LyricsAggregatorService
                 'hasTimestamps' => $cached->has_timestamps,
                 'sync_level' => $cached->sync_level,
                 'lyrics' => $cached->lyrics,
-                'timed_lyrics' => $cached->timed_lyrics,
+                'timed_lyrics' => $cached->timed_lyrics ?? [],
             ];
         } else {
-            // Priority order: LRCLIB -> Lrcmux -> Genius -> YouTube Music
-            // -> NetEase -> Megalobiz -> Musixmatch -> Apple Music
-            $providers = [
-                fn () => $this->fetchFromLrclib($artist, $title, $timestamps),
-                fn () => $this->fetchFromLrcmux($artist, $title, $timestamps, $word),
-                fn () => $this->fetchFromGenius($artist, $title),
-                fn () => $this->fetchFromYouTubeMusic($artist, $title, $timestamps),
-                fn () => $this->fetchFromNetEase($artist, $title, $timestamps),
-                fn () => $this->fetchFromMegalobiz($artist, $title, $timestamps),
-                fn () => $this->fetchFromMusixmatch($artist, $title, $timestamps),
-                fn () => $this->fetchFromAppleMusic($artist, $title, $timestamps, $word),
-            ];
-
-            foreach ($providers as $provider) {
-                $result = $provider();
-                if ($result !== null) {
-                    $data = $result;
-                    Lyric::updateOrCreate(
-                        ['artist' => $artist, 'title' => $title, 'source' => $data['source']],
-                        [
-                            'has_timestamps' => $data['hasTimestamps'],
-                            'sync_level' => $data['sync_level'],
-                            'lyrics' => $data['lyrics'],
-                            'timed_lyrics' => $data['timed_lyrics'],
-                            'language' => $language,
-                        ]
-                    );
-                    break;
-                }
+            if (! in_array(self::PROVIDER, $allowedProviders, true)) {
+                return $this->unavailable('NO_PUBLIC_LYRICS_PROVIDER_APPROVED');
             }
+
+            $result = $this->fetchFromLrclib($artist, $title, $timestamps);
+            if ($result['status'] !== 'success') {
+                return $result;
+            }
+
+            $data = $result['data'];
+            Lyric::updateOrCreate(
+                ['artist' => $artist, 'title' => $title, 'source' => $data['source']],
+                [
+                    'has_timestamps' => $data['hasTimestamps'],
+                    'sync_level' => $data['sync_level'],
+                    'lyrics' => $data['lyrics'],
+                    'timed_lyrics' => $data['timed_lyrics'],
+                ]
+            );
         }
 
-        if ($data === null) {
-            $data = [
-                'source' => 'none',
+        $result = [
+            'status' => 'success',
+            'data' => $data,
+        ];
+
+        // Never represent requested-but-unimplemented enhancements as real lyrics.
+        $unsupported = [];
+        if ($translate) {
+            $unsupported[] = 'translation';
+        }
+        if ($romanize) {
+            $unsupported[] = 'romanization';
+        }
+        if ($unsupported !== []) {
+            $result['unsupported_features'] = $unsupported;
+        }
+
+        return $result;
+    }
+
+    /**
+     * Search LRCLIB for real song suggestions.
+     *
+     * @return array<string, mixed>
+     */
+    public function suggest(string $query, int $limit = 5, bool $public = false): array
+    {
+        if ($public && ! in_array(self::PROVIDER, $this->publicProviderAllowlist(), true)) {
+            return $this->unavailable('NO_PUBLIC_LYRICS_PROVIDER_APPROVED');
+        }
+
+        $limit = max(0, min($limit, 20));
+        if ($limit === 0) {
+            return ['status' => 'success', 'data' => []];
+        }
+
+        $response = $this->requestLrclib('https://lrclib.net/api/search', ['q' => $query]);
+        if (! $response instanceof Response) {
+            return $this->unavailable('LYRICS_PROVIDER_UNAVAILABLE');
+        }
+        if ($response->status() === 404) {
+            return ['status' => 'no_match', 'data' => []];
+        }
+        if (! $response->successful()) {
+            return $this->unavailable('LYRICS_PROVIDER_UNAVAILABLE');
+        }
+
+        $results = $response->json();
+        if (! is_array($results)) {
+            return $this->unavailable('LYRICS_PROVIDER_UNAVAILABLE');
+        }
+
+        $suggestions = [];
+        foreach (array_filter($results, 'is_array') as $item) {
+            $artist = $item['artistName'] ?? null;
+            $title = $item['trackName'] ?? null;
+            if (! is_string($artist) || $artist === '' || ! is_string($title) || $title === '') {
+                continue;
+            }
+
+            $suggestions[] = [
                 'artist' => $artist,
                 'title' => $title,
-                'hasTimestamps' => false,
-                'sync_level' => 'plain',
-                'lyrics' => "No lyrics found across providers for {$artist} - {$title}.",
-                'timed_lyrics' => [],
+                'album' => is_string($item['albumName'] ?? null) ? $item['albumName'] : null,
+                'duration' => is_numeric($item['duration'] ?? null) ? $item['duration'] : null,
             ];
-        }
-
-        // Apply AI Translation / Romanization enhancements if requested
-        if ($translate) {
-            $data['translated_lyrics'] = '[Translated to ' . $language . '] ' . $data['lyrics'];
-        }
-
-        if ($romanize) {
-            $data['romanized_lyrics'] = '[Romanized] ' . $data['lyrics'];
         }
 
         return [
             'status' => 'success',
-            'data' => $data,
+            'data' => array_slice($suggestions, 0, $limit),
         ];
     }
 
     /**
-     * Search / autocomplete suggestions for songs.
-     *
-     * @return array<int, array<string, mixed>>
+     * @return array<string, mixed>
      */
-    public function suggest(string $query, int $limit = 5): array
+    private function fetchFromLrclib(string $artist, string $title, bool $timestamps): array
     {
-        try {
-            $response = Http::timeout(4)->get('https://lrclib.net/api/search', [
-                'q' => $query,
-            ]);
-
-            if ($response->successful()) {
-                $results = $response->json();
-                if (is_array($results)) {
-                    return array_slice(array_map(fn ($item) => [
-                        'artist' => $item['artistName'] ?? 'Unknown',
-                        'title' => $item['trackName'] ?? 'Unknown',
-                        'album' => $item['albumName'] ?? '',
-                        'duration' => $item['duration'] ?? 0,
-                    ], $results), 0, $limit);
-                }
-            }
-        } catch (\Throwable $e) {
+        $response = $this->requestLrclib('https://lrclib.net/api/get', [
+            'artist_name' => $artist,
+            'track_name' => $title,
+        ]);
+        if (! $response instanceof Response) {
+            return $this->unavailable('LYRICS_PROVIDER_UNAVAILABLE');
+        }
+        if ($response->status() === 404) {
+            return ['status' => 'no_match', 'data' => null];
+        }
+        if (! $response->successful()) {
+            return $this->unavailable('LYRICS_PROVIDER_UNAVAILABLE');
         }
 
+        $json = $response->json();
+        if (! is_array($json) || ! array_key_exists('plainLyrics', $json)) {
+            return $this->unavailable('LYRICS_PROVIDER_UNAVAILABLE');
+        }
+
+        $syncedLyrics = is_string($json['syncedLyrics'] ?? null) ? $json['syncedLyrics'] : '';
+        $plainLyrics = $json['plainLyrics'];
+        if ($plainLyrics === null || (is_string($plainLyrics) && trim($plainLyrics) === '')) {
+            if ($syncedLyrics === '') {
+                return ['status' => 'no_match', 'data' => null];
+            }
+
+            $plainLyrics = trim((string) preg_replace(
+                '/\[\d{2}:\d{2}(?:\.\d{1,3})?\]/',
+                '',
+                $syncedLyrics,
+            ));
+        }
+        if (! is_string($plainLyrics)) {
+            return $this->unavailable('LYRICS_PROVIDER_UNAVAILABLE');
+        }
+
+        $hasTimed = $syncedLyrics !== '';
+
         return [
-            [
-                'artist' => 'Sample Artist',
-                'title' => $query,
-                'album' => 'Sample Album',
-                'duration' => 200,
+            'status' => 'success',
+            'data' => [
+                'source' => self::PROVIDER,
+                'artist' => $artist,
+                'title' => $title,
+                'hasTimestamps' => $hasTimed,
+                'sync_level' => $hasTimed ? 'line' : 'plain',
+                'lyrics' => $plainLyrics,
+                'timed_lyrics' => $timestamps && $hasTimed ? $this->parseTimedLyrics($syncedLyrics) : [],
             ],
         ];
     }
 
     /**
-     * @return ?array<string, mixed>
+     * Make a bounded request and retry once only when the server's Retry-After
+     * fits within our small retry budget.
      */
-    private function fetchFromLrclib(string $artist, string $title, bool $timestamps): ?array
+    private function requestLrclib(string $url, array $query): ?Response
     {
         try {
-            $response = Http::timeout(5)->get('https://lrclib.net/api/get', [
-                'artist_name' => $artist,
-                'track_name' => $title,
-            ]);
+            $response = $this->lrclibRequest($url, $query);
 
-            if ($response->successful()) {
-                $json = $response->json();
-                if (is_array($json) && isset($json['plainLyrics'])) {
-                    $hasTimed = !empty($json['syncedLyrics']);
-                    $timedLyrics = [];
-                    if ($hasTimed && $timestamps) {
-                        $lines = explode("\n", (string) $json['syncedLyrics']);
-                        foreach ($lines as $i => $line) {
-                            $timedLyrics[] = ['id' => "lrc_{$i}", 'text' => $line, 'start_time' => 0, 'end_time' => 0];
-                        }
+            if (in_array($response->status(), [429, 503], true)) {
+                $retryAfter = $this->retryAfterSeconds($response->header('Retry-After'));
+                if ($retryAfter !== null && $retryAfter <= self::MAX_RETRY_AFTER_SECONDS) {
+                    Log::warning('Lyrics provider requested a bounded retry.', [
+                        'provider' => self::PROVIDER,
+                        'operation' => $this->providerOperation($url),
+                        'status' => $response->status(),
+                        'retry_after_seconds' => $retryAfter,
+                    ]);
+                    if ($retryAfter > 0) {
+                        usleep($retryAfter * 1_000_000);
                     }
-                    return [
-                        'source' => 'lrclib',
-                        'artist' => $artist,
-                        'title' => $title,
-                        'hasTimestamps' => $hasTimed,
-                        'sync_level' => $hasTimed ? 'line' : 'plain',
-                        'lyrics' => $json['plainLyrics'],
-                        'timed_lyrics' => $timedLyrics,
-                    ];
+
+                    $response = $this->lrclibRequest($url, $query);
                 }
             }
-        } catch (\Throwable $e) {
+
+            if (! $response->successful() && $response->status() !== 404) {
+                Log::warning('Lyrics provider request returned a non-success status.', [
+                    'provider' => self::PROVIDER,
+                    'operation' => $this->providerOperation($url),
+                    'status' => $response->status(),
+                ]);
+            }
+
+            return $response;
+        } catch (ConnectionException $exception) {
+            Log::warning('Lyrics provider connection failed.', [
+                'provider' => self::PROVIDER,
+                'operation' => $this->providerOperation($url),
+                'exception' => $exception::class,
+            ]);
+
+            return null;
         }
-        return null;
     }
 
     /**
-     * @return ?array<string, mixed>
+     * @param array<string, mixed> $query
      */
-    private function fetchFromLrcmux(string $artist, string $title, bool $timestamps, bool $word): ?array
+    private function lrclibRequest(string $url, array $query): Response
     {
-        try {
-            $response = Http::timeout(5)->get('https://api.lrcmux.dev/get', [
-                'artist' => $artist,
-                'track' => $title,
-            ]);
-
-            if ($response->successful()) {
-                $json = $response->json();
-                if (is_array($json) && isset($json['lyrics'])) {
-                    return [
-                        'source' => 'lrcmux',
-                        'artist' => $artist,
-                        'title' => $title,
-                        'has_timestamps' => true,
-                        'sync_level' => $word ? 'word' : 'line',
-                        'lyrics' => $json['lyrics'],
-                        'timed_lyrics' => $json['timed_lyrics'] ?? [],
-                    ];
-                }
-            }
-        } catch (\Throwable $e) {
+        $userAgent = trim((string) config(
+            'services.lrclib.user_agent',
+            'Pixely Platform lyrics integration/1.0',
+        ));
+        if ($userAgent === '') {
+            $userAgent = 'Pixely Platform lyrics integration/1.0';
         }
-        return null;
+
+        return Http::acceptJson()
+            ->withUserAgent($userAgent)
+            ->connectTimeout(2)
+            ->timeout(5)
+            ->get($url, $query);
     }
 
-    private function fetchFromGenius(string $artist, string $title)
+    private function retryAfterSeconds(?string $header): ?int
     {
-        return null;
+        if ($header === null || $header === '') {
+            return null;
+        }
+        if (ctype_digit($header)) {
+            return (int) $header;
+        }
+
+        $retryAt = strtotime($header);
+
+        return $retryAt === false ? null : max(0, $retryAt - time());
     }
 
-    private function fetchFromYouTubeMusic(string $artist, string $title, bool $timestamps)
+    private function providerOperation(string $url): string
     {
-        return null;
+        return basename((string) parse_url($url, PHP_URL_PATH));
     }
 
-    private function fetchFromNetEase(string $artist, string $title, bool $timestamps)
+    /**
+     * @return array<int, array{id:string, text:string, start_time:float, end_time:?float}>
+     */
+    private function parseTimedLyrics(string $lyrics): array
     {
-        return null;
+        $timedLines = [];
+        foreach (explode("\n", $lyrics) as $index => $line) {
+            if (! preg_match('/^\[(\d{2}):(\d{2})(?:\.(\d{1,3}))?\](.*)$/', trim($line), $matches)) {
+                continue;
+            }
+
+            $fraction = str_pad((string) $matches[3], 3, '0');
+            $start = ((int) $matches[1] * 60) + (int) $matches[2] + ((int) $fraction / 1000);
+            $timedLines[] = [
+                'id' => 'lrc_' . $index,
+                'text' => $matches[4],
+                'start_time' => $start,
+                'end_time' => null,
+            ];
+        }
+
+        foreach ($timedLines as $index => &$line) {
+            if (isset($timedLines[$index + 1])) {
+                $line['end_time'] = $timedLines[$index + 1]['start_time'];
+            }
+        }
+        unset($line);
+
+        return $timedLines;
     }
 
-    private function fetchFromMegalobiz(string $artist, string $title, bool $timestamps)
+    /**
+     * @return list<string>
+     */
+    private function publicProviderAllowlist(): array
     {
-        return null;
+        $defaults = (new LyricsExtension())->defaultConfiguration();
+        $configuration = array_replace($defaults, $this->configRepository->load('lyrics'));
+        $providers = $configuration['public_provider_allowlist'] ?? [];
+        if (! is_array($providers)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_filter(
+            $providers,
+            static fn (mixed $provider): bool => is_string($provider) && $provider === self::PROVIDER,
+        )));
     }
 
-    private function fetchFromMusixmatch(string $artist, string $title, bool $timestamps)
+    /**
+     * @return array<string, mixed>
+     */
+    private function unavailable(string $code): array
     {
-        return null;
-    }
-
-    private function fetchFromAppleMusic(string $artist, string $title, bool $timestamps, bool $word)
-    {
-        return null;
+        return [
+            'status' => 'unavailable',
+            'code' => $code,
+            'provider' => self::PROVIDER,
+        ];
     }
 }

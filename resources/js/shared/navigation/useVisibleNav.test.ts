@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isExtensionEnabled, filterItem } from '@shared/navigation/useVisibleNav'
+import { isExtensionEnabled, filterItem, withExtensionItems } from '@shared/navigation/useVisibleNav'
 import type { NavItem } from '@shared/navigation/types'
 
 // Mirror DocumentId::encode('extension', $slug) (base64url of ["extension",$slug])
@@ -31,6 +31,17 @@ describe('isExtensionEnabled', () => {
   it('matches by slug decoded from the base64 JSON:API id', () => {
     expect(isExtensionEnabled(extensions as any, 'gallery' as never)).toBe(true)
     expect(isExtensionEnabled(extensions as any, 'no-such' as never)).toBe(false)
+  })
+
+  it('matches plain extension slugs returned by the extension manager API', () => {
+    // The manager endpoint uses a plain slug as `id`, unlike JSON:API resources.
+    const managerExtensions = [
+      { id: 'gallery', enabled: true, name: 'Gallery', version: '1.0.0', dependencies: [] },
+      { id: 'music', enabled: false, name: 'Music', version: '1.0.0', dependencies: [] },
+    ]
+
+    expect(isExtensionEnabled(managerExtensions as any, 'gallery')).toBe(true)
+    expect(isExtensionEnabled(managerExtensions as any, 'music')).toBe(false)
   })
 })
 
@@ -86,5 +97,36 @@ describe('filterItem', () => {
       children: [leaf({ permission: 'denied' }), leaf({ permission: 'denied' })],
     }
     expect(filterItem(group, can, extensionEnabled)).toBeNull()
+  })
+})
+
+describe('withExtensionItems', () => {
+  const extensionEnabled = (): boolean => true
+  const group: NavItem = {
+    label: 'Extensions',
+    to: '/admin/extensions',
+    icon: 'mdi-puzzle',
+    permission: 'system.extensions.view',
+    children: [
+      { label: 'Manage extensions', to: '/admin/extensions', icon: 'mdi-cog-outline', permission: 'system.extensions.manage' },
+    ],
+  }
+  const gallery: NavItem = { label: 'Gallery', to: '/admin/gallery', icon: 'mdi-image-multiple' }
+
+  it('nests extension entries after the lifecycle entry for a user who can manage extensions', () => {
+    const result = withExtensionItems(group, [gallery], () => true, extensionEnabled)
+
+    expect(result?.children?.map((child) => child.to)).toEqual(['/admin/extensions', '/admin/gallery'])
+  })
+
+  it('keeps extension entries for a user without extension management permissions', () => {
+    const result = withExtensionItems(group, [gallery], () => false, extensionEnabled)
+
+    expect(result).not.toBeNull()
+    expect(result?.children?.map((child) => child.to)).toEqual(['/admin/gallery'])
+  })
+
+  it('drops the group when the user has neither lifecycle access nor extension entries', () => {
+    expect(withExtensionItems(group, [], () => false, extensionEnabled)).toBeNull()
   })
 })

@@ -40,27 +40,57 @@ onMounted(async () => {
 <template>
   <div class="pixely-movies-people-view">
     <div class="pixely-movies-container">
-      <h1 class="pixely-movies-page-title">Artistes populaires</h1>
+      <h1 class="pixely-movies-page-title">
+        Artistes populaires
+      </h1>
 
-      <p v-if="loading">Chargement…</p>
-      <p v-else-if="!popularPeople.length" class="pixely-movies-empty">Aucun artiste disponible pour le moment.</p>
+      <p v-if="loading">
+        Chargement…
+      </p>
+      <p
+        v-else-if="!popularPeople.length"
+        class="pixely-movies-empty"
+      >
+        Aucun artiste disponible pour le moment.
+      </p>
 
-      <div v-else class="people-grid">
-        <div v-for="person in popularPeople" :key="person.id" class="person-card">
-          <router-link :to="`/pixely-movies/person/${person.id}`" class="person-image-link">
+      <div
+        v-else
+        class="people-grid"
+      >
+        <div
+          v-for="person in popularPeople"
+          :key="person.id"
+          class="person-card"
+        >
+          <router-link
+            :to="`/pixely-movies/person/${person.id}`"
+            class="person-image-link"
+          >
             <img
               v-if="person.profile_path"
               :src="`${TMDB_IMAGE_BASE}${person.profile_path}`"
               :alt="person.name"
               class="person-img"
-            />
-            <div v-else class="person-img person-img-placeholder">{{ person.name }}</div>
+            >
+            <div
+              v-else
+              class="person-img person-img-placeholder"
+            >
+              {{ person.name }}
+            </div>
           </router-link>
           <div class="person-info">
-            <router-link :to="`/pixely-movies/person/${person.id}`" class="person-name">
+            <router-link
+              :to="`/pixely-movies/person/${person.id}`"
+              class="person-name"
+            >
               {{ person.name }}
             </router-link>
-            <div class="person-known-for" :title="knownForLabel(person)">
+            <div
+              class="person-known-for"
+              :title="knownForLabel(person)"
+            >
               {{ knownForLabel(person) }}
             </div>
           </div>

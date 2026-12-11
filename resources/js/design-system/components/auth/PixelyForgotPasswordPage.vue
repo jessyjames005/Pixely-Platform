@@ -1,5 +1,7 @@
 <script setup lang="ts">
-withDefaults(
+import { ref } from 'vue'
+
+const props = withDefaults(
   defineProps<{
     email?: string
   }>(),
@@ -8,14 +10,23 @@ withDefaults(
   },
 )
 
+const emit = defineEmits<{
+  (e: 'submit', email: string): void
+  (e: 'back'): void
+}>()
+
 const modelEmail = ref(props.email)
+
+function resetPassword(): void {
+  emit('submit', modelEmail.value)
+}
 </script>
 
 <template>
-  <div class="auth-layout d-flex align-center justify-center min-vh-100 bg-gray-light">
+  <div class="auth-layout d-flex align-center justify-center min-vh-100 bg-background">
     <v-card
       class="w-100 max-w-480 p-8"
-      :style="{ borderRadius: '24px', backgroundColor: '#FFFFFF' }"
+      :style="{ borderRadius: '24px', backgroundColor: 'rgb(var(--v-theme-surface))' }"
       elevation="0"
       border
     >
@@ -26,14 +37,14 @@ const modelEmail = ref(props.email)
             width: '48px',
             height: '48px',
             borderRadius: '12px',
-            backgroundColor: '#EDEDFE',
+            backgroundColor: 'rgb(var(--v-theme-primary-light))',
             marginInline: 'auto',
           }"
         >
           <v-icon
             icon="mdi-letter-m"
             size="28"
-            color="#5B5BF5"
+            color="primary"
           />
         </div>
         <h1 class="text-h5 font-weight-bold mb-2">
@@ -48,7 +59,7 @@ const modelEmail = ref(props.email)
         v-model="modelEmail"
         label="Email"
         prepend-inner-icon="mdi-email-outline"
-        rules="[(v) => !!v || 'Email is required', (v) => /.+@.+\..+/.test(v) || 'Invalid email']"
+        :rules="[(v: string) => !!v || 'Email is required', (v: string) => /.+@.+\..+/.test(v) || 'Invalid email']"
         class="mb-8"
       />
 
@@ -59,7 +70,7 @@ const modelEmail = ref(props.email)
           block
           @click="resetPassword"
         >
-          {{ $t('common.action.send_email', 'Send Email') }}
+          {{ $t?.('common.action.send_email', 'Send Email') }}
         </v-btn>
       </div>
 
@@ -67,8 +78,9 @@ const modelEmail = ref(props.email)
         <a
           href="#"
           class="text-primary font-weight-medium text-decoration-underline"
+          @click.prevent="emit('back')"
         >
-          {{ $t('auth.back_to_login', 'Back to login') }}
+          {{ $t?.('auth.back_to_login', 'Back to login') }}
         </a>
       </div>
     </v-card>

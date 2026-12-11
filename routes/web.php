@@ -40,6 +40,16 @@ Route::middleware('surface:public')->get('/pixely-music/{any?}', function () {
 })->where('any', '.*')->name('pixely-music.application');
 
 /**
+ * Pixely Converter public single-page application.
+ *
+ * Serves the Vue application for the Media Converter public experience
+ * under /pixely-converter so direct loads and deep links resolve.
+ */
+Route::middleware('surface:public')->get('/pixely-converter/{any?}', function () {
+    return view('app');
+})->where('any', '.*')->name('pixely-converter.application');
+
+/**
  * Swagger UI documentation.
  *
  * The Swagger UI interface consumes the generated OpenAPI specification.
@@ -107,4 +117,4 @@ Route::view('/account/{any?}', 'app')
  */
 Route::fallback(PublicPageController::class)
     ->middleware('surface:public')
-    ->where('fallbackPlaceholder', '(?!(?:admin|account|api|docs|login|forgot-password|reset-password|sanctum|up)(?:/|$)).*');
+    ->where('fallbackPlaceholder', '(?!(?:admin|account|api|docs|login|forgot-password|reset-password|sanctum|up|pixely-converter|pixely-music|pixely-movies)(?:/|$)).*');

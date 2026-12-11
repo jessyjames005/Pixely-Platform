@@ -28,15 +28,24 @@ Use the application-provided light and dark themes. Prefer Vuetify semantic
 colors (`primary`, `surface`, `background`, `error`, and related theme values)
 over hard-coded colors so extension views remain legible across themes.
 
+The canonical light and dark palettes are exported from
+`resources/js/design-system/tokens/design-tokens.ts` and applied by the shared
+Vuetify configuration. The administration theme preference continues to
+support system, light and dark modes. Use the existing `--px-admin-*` CSS
+aliases or Vuetify theme variables for CSS-only color values; do not copy the
+palette into extension styles. Inter is preferred, with system sans-serif
+fallbacks and is bundled locally with `@fontsource/inter`; no remote font
+request is made.
+
 Use shared CSS custom properties from
 `resources/js/shared/styles/design-system.scss` when a design value cannot be
 expressed with Vuetify's theme or utilities. Do not introduce a second
 extension-specific spacing, typography, color, or elevation scale.
 
-Keep extension styles local under `resources/js/styles/`. Vue SFCs contain
-markup and logic, not `<style>` blocks; import the required SCSS from the
-component or view. Prefer Vuetify layout components and utilities for standard
-spacing and responsive behavior.
+Keep extension styles local under that extension's
+`resources/js/styles/`. Import SCSS from the owning component or view, and
+prefer Vuetify layout components and utilities for standard spacing and
+responsive behavior.
 
 ## Interaction patterns
 
@@ -61,12 +70,14 @@ spacing and responsive behavior.
 - Test narrow mobile and desktop widths; prefer Vuetify's responsive grid and
   display utilities.
 
-Do not claim accessibility conformance based solely on following these
-guidelines. Components still require appropriate review and testing.
+Do not claim WCAG conformance based solely on following these guidelines.
+Components still require appropriate review and testing; the shared palette
+has not had a complete contrast audit.
 
 ## Component examples
 
 Keep examples focused on reusable UI states and variants, not complete
-extension workflows. Storybook is not currently installed or configured in
-this repository; see [Extension Storybook Guidelines](storybook.md) for the
-current limitation and the intended future story practices.
+extension workflows. Storybook 8 is configured for Vue 3 and Vite; its
+preview uses the shared Vuetify instance and CSS token foundation. See
+[Extension Storybook Guidelines](storybook.md) for the current contributor
+workflow and story practices. Story coverage remains selective, not universal.

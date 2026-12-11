@@ -7,6 +7,11 @@ namespace App\Extensions\CinemaMovie\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $genre_id
+ * @property string $locale
+ * @property string $name
+ */
 final class GenreTranslation extends Model
 {
     protected $table = 'cinema_genre_translations';

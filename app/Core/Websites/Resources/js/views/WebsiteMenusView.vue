@@ -3,8 +3,14 @@ import { onMounted, ref } from 'vue'
 import { useWebsiteStore } from '../store/website.store'
 import type { WebsiteMenu, WebsiteMenuItem } from '../models/website'
 import { ApiClientError } from '@shared/services/apiClient'
+import { PixelyPageHeader } from '@design-system'
+import { useNotify } from '@shared/composables/useNotify'
+import { useConfirmDialog } from '@shared/composables/useConfirmDialog'
 
 const store = useWebsiteStore()
+const notify = useNotify()
+const { confirm } = useConfirmDialog()
+
 const dialog = ref(false)
 const editing = ref<WebsiteMenu | null>(null)
 const saving = ref(false)
@@ -42,8 +48,13 @@ async function save(): Promise<void> {
   saving.value = true
   error.value = ''
   try {
-    if (editing.value) await store.updateMenu(editing.value.id, form.value)
-    else await store.createMenu(form.value)
+    if (editing.value) {
+      await store.updateMenu(editing.value.id, form.value)
+      notify.success('Menu updated successfully.')
+    } else {
+      await store.createMenu(form.value)
+      notify.success('Menu created successfully.')
+    }
     dialog.value = false
   } catch (cause) {
     error.value = cause instanceof ApiClientError ? cause.message : 'Unable to save the menu.'
@@ -53,8 +64,17 @@ async function save(): Promise<void> {
 }
 
 async function remove(menu: WebsiteMenu): Promise<void> {
-  if (!window.confirm(`Delete “${menu.name}”?`)) return
-  try { await store.deleteMenu(menu.id) } catch (cause) {
+  const confirmed = await confirm({
+    title: 'Delete menu',
+    message: `Delete “${menu.name}”? This cannot be undone.`,
+    confirmText: 'Delete',
+  })
+  if (!confirmed) return
+
+  try {
+    await store.deleteMenu(menu.id)
+    notify.success('Menu deleted.')
+  } catch (cause) {
     error.value = cause instanceof ApiClientError ? cause.message : 'Unable to delete the menu.'
   }
 }
@@ -63,25 +83,22 @@ onMounted(() => store.fetchMenus())
 </script>
 
 <template>
-  <section>
-    <div class="d-flex align-center mb-6 ga-3">
-      <div>
-        <h1 class="text-h5 font-weight-bold">
-          Website menus
-        </h1>
-        <p class="text-body-2 text-medium-emphasis">
-          Manage public navigation menus and their items.
-        </p>
-      </div>
-      <v-spacer />
-      <v-btn
-        color="primary"
-        prepend-icon="mdi-plus"
-        @click="openCreate"
-      >
-        New menu
-      </v-btn>
-    </div>
+  <section class="website-menus-view">
+    <PixelyPageHeader
+      title="Website menus"
+      description="Manage public navigation menus, hierarchy and structured menu items."
+    >
+      <template #actions>
+        <v-btn
+          color="primary"
+          prepend-icon="mdi-plus"
+          variant="flat"
+          @click="openCreate"
+        >
+          New menu
+        </v-btn>
+      </template>
+    </PixelyPageHeader>
 
     <v-alert
       v-if="error"
@@ -100,9 +117,17 @@ onMounted(() => store.fetchMenus())
         md="6"
         lg="4"
       >
-        <v-card height="100%">
-          <v-card-title>{{ menu.name }}</v-card-title>
-          <v-card-subtitle>{{ menu.code }}</v-card-subtitle>
+        <v-card
+          height="100%"
+          elevation="0"
+          border
+        >
+          <v-card-title class="font-weight-bold">
+            {{ menu.name }}
+          </v-card-title>
+          <v-card-subtitle class="text-caption">
+            Code: {{ menu.code }}
+          </v-card-subtitle>
           <v-card-text>
             <v-list density="compact">
               <v-list-item
@@ -111,18 +136,24 @@ onMounted(() => store.fetchMenus())
                 :title="item.title"
               >
                 <template #prepend>
-                  <v-icon :icon="item.active ? 'mdi-link' : 'mdi-link-off'" />
+                  <v-icon
+                    :icon="item.active ? 'mdi-link' : 'mdi-link-off'"
+                    size="small"
+                  />
                 </template>
               </v-list-item>
               <v-list-item
                 v-if="menu.items.length === 0"
-                title="No items yet"
+                title="No items configured"
+                class="text-medium-emphasis"
               />
             </v-list>
           </v-card-text>
           <v-card-actions>
             <v-btn
               variant="text"
+              color="primary"
+              size="small"
               @click="openEdit(menu)"
             >
               Edit
@@ -131,6 +162,8 @@ onMounted(() => store.fetchMenus())
             <v-btn
               icon="mdi-delete"
               variant="text"
+              size="small"
+              color="error"
               @click="remove(menu)"
             />
           </v-card-actions>
@@ -141,9 +174,9 @@ onMounted(() => store.fetchMenus())
     <v-dialog
       v-model="dialog"
       max-width="900"
+      persistent
     >
-      <v-card>
-        <v-card-title>{{ editing ? 'Edit menu' : 'New menu' }}</v-card-title>
+      <v-card :title="editing ? 'Edit menu' : 'New menu'">
         <v-card-text>
           <v-row>
             <v-col
@@ -153,6 +186,8 @@ onMounted(() => store.fetchMenus())
               <v-text-field
                 v-model="form.name"
                 label="Name"
+                density="compact"
+                variant="outlined"
               />
             </v-col>
             <v-col
@@ -162,14 +197,19 @@ onMounted(() => store.fetchMenus())
               <v-text-field
                 v-model="form.code"
                 label="Code"
+                density="compact"
+                variant="outlined"
               />
             </v-col>
           </v-row>
-          <div class="d-flex align-center mb-2">
-            <span class="text-subtitle-1">Items</span><v-spacer /><v-btn
+          <div class="d-flex align-center mb-2 mt-4">
+            <span class="text-subtitle-1 font-weight-medium">Menu Items</span>
+            <v-spacer />
+            <v-btn
               size="small"
               variant="tonal"
               prepend-icon="mdi-plus"
+              color="primary"
               @click="addItem"
             >
               Add item
@@ -189,6 +229,8 @@ onMounted(() => store.fetchMenus())
                 <v-text-field
                   v-model="item.title"
                   label="Title"
+                  density="compact"
+                  variant="outlined"
                   hide-details
                 />
               </v-col>
@@ -200,6 +242,8 @@ onMounted(() => store.fetchMenus())
                   v-model="item.type"
                   label="Type"
                   :items="['page', 'extension', 'external']"
+                  density="compact"
+                  variant="outlined"
                   hide-details
                 />
               </v-col>
@@ -210,21 +254,27 @@ onMounted(() => store.fetchMenus())
                 <v-text-field
                   v-model="item.targetUrl"
                   label="Target URL"
+                  density="compact"
+                  variant="outlined"
                   hide-details
                 />
               </v-col>
               <v-col
                 cols="12"
                 md="2"
-                class="d-flex justify-end"
+                class="d-flex justify-end align-center ga-2"
               >
                 <v-switch
                   v-model="item.active"
                   label="Active"
+                  density="compact"
                   hide-details
-                /><v-btn
+                />
+                <v-btn
                   icon="mdi-delete"
                   variant="text"
+                  size="small"
+                  color="error"
                   @click="removeItem(index)"
                 />
               </v-col>
@@ -232,12 +282,14 @@ onMounted(() => store.fetchMenus())
           </v-card>
         </v-card-text>
         <v-card-actions>
-          <v-spacer /><v-btn
+          <v-spacer />
+          <v-btn
             variant="text"
             @click="dialog = false"
           >
             Cancel
-          </v-btn><v-btn
+          </v-btn>
+          <v-btn
             color="primary"
             :loading="saving"
             @click="save"

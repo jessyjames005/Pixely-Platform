@@ -38,10 +38,10 @@ it('returns only authorized enabled extension navigation', function (): void {
     $user->givePermissionTo('gallery.photos.view');
     $user->givePermissionTo('files.view');
 
-    $this->actingAs($user, 'sanctum')
-        ->getJson('/api/v1/extensions/navigation', [
-            'Accept' => 'application/vnd.api+json',
-        ])
+    $this->actingAs($user, 'sanctum');
+    $this->getJson('/api/v1/extensions/navigation', [
+        'Accept' => 'application/vnd.api+json',
+    ])
         ->assertOk()
         ->assertJsonFragment(['id' => 'gallery'])
         ->assertJsonFragment(['id' => 'files'])
@@ -61,10 +61,10 @@ it('does not expose disabled extensions through navigation', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('gallery.photos.view');
 
-    $this->actingAs($user, 'sanctum')
-        ->getJson('/api/v1/extensions/navigation', [
-            'Accept' => 'application/vnd.api+json',
-        ])
+    $this->actingAs($user, 'sanctum');
+    $this->getJson('/api/v1/extensions/navigation', [
+        'Accept' => 'application/vnd.api+json',
+    ])
         ->assertOk()
         ->assertJsonMissing(['id' => 'gallery']);
 });
@@ -79,10 +79,10 @@ it('exposes the block registry through the protected extension API', function ()
     $user = User::factory()->create();
     $user->givePermissionTo('system.extensions.view');
 
-    $this->actingAs($user, 'sanctum')
-        ->getJson('/api/v1/extensions/blocks', [
-            'Accept' => 'application/vnd.api+json',
-        ])
+    $this->actingAs($user, 'sanctum');
+    $this->getJson('/api/v1/extensions/blocks', [
+        'Accept' => 'application/vnd.api+json',
+    ])
         ->assertOk()
         ->assertJsonPath('meta.total', 0);
 });

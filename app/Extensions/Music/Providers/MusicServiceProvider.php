@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Extensions\Music\Providers;
 
+use App\Core\AdminSearch\Contracts\AdminSearchProviderInterface;
+use App\Extensions\Music\Services\MusicAdminSearchProvider;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -13,4 +15,11 @@ use Illuminate\Support\ServiceProvider;
  */
 final class MusicServiceProvider extends ServiceProvider
 {
+    /**
+     * Tag Music search only when its enabled extension provider boots.
+     */
+    public function register(): void
+    {
+        $this->app->tag(MusicAdminSearchProvider::class, AdminSearchProviderInterface::class);
+    }
 }

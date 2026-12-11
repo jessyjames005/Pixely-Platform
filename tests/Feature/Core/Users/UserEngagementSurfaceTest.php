@@ -18,7 +18,7 @@ test('engagement endpoints are bound to the user surface', function (): void {
 test('engagement endpoints are available to an authenticated user on the user surface', function (): void {
     $user = User::factory()->create();
 
-    $this->actingAs($user, 'sanctum')
-        ->getJson('/api/v1/me/favorites')
+    $this->actingAs($user, 'sanctum');
+    $this->getJson('/api/v1/me/favorites')
         ->assertOk();
 });

@@ -39,8 +39,8 @@ export const Default: Story = {
       },
     ],
     categories: [
-      { id: 'business', label: 'Business', color: '#5B5BF5' },
-      { id: 'personal', label: 'Personal', color: '#4CAF50' },
+      { id: 'business', label: 'Business', color: 'rgb(var(--v-theme-primary))' },
+      { id: 'personal', label: 'Personal', color: 'rgb(var(--v-theme-success))' },
     ],
   },
 }
@@ -59,8 +59,8 @@ export const WeekView: Story = {
       },
     ],
     categories: [
-      { id: 'business', label: 'Business', color: '#5B5BF5' },
-      { id: 'personal', label: 'Personal', color: '#4CAF50' },
+      { id: 'business', label: 'Business', color: 'rgb(var(--v-theme-primary))' },
+      { id: 'personal', label: 'Personal', color: 'rgb(var(--v-theme-success))' },
     ],
   },
 }
@@ -79,8 +79,8 @@ export const DayView: Story = {
       },
     ],
     categories: [
-      { id: 'business', label: 'Business', color: '#5B5BF5' },
-      { id: 'personal', label: 'Personal', color: '#4CAF50' },
+      { id: 'business', label: 'Business', color: 'rgb(var(--v-theme-primary))' },
+      { id: 'personal', label: 'Personal', color: 'rgb(var(--v-theme-success))' },
     ],
   },
 }
@@ -106,9 +106,9 @@ export const AgendaView: Story = {
       },
     ],
     categories: [
-      { id: 'business', label: 'Business', color: '#5B5BF5' },
-      { id: 'personal', label: 'Personal', color: '#4CAF50' },
-      { id: 'family', label: 'Family', color: '#03A9F4' },
+      { id: 'business', label: 'Business', color: 'rgb(var(--v-theme-primary))' },
+      { id: 'personal', label: 'Personal', color: 'rgb(var(--v-theme-success))' },
+      { id: 'family', label: 'Family', color: 'rgb(var(--v-theme-info))' },
     ],
   },
 }

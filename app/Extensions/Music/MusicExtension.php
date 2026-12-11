@@ -49,7 +49,7 @@ final class MusicExtension implements
             'id' => 'music',
             'label' => 'Music',
             'to' => '/admin/music',
-            'icon' => 'mdi-puzzle-outline',
+            'icon' => 'mdi-music-note',
             'permission' => 'music.tracks.view',
             'surface' => 'admin',
             'order' => 100,

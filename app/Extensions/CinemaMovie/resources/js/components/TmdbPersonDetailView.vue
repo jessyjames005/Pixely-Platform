@@ -21,10 +21,30 @@ const knownForMovies = [
     <!-- Sub-navigation bar -->
     <div class="pixely-movies-person-subnav">
       <div class="pixely-movies-container subnav-inner">
-        <div class="subnav-item active">Vue d'ensemble <v-icon icon="mdi-menu-down" size="small" /></div>
-        <div class="subnav-item">Médias <v-icon icon="mdi-menu-down" size="small" /></div>
-        <div class="subnav-item">Domaine des fans <v-icon icon="mdi-menu-down" size="small" /></div>
-        <div class="subnav-item">Partager <v-icon icon="mdi-menu-down" size="small" /></div>
+        <div class="subnav-item active">
+          Vue d'ensemble <v-icon
+            icon="mdi-menu-down"
+            size="small"
+          />
+        </div>
+        <div class="subnav-item">
+          Médias <v-icon
+            icon="mdi-menu-down"
+            size="small"
+          />
+        </div>
+        <div class="subnav-item">
+          Domaine des fans <v-icon
+            icon="mdi-menu-down"
+            size="small"
+          />
+        </div>
+        <div class="subnav-item">
+          Partager <v-icon
+            icon="mdi-menu-down"
+            size="small"
+          />
+        </div>
       </div>
     </div>
 
@@ -32,7 +52,11 @@ const knownForMovies = [
     <div class="pixely-movies-container profile-main-content">
       <div class="profile-left-col">
         <div class="profile-avatar-card">
-          <img src="https://picsum.photos/400/600?random=5" alt="Mckenna Grace" class="profile-avatar-img" />
+          <img
+            src="https://picsum.photos/400/600?random=5"
+            alt="Mckenna Grace"
+            class="profile-avatar-img"
+          >
         </div>
         <button class="watch-trailer-btn">
           <v-icon icon="mdi-play" /> REGARDER
@@ -43,7 +67,9 @@ const knownForMovies = [
       </div>
 
       <div class="profile-right-col">
-        <h1 class="profile-name">Mckenna Grace</h1>
+        <h1 class="profile-name">
+          Mckenna Grace
+        </h1>
 
         <div class="biography-section">
           <h3>Biographie</h3>
@@ -58,11 +84,21 @@ const knownForMovies = [
         <div class="known-for-section">
           <h3>Célèbre pour</h3>
           <div class="known-for-scroll">
-            <div v-for="movie in knownForMovies" :key="movie.id" class="known-for-movie-card">
+            <div
+              v-for="movie in knownForMovies"
+              :key="movie.id"
+              class="known-for-movie-card"
+            >
               <router-link :to="`/movies/${movie.slug}`">
-                <img :src="movie.poster" :alt="movie.title" class="known-for-poster" />
+                <img
+                  :src="movie.poster"
+                  :alt="movie.title"
+                  class="known-for-poster"
+                >
               </router-link>
-              <div class="known-for-title">{{ movie.title }}</div>
+              <div class="known-for-title">
+                {{ movie.title }}
+              </div>
             </div>
           </div>
         </div>

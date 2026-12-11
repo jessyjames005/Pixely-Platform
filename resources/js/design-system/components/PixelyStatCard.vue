@@ -1,32 +1,30 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-
-type TrendDirection = 'up' | 'down' | 'flat'
+import type { PixelyStatCardProps } from './props'
 
 const props = withDefaults(
-  defineProps<{
-    label: string
-    value: string | number
-    icon?: string
-    iconColor?: string
-    iconBackground?: string
-    trend?: string
-    trendDirection?: TrendDirection
-    hint?: string
-  }>(),
+  defineProps<PixelyStatCardProps>(),
   {
     icon: 'mdi-chart-line',
-    iconColor: '#5B5BF5',
-    iconBackground: '#EDEDFE',
+    iconColor: 'primary',
+    iconBackground: 'rgb(var(--v-theme-primary-light))',
     trendDirection: 'up',
   },
 )
 
 const trendColor = computed(() => {
-  if (props.trendDirection === 'down') return '#EF5350'
-  if (props.trendDirection === 'flat') return '#9CA3AF'
-  return '#4CAF50'
+  if (props.trendDirection === 'down') return 'rgb(var(--v-theme-error))'
+  if (props.trendDirection === 'flat') return 'rgb(var(--v-theme-on-surface-variant))'
+  return 'rgb(var(--v-theme-success))'
 })
+
+const trendBackground = computed(() => `color-mix(in srgb, ${trendColor.value} 12%, transparent)`)
+
+const cardStyle = {
+  borderRadius: 'var(--px-radius-lg)',
+  padding: '24px',
+  backgroundColor: 'rgb(var(--v-theme-surface))',
+}
 
 const trendIcon = computed(() => {
   if (props.trendDirection === 'down') return 'mdi-arrow-down'
@@ -38,7 +36,7 @@ const trendIcon = computed(() => {
 <template>
   <v-card
     class="pixely-stat-card"
-    :style="{ borderRadius: '16px', padding: '20px', backgroundColor: '#FFFFFF' }"
+    :style="cardStyle"
     elevation="0"
     border
   >
@@ -48,10 +46,15 @@ const trendIcon = computed(() => {
         v-if="trend"
         size="x-small"
         variant="flat"
-        :style="{ backgroundColor: `${trendColor}1A`, color: trendColor, fontWeight: 600 }"
+        :style="{
+          backgroundColor: trendBackground,
+          color: 'rgb(var(--v-theme-on-surface))',
+          fontWeight: 600,
+        }"
       >
         <v-icon
           :icon="trendIcon"
+          :color="trendColor"
           size="12"
           start
         />
