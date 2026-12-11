@@ -1,2 +1,0 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/LyricsView-B4qCoJ9w.js","assets/VCard-DA3mS7ZL.js","assets/VCard-CYdgqp4y.css"])))=>i.map(i=>d[i]);
-import{y as e}from"./app-BlfC6VEc.js";var t=[{path:`lyrics`,name:`admin.lyrics`,component:()=>e(()=>import(`./LyricsView-B4qCoJ9w.js`),__vite__mapDeps([0,1,2])),meta:{requiresPermission:`lyrics.view`}}];export{t as default};
