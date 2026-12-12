@@ -36,6 +36,11 @@ export {
   PixelyStatCard,
   PixelySymbol,
   PixelyWordmark,
+  PixelyLoginPage,
+  PixelyVerifyEmailPage,
+  PixelyForgotPasswordPage,
+  PixelyResetPasswordPage,
+  PixelyTwoStepVerificationPage,
 } from './components'
 export type {
   PixelyCardProps,

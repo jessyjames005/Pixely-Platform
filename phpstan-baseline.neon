@@ -55,12 +55,6 @@ parameters:
 			path: app/Core/Tooling/Http/Controllers/DatabaseController.php
 
 		-
-			message: '#^Argument of an invalid type string supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: app/Core/Tooling/Http/Controllers/RedisController.php
-
-		-
 			message: '#^Match arm comparison between \(int\|Redis\|false\) and ''hash'' is always false\.$#'
 			identifier: match.alwaysFalse
 			count: 1
@@ -87,12 +81,6 @@ parameters:
 		-
 			message: '#^Match arm comparison between \(int\|Redis\|false\) and ''zset'' is always false\.$#'
 			identifier: match.alwaysFalse
-			count: 1
-			path: app/Core/Tooling/Http/Controllers/RedisController.php
-
-		-
-			message: '#^Parameter \#2 \$pattern of method Redis\:\:scan\(\) expects string\|null, array\<string, int\|string\> given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Core/Tooling/Http/Controllers/RedisController.php
 

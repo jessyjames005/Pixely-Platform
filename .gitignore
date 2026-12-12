@@ -35,6 +35,7 @@ tmp.txt
 test-results/tests-E2E-AdminNavigation--01722-ls-its-children-when-opened/error-context.md
 test-results/.last-run.json
 .kilo/plans/1791303496412-platform-surfaces-foundation-sprint.md
+/storybook-static/
 /build/
 # Playwright E2E output and isolated local test credentials
 .playwright/
