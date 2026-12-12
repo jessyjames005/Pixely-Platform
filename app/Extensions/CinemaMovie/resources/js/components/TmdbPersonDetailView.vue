@@ -22,25 +22,25 @@ const knownForMovies = [
     <div class="pixely-movies-person-subnav">
       <div class="pixely-movies-container subnav-inner">
         <div class="subnav-item active">
-          Vue d'ensemble <v-icon
+          {{ $t('cinema-movie.ui.msg.overview', 'Vue d\'ensemble') }} <v-icon
             icon="mdi-menu-down"
             size="small"
           />
         </div>
         <div class="subnav-item">
-          Médias <v-icon
+          {{ $t('cinema-movie.ui.msg.media', 'Médias') }} <v-icon
             icon="mdi-menu-down"
             size="small"
           />
         </div>
         <div class="subnav-item">
-          Domaine des fans <v-icon
+          {{ $t('cinema-movie.ui.msg.fan_zone', 'Domaine des fans') }} <v-icon
             icon="mdi-menu-down"
             size="small"
           />
         </div>
         <div class="subnav-item">
-          Partager <v-icon
+          {{ $t('cinema-movie.ui.msg.share', 'Partager') }} <v-icon
             icon="mdi-menu-down"
             size="small"
           />
@@ -59,10 +59,10 @@ const knownForMovies = [
           >
         </div>
         <button class="watch-trailer-btn">
-          <v-icon icon="mdi-play" /> REGARDER
+          <v-icon icon="mdi-play" /> {{ $t('cinema-movie.ui.action.watch', 'REGARDER') }}
         </button>
         <div class="similar-streaming-badge">
-          Séries similaires<br>sur Apple TV
+          {{ $t('cinema-movie.ui.msg.similar_series', 'Séries similaires') }}<br>{{ $t('cinema-movie.ui.msg.on_apple_tv', 'sur Apple TV') }}
         </div>
       </div>
 
@@ -72,7 +72,7 @@ const knownForMovies = [
         </h1>
 
         <div class="biography-section">
-          <h3>Biographie</h3>
+          <h3>{{ $t('cinema-movie.ui.title.biography', 'Biographie') }}</h3>
           <p>
             Mckenna Grace est une actrice américaine, née le 25 juin 2006 à Grapevine au Texas. Elle se fait principalement connaître grâce au film Mary dans lequel elle tient le rôle principal aux côtés de Chris Evans.
           </p>
@@ -82,7 +82,7 @@ const knownForMovies = [
         </div>
 
         <div class="known-for-section">
-          <h3>Célèbre pour</h3>
+          <h3>{{ $t('cinema-movie.ui.title.known_for', 'Célèbre pour') }}</h3>
           <div class="known-for-scroll">
             <div
               v-for="movie in knownForMovies"

@@ -215,13 +215,13 @@ function formatDay(dateStr: string): string {
         icon="mdi-minus"
         color="success"
         size="16"
-      /> Réel</span>
+      /> {{ $t('tuleap.ui.msg.actual', 'Réel') }}</span>
       <span><v-icon
         icon="mdi-dots-horizontal"
         color="info"
         size="16"
-      /> Idéal</span>
-      <span class="ml-auto">Début : {{ burndown?.totalPoints }} pts</span>
+      /> {{ $t('tuleap.ui.msg.ideal', 'Idéal') }}</span>
+      <span class="ml-auto">{{ $t('tuleap.ui.msg.start_total_points_pts', 'Début : :total_points pts', { total_points: burndown?.totalPoints }) }}</span>
     </div>
   </div>
 </template>

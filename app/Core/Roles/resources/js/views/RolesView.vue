@@ -84,9 +84,9 @@ function coreDomainLabel(domain: string): string | null {
 }
 function actionLabel(action: string): string {
   const labels: Record<string, string> = {
-    view: t('common.action.view', 'View'),
-    manage: t('common.action.manage', 'Manage'),
-    delete: t('common.action.delete', 'Delete'),
+    view: t('core.common.action.view', 'View'),
+    manage: t('core.common.action.manage', 'Manage'),
+    delete: t('core.common.action.delete', 'Delete'),
   }
   return labels[action] ?? action
 }
@@ -109,7 +109,7 @@ const permissionGroups = computed<PermissionGroup[]>(() => {
     const segments = permission.name.split('.')
     const domain = segments[0] ?? permission.name
     const action = segments.length > 1 ? segments[segments.length - 1] : segments[0]
-    const object = segments.length > 2 ? segments.slice(1, -1).join('.') : (segments.length === 2 ? segments[0] : t('common.msg.general', 'General'))
+    const object = segments.length > 2 ? segments.slice(1, -1).join('.') : (segments.length === 2 ? segments[0] : t('core.common.msg.general', 'General'))
 
     if (!byDomain.has(domain)) byDomain.set(domain, new Map())
     const rows = byDomain.get(domain)!
@@ -289,7 +289,7 @@ async function handleDelete(role: Role): Promise<void> {
       'Delete role ":name"? Users who have it will lose that access. This cannot be undone.',
       { name: role.name },
     ),
-    confirmText: t('common.action.delete', 'Delete'),
+    confirmText: t('core.common.action.delete', 'Delete'),
     color: 'error',
   })
   if (!confirmed) return
@@ -554,7 +554,7 @@ const filteredUsers = computed(() => {
         :append-icon="showRightsOverview ? 'mdi-chevron-up' : 'mdi-chevron-down'"
         @click="showRightsOverview = !showRightsOverview"
       >
-        {{ showRightsOverview ? $t('common.action.hide', 'Hide') : $t('common.action.show', 'Show') }}
+        {{ showRightsOverview ? $t('core.common.action.hide', 'Hide') : $t('core.common.action.show', 'Show') }}
       </v-btn>
     </div>
 
@@ -753,14 +753,14 @@ const filteredUsers = computed(() => {
             variant="text"
             @click="closeDialog"
           >
-            {{ $t('common.action.cancel', 'Cancel') }}
+            {{ $t('core.common.action.cancel', 'Cancel') }}
           </v-btn>
           <v-btn
             color="primary"
             :loading="saving || updating"
             @click="handleSubmit"
           >
-            {{ $t('common.action.submit', 'Submit') }}
+            {{ $t('core.common.action.submit', 'Submit') }}
           </v-btn>
         </v-card-actions>
       </v-card>

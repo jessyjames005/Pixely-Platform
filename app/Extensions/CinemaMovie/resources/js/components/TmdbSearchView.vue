@@ -76,15 +76,15 @@ watch(query, () => load(true), { immediate: true })
   <section class="pixely-movies-search">
     <h1 class="pixely-movies-search__title">
       {{ query
-        ? t('cinema-movie.public.search_results_for', 'Résultats pour « :query »', { query })
-        : t('cinema-movie.public.search', 'Rechercher') }}
+        ? t('cinema-movie.cinema-movie.public.search_results_for', 'Résultats pour « :query »', { query })
+        : t('cinema-movie.cinema-movie.public.search', 'Rechercher') }}
     </h1>
 
     <p
       v-if="!query"
       class="pixely-movies-search__state"
     >
-      {{ t('cinema-movie.public.search_enter_query', 'Saisissez un titre dans la barre de recherche.') }}
+      {{ t('cinema-movie.cinema-movie.public.search_enter_query', 'Saisissez un titre dans la barre de recherche.') }}
     </p>
 
     <p
@@ -92,7 +92,7 @@ watch(query, () => load(true), { immediate: true })
       class="pixely-movies-search__state"
       role="alert"
     >
-      {{ t('cinema-movie.public.search_error', 'La recherche est momentanément indisponible.') }}
+      {{ t('cinema-movie.cinema-movie.public.search_error', 'La recherche est momentanément indisponible.') }}
     </p>
 
     <template v-else>
@@ -100,14 +100,14 @@ watch(query, () => load(true), { immediate: true })
         v-if="!loading && results.length > 0"
         class="pixely-movies-search__count"
       >
-        {{ t('cinema-movie.public.search_results_count', ':count résultats', { count: totalResults }) }}
+        {{ t('cinema-movie.cinema-movie.public.search_results_count', ':count résultats', { count: totalResults }) }}
       </p>
 
       <p
         v-if="!loading && results.length === 0"
         class="pixely-movies-search__state"
       >
-        {{ t('cinema-movie.public.search_empty', 'Aucun film trouvé pour cette recherche.') }}
+        {{ t('cinema-movie.cinema-movie.public.search_empty', 'Aucun film trouvé pour cette recherche.') }}
       </p>
 
       <div class="pixely-movies-search__grid">
@@ -135,7 +135,7 @@ watch(query, () => load(true), { immediate: true })
         class="pixely-movies-search__more"
         @click="loadMore"
       >
-        {{ t('cinema-movie.public.load_more', 'Voir plus') }}
+        {{ t('cinema-movie.cinema-movie.public.load_more', 'Voir plus') }}
       </button>
     </template>
   </section>

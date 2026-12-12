@@ -50,4 +50,7 @@ return [
             'hits_2010_sub' => 'The francophone hits that marked the decade.',
         ],
     ],
+    'state' => [
+        'empty' => 'No tracks available.',
+    ],
 ];

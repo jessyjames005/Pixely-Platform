@@ -42,7 +42,7 @@ function isInternal(href: string): boolean {
 
       <nav
         v-if="items.length"
-        aria-label="Main navigation"
+        :aria-label="$t('core.ui_website.msg.main_navigation', 'Main navigation')"
         class="website-nav d-flex align-center ga-6"
       >
         <template

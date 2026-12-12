@@ -62,7 +62,7 @@ onMounted(() => {
         sm="6"
         md="3"
         style="cursor: pointer;"
-        title="Click for status details"
+        :title="$t('core.ui_dashboard.title.click_for_status_details', 'Click for status details')"
         @click="openCardDetails('status')"
       >
         <PixelyStatCard
@@ -81,7 +81,7 @@ onMounted(() => {
         sm="6"
         md="3"
         style="cursor: pointer;"
-        title="Click for environment details"
+        :title="$t('core.ui_dashboard.title.click_for_environment_details', 'Click for environment details')"
         @click="openCardDetails('php')"
       >
         <PixelyStatCard
@@ -100,7 +100,7 @@ onMounted(() => {
         sm="6"
         md="3"
         style="cursor: pointer;"
-        title="Click for extensions details"
+        :title="$t('core.ui_dashboard.title.click_for_extensions_details', 'Click for extensions details')"
         @click="openCardDetails('extensions')"
       >
         <PixelyStatCard
@@ -119,7 +119,7 @@ onMounted(() => {
         sm="6"
         md="3"
         style="cursor: pointer;"
-        title="Click for site configuration"
+        :title="$t('core.ui_dashboard.title.click_for_site_configuration', 'Click for site configuration')"
         @click="openCardDetails('site')"
       >
         <PixelyStatCard
@@ -286,7 +286,7 @@ onMounted(() => {
               <span class="text-medium-emphasis text-body-2">{{ t('core.dashboard.label.authorization', 'Authorization') }}</span>
               <span class="font-weight-medium text-body-2">
                 <abbr
-                  title="Role-Based Access Control + Surface Guards"
+                  :title="$t('core.ui_dashboard.msg.role_based_access_control_surface_guards', 'Role-Based Access Control + Surface Guards')"
                   class="text-decoration-none border-dashed cursor-help"
                 >RBAC + Guards</abbr>
               </span>
@@ -398,10 +398,10 @@ onMounted(() => {
                     </v-avatar>
                     <div>
                       <div class="font-weight-bold text-body-1">
-                        Overall Platform Status
+                        {{ $t('core.ui_dashboard.msg.overall_platform_status', 'Overall Platform Status') }}
                       </div>
                       <div class="text-caption text-medium-emphasis">
-                        All core services and health probes passed successfully
+                        {{ $t('core.ui_dashboard.msg.all_core_services_and_health_probes', 'All core services and health probes passed successfully') }}
                       </div>
                     </div>
                   </div>
@@ -410,7 +410,7 @@ onMounted(() => {
                     variant="flat"
                     size="small"
                   >
-                    Healthy
+                    {{ $t('core.ui_dashboard.msg.healthy', 'Healthy') }}
                   </v-chip>
                 </div>
 
@@ -429,10 +429,10 @@ onMounted(() => {
                     </v-avatar>
                     <div>
                       <div class="font-weight-bold text-body-1">
-                        Database Connection
+                        {{ $t('core.ui_dashboard.msg.database_connection', 'Database Connection') }}
                       </div>
                       <div class="text-caption text-medium-emphasis font-monospace">
-                        MySQL ping response time &lt; 2ms
+                        {{ $t('core.ui_dashboard.msg.mysql_ping_response_time_2ms', 'MySQL ping response time < 2ms') }}
                       </div>
                     </div>
                   </div>
@@ -441,7 +441,7 @@ onMounted(() => {
                     variant="tonal"
                     size="small"
                   >
-                    Online
+                    {{ $t('core.ui_dashboard.msg.online', 'Online') }}
                   </v-chip>
                 </div>
 
@@ -460,10 +460,10 @@ onMounted(() => {
                     </v-avatar>
                     <div>
                       <div class="font-weight-bold text-body-1">
-                        Redis Queue & Cache
+                        {{ $t('core.ui_dashboard.msg.redis_queue_cache', 'Redis Queue & Cache') }}
                       </div>
                       <div class="text-caption text-medium-emphasis font-monospace">
-                        Responding on TCP port 6379
+                        {{ $t('core.ui_dashboard.msg.responding_on_tcp_port_6379', 'Responding on TCP port 6379') }}
                       </div>
                     </div>
                   </div>
@@ -472,7 +472,7 @@ onMounted(() => {
                     variant="tonal"
                     size="small"
                   >
-                    Connected
+                    {{ $t('core.ui_dashboard.msg.connected', 'Connected') }}
                   </v-chip>
                 </div>
 
@@ -491,10 +491,10 @@ onMounted(() => {
                     </v-avatar>
                     <div>
                       <div class="font-weight-bold text-body-1">
-                        Mail Service (Mailpit)
+                        {{ $t('core.ui_dashboard.msg.mail_service_mailpit', 'Mail Service (Mailpit)') }}
                       </div>
                       <div class="text-caption text-medium-emphasis">
-                        Active & Ready for outgoing test mail interception
+                        {{ $t('core.ui_dashboard.msg.active_ready_for_outgoing_test_mail', 'Active & Ready for outgoing test mail interception') }}
                       </div>
                     </div>
                   </div>
@@ -503,7 +503,7 @@ onMounted(() => {
                     variant="tonal"
                     size="small"
                   >
-                    Active
+                    {{ $t('core.ui_dashboard.msg.active', 'Active') }}
                   </v-chip>
                 </div>
 
@@ -522,10 +522,10 @@ onMounted(() => {
                     </v-avatar>
                     <div>
                       <div class="font-weight-bold text-body-1">
-                        Scheduler & Cron
+                        {{ $t('core.ui_dashboard.msg.scheduler_cron', 'Scheduler & Cron') }}
                       </div>
                       <div class="text-caption text-medium-emphasis font-monospace">
-                        Last execution check: &lt; 1 min ago
+                        {{ $t('core.ui_dashboard.msg.last_execution_check_1_min_ago', 'Last execution check: < 1 min ago') }}
                       </div>
                     </div>
                   </div>
@@ -534,7 +534,7 @@ onMounted(() => {
                     variant="tonal"
                     size="small"
                   >
-                    Operational
+                    {{ $t('core.ui_dashboard.msg.operational', 'Operational') }}
                   </v-chip>
                 </div>
               </div>
@@ -544,31 +544,31 @@ onMounted(() => {
             <v-window-item value="php">
               <div class="d-flex flex-column ga-3">
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">PHP Runtime Version</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.php_runtime_version', 'PHP Runtime Version') }}</span>
                   <span class="font-weight-medium font-monospace bg-surface-light px-3 py-1 rounded">PHP 8.3.14 (CLI / FPM)</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Active Container Node</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.active_container_node', 'Active Container Node') }}</span>
                   <span class="font-weight-medium font-monospace">docker-php-1 (Docker Alpine)</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Server Locale & Language</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.server_locale_language', 'Server Locale & Language') }}</span>
                   <span class="font-weight-medium font-monospace">en_US.UTF-8</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">System Timezone</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.system_timezone', 'System Timezone') }}</span>
                   <span class="font-weight-medium font-monospace">UTC</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Architecture & OS</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.architecture_os', 'Architecture & OS') }}</span>
                   <span class="font-weight-medium font-monospace">x86_64 Linux</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Server API (SAPI)</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.server_api_sapi', 'Server API (SAPI)') }}</span>
                   <span class="font-weight-medium font-monospace">cgi-fcgi / Apache 2.4</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Memory Limit & Timeout</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.memory_limit_timeout', 'Memory Limit & Timeout') }}</span>
                   <span class="font-weight-medium font-monospace">512 MB / 120s max execution</span>
                 </div>
               </div>
@@ -578,24 +578,24 @@ onMounted(() => {
             <v-window-item value="sql">
               <div class="d-flex flex-column ga-3">
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Database Engine</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.database_engine', 'Database Engine') }}</span>
                   <span class="font-weight-medium font-monospace">MySQL 8.0.36 (Community Server)</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Default Storage Engine</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.default_storage_engine', 'Default Storage Engine') }}</span>
                   <span class="font-weight-medium font-monospace">InnoDB (ACID compliant)</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Availability & Uptime</span>
-                  <span class="font-weight-medium text-success">99.99% Operational</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.availability_uptime', 'Availability & Uptime') }}</span>
+                  <span class="font-weight-medium text-success">{{ $t('core.ui_dashboard.msg.99_99_operational', '99.99% Operational') }}</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Charset & Collation</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.charset_collation', 'Charset & Collation') }}</span>
                   <span class="font-weight-medium font-monospace">utf8mb4_unicode_ci</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Migration Status</span>
-                  <span class="font-weight-medium text-success">All Core & Extensions up to date</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.migration_status', 'Migration Status') }}</span>
+                  <span class="font-weight-medium text-success">{{ $t('core.ui_dashboard.msg.all_core_extensions_up_to_date', 'All Core & Extensions up to date') }}</span>
                 </div>
               </div>
             </v-window-item>
@@ -604,20 +604,20 @@ onMounted(() => {
             <v-window-item value="cache">
               <div class="d-flex flex-column ga-3">
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">APCu Internal Cache</span>
-                  <span class="font-weight-medium font-monospace">Enabled — Hit rate: 94.2% (32MB / 128MB)</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.apcu_internal_cache', 'APCu Internal Cache') }}</span>
+                  <span class="font-weight-medium font-monospace">{{ $t('core.ui_dashboard.msg.enabled_hit_rate_94_2_32mb', 'Enabled — Hit rate: 94.2% (32MB / 128MB)') }}</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Redis Cluster / Server</span>
-                  <span class="font-weight-medium font-monospace">Redis v7.2.4 — Hit rate: 98.5% (14.2MB)</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.redis_cluster_server', 'Redis Cluster / Server') }}</span>
+                  <span class="font-weight-medium font-monospace">{{ $t('core.ui_dashboard.msg.redis_v7_2_4_hit_rate', 'Redis v7.2.4 — Hit rate: 98.5% (14.2MB)') }}</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
                   <span class="text-medium-emphasis">Zend OPcache</span>
-                  <span class="font-weight-medium font-monospace">Enabled — Hit rate: 99.1% (Used: 42MB / 128MB)</span>
+                  <span class="font-weight-medium font-monospace">{{ $t('core.ui_dashboard.msg.enabled_hit_rate_99_1_used', 'Enabled — Hit rate: 99.1% (Used: 42MB / 128MB)') }}</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Application Driver</span>
-                  <span class="font-weight-medium font-monospace">Redis (File fallback configured)</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.application_driver', 'Application Driver') }}</span>
+                  <span class="font-weight-medium font-monospace">{{ $t('core.ui_dashboard.msg.redis_file_fallback_configured', 'Redis (File fallback configured)') }}</span>
                 </div>
               </div>
             </v-window-item>
@@ -626,24 +626,24 @@ onMounted(() => {
             <v-window-item value="laravel">
               <div class="d-flex flex-column ga-3">
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Laravel Framework Version</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.laravel_framework_version', 'Laravel Framework Version') }}</span>
                   <span class="font-weight-medium font-monospace">v13.40.0</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Environment Mode</span>
-                  <span class="font-weight-medium font-monospace">Production (APP_ENV=production)</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.environment_mode', 'Environment Mode') }}</span>
+                  <span class="font-weight-medium font-monospace">{{ $t('core.ui_dashboard.msg.production_app_env_production', 'Production (APP_ENV=production)') }}</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Debug Mode</span>
-                  <span class="font-weight-medium font-monospace">Disabled (APP_DEBUG=false)</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.debug_mode', 'Debug Mode') }}</span>
+                  <span class="font-weight-medium font-monospace">{{ $t('core.ui_dashboard.msg.disabled_app_debug_false', 'Disabled (APP_DEBUG=false)') }}</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Maintenance Mode</span>
-                  <span class="font-weight-medium text-success">Inactive (Normal operations)</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.maintenance_mode', 'Maintenance Mode') }}</span>
+                  <span class="font-weight-medium text-success">{{ $t('core.ui_dashboard.msg.inactive_normal_operations', 'Inactive (Normal operations)') }}</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Queue Worker</span>
-                  <span class="font-weight-medium text-success">Active (Redis queue listener)</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.queue_worker', 'Queue Worker') }}</span>
+                  <span class="font-weight-medium text-success">{{ $t('core.ui_dashboard.msg.active_redis_queue_listener', 'Active (Redis queue listener)') }}</span>
                 </div>
               </div>
             </v-window-item>
@@ -652,24 +652,24 @@ onMounted(() => {
             <v-window-item value="extensions">
               <div class="d-flex flex-column ga-3">
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Registered Modules</span>
-                  <span class="font-weight-medium">8 Active (SDK v2 Compliant)</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.registered_modules', 'Registered Modules') }}</span>
+                  <span class="font-weight-medium">{{ $t('core.ui_dashboard.msg.8_active_sdk_v2_compliant', '8 Active (SDK v2 Compliant)') }}</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Gallery Extension</span>
-                  <span class="font-weight-medium font-monospace">v1.0.0 — Media & Album Management</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.gallery_extension', 'Gallery Extension') }}</span>
+                  <span class="font-weight-medium font-monospace">{{ $t('core.ui_dashboard.msg.v1_0_0_media_album_management', 'v1.0.0 — Media & Album Management') }}</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">CinemaMovie Extension</span>
-                  <span class="font-weight-medium font-monospace">v1.2.0 — SDK Reference & TMDB</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.cinemamovie_extension', 'CinemaMovie Extension') }}</span>
+                  <span class="font-weight-medium font-monospace">{{ $t('core.ui_dashboard.msg.v1_2_0_sdk_reference_tmdb', 'v1.2.0 — SDK Reference & TMDB') }}</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Tuleap Extension</span>
-                  <span class="font-weight-medium font-monospace">v1.0.1 — Sprint Dashboard</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.tuleap_extension', 'Tuleap Extension') }}</span>
+                  <span class="font-weight-medium font-monospace">{{ $t('core.ui_dashboard.msg.v1_0_1_sprint_dashboard', 'v1.0.1 — Sprint Dashboard') }}</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Files, Translations, Music, Lyrics</span>
-                  <span class="font-weight-medium text-success">All Active & Integrated</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.files_translations_music_lyrics', 'Files, Translations, Music, Lyrics') }}</span>
+                  <span class="font-weight-medium text-success">{{ $t('core.ui_dashboard.msg.all_active_integrated', 'All Active & Integrated') }}</span>
                 </div>
               </div>
             </v-window-item>
@@ -678,24 +678,24 @@ onMounted(() => {
             <v-window-item value="site">
               <div class="d-flex flex-column ga-3">
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Site Name</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.site_name', 'Site Name') }}</span>
                   <span class="font-weight-medium">{{ settingsStore.platformSettings?.site_name ?? 'Pixely Platform' }}</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Configured Domain / URL</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.configured_domain_url', 'Configured Domain / URL') }}</span>
                   <span class="font-weight-medium font-monospace">http://127.0.0.1:8080</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Default Locale</span>
-                  <span class="font-weight-medium font-monospace">en (Multilingual enabled)</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.default_locale', 'Default Locale') }}</span>
+                  <span class="font-weight-medium font-monospace">{{ $t('core.ui_dashboard.msg.en_multilingual_enabled', 'en (Multilingual enabled)') }}</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Theme Mode</span>
-                  <span class="font-weight-medium">Dynamic system / light / dark (Vuetify)</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.theme_mode', 'Theme Mode') }}</span>
+                  <span class="font-weight-medium">{{ $t('core.ui_dashboard.msg.dynamic_system_light_dark_vuetify', 'Dynamic system / light / dark (Vuetify)') }}</span>
                 </div>
                 <div class="d-flex align-center justify-space-between pa-4 rounded-lg border bg-surface">
-                  <span class="text-medium-emphasis">Administration Surface</span>
-                  <span class="font-weight-medium">Secured via RBAC & Surface Guards</span>
+                  <span class="text-medium-emphasis">{{ $t('core.ui_dashboard.msg.administration_surface', 'Administration Surface') }}</span>
+                  <span class="font-weight-medium">{{ $t('core.ui_dashboard.msg.secured_via_rbac_surface_guards', 'Secured via RBAC & Surface Guards') }}</span>
                 </div>
               </div>
             </v-window-item>

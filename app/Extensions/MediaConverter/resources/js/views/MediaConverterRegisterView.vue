@@ -5,6 +5,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AuthCard from '@core/auth/components/AuthCard.vue'
+import { translate } from '@shared/plugins/i18n'
 
 const router = useRouter()
 const name = ref('')
@@ -16,7 +17,7 @@ const errorMessage = ref('')
 
 async function handleRegister(): Promise<void> {
   if (password.value !== passwordConfirmation.value) {
-    errorMessage.value = 'Les mots de passe ne correspondent pas.'
+    errorMessage.value = translate('media-converter.ui.msg.passwords_do_not_match', 'Les mots de passe ne correspondent pas.')
     return
   }
   loading.value = true
@@ -42,8 +43,8 @@ async function handleRegister(): Promise<void> {
 
 <template>
   <AuthCard
-    title="Créer un compte Pixely Converter"
-    subtitle="Rejoignez votre espace de conversion multimédia."
+    :title="$t('media-converter.ui.title.create_a_pixely_converter_account', 'Créer un compte Pixely Converter')"
+    :subtitle="$t('media-converter.ui.msg.join_your_media_conversion_space', 'Rejoignez votre espace de conversion multimédia.')"
     logo-alt="Pixely Converter"
     brand-eyebrow="PIXELY MEDIA CONVERTER"
     brand-heading="Rapide, sécurisé et sans publicité."
@@ -51,7 +52,7 @@ async function handleRegister(): Promise<void> {
     brand-footer="La conversion multimédia, à portée de clic."
     form-eyebrow="VOTRE ESPACE CONVERSION"
     home-href="/pixely-converter"
-    home-label="Retour à Pixely Converter"
+    :home-label="$t('media-converter.ui.msg.back_to_pixely_converter', 'Retour à Pixely Converter')"
     :accent-color="'#e11d48'"
     :accent-glow-color="'#fb7185'"
   >
@@ -68,14 +69,14 @@ async function handleRegister(): Promise<void> {
       <v-text-field
         v-model="name"
         variant="outlined"
-        label="Nom complet"
+        :label="$t('media-converter.ui.object.form.full_name', 'Nom complet')"
         prepend-inner-icon="mdi-account-outline"
         required
         class="mb-3"
       />
       <v-text-field
         v-model="email"
-        label="Adresse email"
+        :label="$t('media-converter.ui.object.form.email_address', 'Adresse email')"
         type="email"
         variant="outlined"
         prepend-inner-icon="mdi-email-outline"
@@ -84,7 +85,7 @@ async function handleRegister(): Promise<void> {
       />
       <v-text-field
         v-model="password"
-        label="Mot de passe"
+        :label="$t('media-converter.ui.object.form.password', 'Mot de passe')"
         type="password"
         variant="outlined"
         prepend-inner-icon="mdi-lock-outline"
@@ -93,7 +94,7 @@ async function handleRegister(): Promise<void> {
       />
       <v-text-field
         v-model="passwordConfirmation"
-        label="Confirmer le mot de passe"
+        :label="$t('media-converter.ui.object.form.confirm_password', 'Confirmer le mot de passe')"
         type="password"
         variant="outlined"
         prepend-inner-icon="mdi-lock-check-outline"
@@ -110,18 +111,18 @@ async function handleRegister(): Promise<void> {
         :loading="loading"
         class="font-weight-bold mb-4 text-white"
       >
-        S'inscrire
+        {{ $t('media-converter.ui.action.sign_up', 'S\'inscrire') }}
       </v-btn>
     </v-form>
 
     <div class="text-center mt-6">
-      <span class="text-body-2 text-medium-emphasis">Déjà un compte ? </span>
+      <span class="text-body-2 text-medium-emphasis">{{ $t('media-converter.ui.msg.already_have_an_account', 'Déjà un compte ?') }} </span>
       <router-link
         to="/pixely-converter/login"
         class="font-weight-bold text-decoration-none"
         :style="{ color: '#e11d48' }"
       >
-        Se connecter
+        {{ $t('media-converter.ui.action.sign_in', 'Se connecter') }}
       </router-link>
     </div>
   </AuthCard>

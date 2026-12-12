@@ -25,7 +25,7 @@ const emit = defineEmits<{ action: [] }>()
         color="primary"
         @click="emit('action')"
       >
-        {{ $t?.('common.action.view_all', 'View all') }}
+        {{ $t?.('core.common.action.view_all', 'View all') }}
       </v-btn>
     </div>
     <div class="text-body-2 text-medium-emphasis mb-4">

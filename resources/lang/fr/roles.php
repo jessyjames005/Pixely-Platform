@@ -19,6 +19,7 @@ return [
         'add_new_role' => 'Ajouter un rôle',
         'select_all' => 'Tout sélectionner',
         'search_user' => 'Rechercher un utilisateur',
+        'roles_permissions' => 'Rôles et permissions',
     ],
     'msg' => [
         'roles_list_description' => "Un rôle donne accès à un ensemble prédéfini de permissions. Selon le rôle attribué, un administrateur peut accéder à ce dont il a besoin.",

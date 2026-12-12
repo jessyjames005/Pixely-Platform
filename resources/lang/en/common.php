@@ -21,6 +21,11 @@ return [
         'confirm' => 'Confirm',
         'light_mode' => 'Light mode',
         'dark_mode' => 'Dark mode',
+        'forgot_password' => 'Forgot password?',
+        'login' => 'Log in',
+        'resend' => 'Resend',
+        'skip_for_now' => 'Skip for now',
+        'view_all' => 'View all',
     ],
     'msg' => [
         'loading' => 'Loading…',
@@ -31,5 +36,10 @@ return [
     ],
     'tab' => [
         'dashboard' => 'Dashboard',
+    ],
+    'object' => [
+        'password' => [
+            'label' => 'Password',
+        ],
     ],
 ];

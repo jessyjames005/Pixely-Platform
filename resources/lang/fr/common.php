@@ -21,6 +21,11 @@ return [
         'confirm' => 'Confirmer',
         'light_mode' => 'Mode clair',
         'dark_mode' => 'Mode sombre',
+        'forgot_password' => 'Mot de passe oublié ?',
+        'login' => 'Connexion',
+        'resend' => 'Renvoyer',
+        'skip_for_now' => 'Passer pour l\'instant',
+        'view_all' => 'Tout voir',
     ],
     'msg' => [
         'loading' => 'Chargement…',
@@ -31,5 +36,10 @@ return [
     ],
     'tab' => [
         'dashboard' => 'Tableau de bord',
+    ],
+    'object' => [
+        'password' => [
+            'label' => 'Mot de passe',
+        ],
     ],
 ];

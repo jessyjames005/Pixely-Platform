@@ -29,7 +29,7 @@ withDefaults(
           size="14"
           icon="mdi-content-copy"
         />
-        Copy
+        {{ $t('core.ui_design.action.copy', 'Copy') }}
       </v-btn>
     </div>
     <pre

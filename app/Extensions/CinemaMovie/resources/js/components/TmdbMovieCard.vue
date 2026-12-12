@@ -29,7 +29,7 @@ const menuOpen = ref(false)
       </router-link>
       <button
         class="pixely-movies-options-btn"
-        aria-label="Options"
+        :aria-label="$t('cinema-movie.ui.msg.options', 'Options')"
         @click.stop="menuOpen = !menuOpen"
       >
         <v-icon
@@ -47,25 +47,25 @@ const menuOpen = ref(false)
           <v-icon
             icon="mdi-format-list-bulleted"
             size="small"
-          /> {{ t('cinema-movie.public.add_to_list', 'Add to list') }}
+          /> {{ t('cinema-movie.cinema-movie.public.add_to_list', 'Add to list') }}
         </div>
         <div class="pixely-movies-menu-item">
           <v-icon
             icon="mdi-heart"
             size="small"
-          /> {{ t('cinema-movie.public.favorites', 'Favorites') }}
+          /> {{ t('cinema-movie.cinema-movie.public.favorites', 'Favorites') }}
         </div>
         <div class="pixely-movies-menu-item">
           <v-icon
             icon="mdi-bookmark"
             size="small"
-          /> {{ t('cinema-movie.public.watchlist', 'Watchlist') }}
+          /> {{ t('cinema-movie.cinema-movie.public.watchlist', 'Watchlist') }}
         </div>
         <div class="pixely-movies-menu-item">
           <v-icon
             icon="mdi-star"
             size="small"
-          /> {{ t('cinema-movie.public.your_rating', 'Your rating') }}
+          /> {{ t('cinema-movie.cinema-movie.public.your_rating', 'Your rating') }}
         </div>
       </div>
 

@@ -121,14 +121,14 @@ const headers = computed(() => {
               variant="text"
               size="small"
               color="primary"
-              title="Edit record"
+              :title="$t('core.ui_design.msg.edit_record', 'Edit record')"
             />
             <v-btn
               icon="mdi-delete"
               variant="text"
               size="small"
               color="error"
-              title="Delete record"
+              :title="$t('core.ui_design.msg.delete_record', 'Delete record')"
             />
           </div>
         </slot>

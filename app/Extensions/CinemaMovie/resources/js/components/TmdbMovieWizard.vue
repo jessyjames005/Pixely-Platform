@@ -6,6 +6,7 @@
 import { ref, reactive } from 'vue'
 import { useCinemaMovieStore } from '../store/cinema-movie.store'
 import { useNotify } from '@shared/composables/useNotify'
+import { translate } from '@shared/plugins/i18n'
 
 const emit = defineEmits(['close', 'saved'])
 
@@ -70,7 +71,7 @@ async function saveMovie(): void {
       null,
       null,
     )
-    notify.success('Film ajouté avec succès !')
+    notify.success(translate('cinema-movie.ui.msg.movie_added_successfully', 'Film ajouté avec succès !'))
     emit('saved')
     emit('close')
   } catch (err: any) {
@@ -85,7 +86,7 @@ async function saveMovie(): void {
   <div class="pixely-movies-wizard-overlay">
     <div class="pixely-movies-wizard-modal">
       <div class="pixely-movies-wizard-header">
-        <h2>Ajouter un film</h2>
+        <h2>{{ $t('cinema-movie.ui.title.add_a_movie', 'Ajouter un film') }}</h2>
         <button
           class="pixely-movies-close-btn"
           @click="$emit('close')"
@@ -118,37 +119,37 @@ async function saveMovie(): void {
         <div class="pixely-movies-wizard-content">
           <!-- Step 1: Getting Started -->
           <div v-if="currentStep === 1">
-            <h3>Getting Started</h3>
+            <h3>{{ $t('cinema-movie.ui.title.getting_started', 'Getting Started') }}</h3>
             <p class="wizard-desc">
-              Adding a new film on Pixely Movies is simple and easy. If you have any questions about how our editing system works, make sure to read through our contribution bible or stop by the forums.
+              {{ $t('cinema-movie.ui.msg.adding_a_new_film_on_pixely', 'Adding a new film on Pixely Movies is simple and easy. If you have any questions about how our editing system works, make sure to read through our contribution bible or stop by the forums.') }}
             </p>
             <p class="wizard-desc">
-              This form will guide you through the creation process. To get started, click next.
+              {{ $t('cinema-movie.ui.msg.this_form_will_guide_you_through', 'This form will guide you through the creation process. To get started, click next.') }}
             </p>
             <div class="pixely-movies-notice-box">
-              <strong><v-icon icon="mdi-information" /> Please note</strong>
+              <strong><v-icon icon="mdi-information" /> {{ $t('cinema-movie.ui.msg.please_note', 'Please note') }}</strong>
               <ul>
-                <li>You are currently adding a movie in <strong>fr-FR (Français, French - France)</strong>.</li>
-                <li>TV content is not allowed in the movie section.</li>
-                <li>Miniseries are no longer allowed in the movie section.</li>
+                <li>{{ $t('cinema-movie.ui.msg.you_are_currently_adding_a_movie', 'You are currently adding a movie in') }} <strong>fr-FR (Français, French - France)</strong>.</li>
+                <li>{{ $t('cinema-movie.ui.msg.tv_content_is_not_allowed_in', 'TV content is not allowed in the movie section.') }}</li>
+                <li>{{ $t('cinema-movie.ui.msg.miniseries_are_no_longer_allowed_in', 'Miniseries are no longer allowed in the movie section.') }}</li>
               </ul>
             </div>
           </div>
 
           <!-- Step 2: Movie Details -->
           <div v-else-if="currentStep === 2">
-            <h3>Movie Details</h3>
+            <h3>{{ $t('cinema-movie.ui.title.movie_details', 'Movie Details') }}</h3>
             <div class="form-group">
-              <label>Titre d'origine</label>
+              <label>{{ $t('cinema-movie.ui.object.form.original_title', 'Titre d\'origine') }}</label>
               <input
                 v-model="form.originalTitle"
                 type="text"
                 class="pixely-movies-input"
-                placeholder="ex: Inception"
+                :placeholder="$t('cinema-movie.ui.object.form.e_g_inception', 'ex: Inception')"
               >
             </div>
             <div class="form-group">
-              <label>Synopsis (Français)</label>
+              <label>{{ $t('cinema-movie.ui.object.form.synopsis_french', 'Synopsis (Français)') }}</label>
               <textarea
                 v-model="form.frenchOverview"
                 rows="4"
@@ -169,57 +170,57 @@ async function saveMovie(): void {
 
           <!-- Step 3: Verification -->
           <div v-else-if="currentStep === 3">
-            <h3>Verification</h3>
+            <h3>{{ $t('cinema-movie.ui.title.verification', 'Verification') }}</h3>
             <div class="pixely-movies-alert-warning">
-              Vérification des doublons : aucun doublon exact trouvé dans le catalogue pour « {{ form.originalTitle || 'Nouveau film' }} ». Vous pouvez continuer.
+              {{ $t('cinema-movie.ui.msg.duplicate_check_no_exact_duplicate_found', 'Vérification des doublons : aucun doublon exact trouvé dans le catalogue pour « :value ». Vous pouvez continuer.', { value: form.originalTitle || 'Nouveau film' }) }}
             </div>
           </div>
 
           <!-- Step 4: Additional Details -->
           <div v-else-if="currentStep === 4">
-            <h3>Additional Details</h3>
+            <h3>{{ $t('cinema-movie.ui.title.additional_details', 'Additional Details') }}</h3>
             <div class="form-row">
               <div class="form-group">
-                <label>Adult Status?</label>
+                <label>{{ $t('cinema-movie.ui.object.form.adult_status', 'Adult Status?') }}</label>
                 <select
                   v-model="form.adult"
                   class="pixely-movies-input"
                 >
                   <option value="None">
-                    None
+                    {{ $t('cinema-movie.ui.msg.none', 'None') }}
                   </option>
                   <option value="Adult">
-                    Adult
+                    {{ $t('cinema-movie.ui.msg.adult', 'Adult') }}
                   </option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Vidéo ?</label>
+                <label>{{ $t('cinema-movie.ui.object.form.video', 'Vidéo ?') }}</label>
                 <select
                   v-model="form.video"
                   class="pixely-movies-input"
                 >
                   <option value="Non">
-                    Non
+                    {{ $t('cinema-movie.ui.msg.no', 'Non') }}
                   </option>
                   <option value="Oui">
-                    Oui
+                    {{ $t('cinema-movie.ui.msg.yes', 'Oui') }}
                   </option>
                 </select>
               </div>
             </div>
             <div class="form-group">
-              <label>Slogan (Français)</label>
+              <label>{{ $t('cinema-movie.ui.object.form.tagline_french', 'Slogan (Français)') }}</label>
               <input
                 v-model="form.frenchTagline"
                 type="text"
                 class="pixely-movies-input"
-                placeholder="Accroche du film..."
+                :placeholder="$t('cinema-movie.ui.object.form.movie_tagline', 'Accroche du film...')"
               >
             </div>
             <div class="form-row">
               <div class="form-group">
-                <label>Durée (en minutes)</label>
+                <label>{{ $t('cinema-movie.ui.object.form.duration_in_minutes', 'Durée (en minutes)') }}</label>
                 <input
                   v-model.number="form.runtimeMinutes"
                   type="number"
@@ -228,7 +229,7 @@ async function saveMovie(): void {
                 >
               </div>
               <div class="form-group">
-                <label>Budget (in U.S. dollars)</label>
+                <label>{{ $t('cinema-movie.ui.object.form.budget_in_u_s_dollars', 'Budget (in U.S. dollars)') }}</label>
                 <input
                   v-model.number="form.budget"
                   type="number"
@@ -239,7 +240,7 @@ async function saveMovie(): void {
             </div>
             <div class="form-row">
               <div class="form-group">
-                <label>Recette (in U.S. dollars)</label>
+                <label>{{ $t('cinema-movie.ui.object.form.revenue_in_u_s_dollars', 'Recette (in U.S. dollars)') }}</label>
                 <input
                   v-model.number="form.revenue"
                   type="number"
@@ -248,7 +249,7 @@ async function saveMovie(): void {
                 >
               </div>
               <div class="form-group">
-                <label>Page d'accueil du site officiel</label>
+                <label>{{ $t('cinema-movie.ui.object.form.official_website_homepage', 'Page d\'accueil du site officiel') }}</label>
                 <input
                   v-model="form.homepage"
                   type="text"
@@ -261,18 +262,18 @@ async function saveMovie(): void {
 
           <!-- Step 5: Review & Save -->
           <div v-else-if="currentStep === 5">
-            <h3>Review & Save</h3>
+            <h3>{{ $t('cinema-movie.ui.title.review_save', 'Review & Save') }}</h3>
             <table class="review-table">
-              <tr><td><strong>Titre d'origine</strong></td><td>{{ form.originalTitle || '-' }}</td></tr>
-              <tr><td><strong>Synopsis</strong></td><td>{{ form.frenchOverview || '-' }}</td></tr>
+              <tr><td><strong>{{ $t('cinema-movie.ui.msg.original_title', 'Titre d\'origine') }}</strong></td><td>{{ form.originalTitle || '-' }}</td></tr>
+              <tr><td><strong>{{ $t('cinema-movie.ui.msg.synopsis', 'Synopsis') }}</strong></td><td>{{ form.frenchOverview || '-' }}</td></tr>
               <tr><td><strong>IMDB ID</strong></td><td>{{ form.imdbId || '-' }}</td></tr>
-              <tr><td><strong>Adult Status</strong></td><td>{{ form.adult }}</td></tr>
-              <tr><td><strong>Vidéo</strong></td><td>{{ form.video }}</td></tr>
-              <tr><td><strong>Slogan</strong></td><td>{{ form.frenchTagline || '-' }}</td></tr>
-              <tr><td><strong>Durée</strong></td><td>{{ form.runtimeMinutes ? form.runtimeMinutes + ' min' : '-' }}</td></tr>
-              <tr><td><strong>Budget</strong></td><td>{{ form.budget ? '$' + form.budget : '-' }}</td></tr>
-              <tr><td><strong>Recette</strong></td><td>{{ form.revenue ? '$' + form.revenue : '-' }}</td></tr>
-              <tr><td><strong>Page d'accueil</strong></td><td>{{ form.homepage || '-' }}</td></tr>
+              <tr><td><strong>{{ $t('cinema-movie.ui.msg.adult_status', 'Adult Status') }}</strong></td><td>{{ form.adult }}</td></tr>
+              <tr><td><strong>{{ $t('cinema-movie.ui.msg.video', 'Vidéo') }}</strong></td><td>{{ form.video }}</td></tr>
+              <tr><td><strong>{{ $t('cinema-movie.ui.msg.tagline', 'Slogan') }}</strong></td><td>{{ form.frenchTagline || '-' }}</td></tr>
+              <tr><td><strong>{{ $t('cinema-movie.ui.msg.duration', 'Durée') }}</strong></td><td>{{ form.runtimeMinutes ? form.runtimeMinutes + ' min' : '-' }}</td></tr>
+              <tr><td><strong>{{ $t('cinema-movie.ui.msg.budget', 'Budget') }}</strong></td><td>{{ form.budget ? '$' + form.budget : '-' }}</td></tr>
+              <tr><td><strong>{{ $t('cinema-movie.ui.msg.revenue', 'Recette') }}</strong></td><td>{{ form.revenue ? '$' + form.revenue : '-' }}</td></tr>
+              <tr><td><strong>{{ $t('cinema-movie.ui.msg.homepage', 'Page d\'accueil') }}</strong></td><td>{{ form.homepage || '-' }}</td></tr>
             </table>
           </div>
         </div>
@@ -284,14 +285,14 @@ async function saveMovie(): void {
           class="pixely-movies-btn-secondary"
           @click="prevStep"
         >
-          Précédent
+          {{ $t('cinema-movie.ui.action.previous', 'Précédent') }}
         </button>
         <button
           v-if="currentStep < 5"
           class="pixely-movies-btn-primary"
           @click="nextStep"
         >
-          Suivant
+          {{ $t('cinema-movie.ui.action.next', 'Suivant') }}
         </button>
         <button
           v-else

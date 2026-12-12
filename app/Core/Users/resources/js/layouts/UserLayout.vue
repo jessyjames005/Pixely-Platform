@@ -24,11 +24,11 @@ async function logout(): Promise<void> {
           <v-list-item
             to="/"
             prepend-icon="mdi-web"
-            title="Public website"
+            :title="$t('core.ui_users.title.public_website', 'Public website')"
           />
           <v-list-item
             prepend-icon="mdi-logout"
-            title="Log out"
+            :title="$t('core.ui_users.title.log_out', 'Log out')"
             @click="logout"
           />
         </v-list>
@@ -36,7 +36,7 @@ async function logout(): Promise<void> {
     </v-navigation-drawer>
 
     <v-app-bar>
-      <v-app-bar-title>User Space</v-app-bar-title>
+      <v-app-bar-title>{{ $t('core.ui_users.title.user_space', 'User Space') }}</v-app-bar-title>
       <v-spacer />
       <span class="text-body-2 mr-4">{{ authStore.user?.email }}</span>
     </v-app-bar>

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { apiClient } from '@shared/services/apiClient'
+import { translate } from '@shared/plugins/i18n'
 
 export interface UserFavorite {
     id: number
@@ -45,7 +46,7 @@ export const useEngagementStore = defineStore('user-engagement', () => {
             favorites.value = data.data
             favoritePages.value = data.last_page
         } catch (exception) {
-            error.value = exception instanceof Error ? exception.message : 'Unable to load favorites.'
+            error.value = exception instanceof Error ? exception.message : translate('core.ui_users.msg.unable_to_load_favorites', 'Unable to load favorites.')
         } finally {
             loading.value = false
         }
@@ -84,7 +85,7 @@ export const useEngagementStore = defineStore('user-engagement', () => {
             history.value = data.data
             historyPages.value = data.last_page
         } catch (exception) {
-            error.value = exception instanceof Error ? exception.message : 'Unable to load history.'
+            error.value = exception instanceof Error ? exception.message : translate('core.ui_users.msg.unable_to_load_history', 'Unable to load history.')
         } finally {
             loading.value = false
         }

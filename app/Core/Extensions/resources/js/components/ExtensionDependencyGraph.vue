@@ -181,9 +181,9 @@ const svgHeight = computed(() => {
     </svg>
 
     <div class="dependency-graph-legend">
-      <span class="legend-item"><span class="legend-swatch legend-swatch--enabled" /> Enabled</span>
-      <span class="legend-item"><span class="legend-swatch legend-swatch--disabled" /> Disabled</span>
-      <span class="legend-item">Arrow points from a dependent extension to the extension it requires</span>
+      <span class="legend-item"><span class="legend-swatch legend-swatch--enabled" /> {{ $t('core.ui_extensions.msg.enabled', 'Enabled') }}</span>
+      <span class="legend-item"><span class="legend-swatch legend-swatch--disabled" /> {{ $t('core.ui_extensions.msg.disabled', 'Disabled') }}</span>
+      <span class="legend-item">{{ $t('core.ui_extensions.msg.arrow_points_from_a_dependent_extension', 'Arrow points from a dependent extension to the extension it requires') }}</span>
     </div>
   </div>
 </template>

@@ -18,6 +18,7 @@ return [
         'add_new_role' => 'Add New Role',
         'select_all' => 'Select All',
         'search_user' => 'Search user',
+        'roles_permissions' => 'Roles & Permissions',
     ],
     'msg' => [
         'roles_list_description' => 'A role gives access to a predefined set of permissions. Depending on the role assigned, an administrator can access what they need.',

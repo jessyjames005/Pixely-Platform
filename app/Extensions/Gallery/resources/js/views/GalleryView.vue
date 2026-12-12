@@ -10,11 +10,12 @@ import { useGalleryStore } from "../store/gallery.store";
 import type { Photo } from "../models/Photo";
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { PixelyPageHeader } from '@design-system'
+import { translate } from '@shared/plugins/i18n'
 
 const headers = [
   { title: "ID", key: "id", align: "center" as const, sortable: false },
-  { title: "Title", key: "title", sortable: false },
-  { title: "File", key: "filename", sortable: false },
+  { title: translate('gallery.ui.object.form.title', 'Title'), key: "title", sortable: false },
+  { title: translate('gallery.ui.object.form.file', 'File'), key: "filename", sortable: false },
   { title: "", key: "actions", align: "end" as const, sortable: false },
 ];
 
@@ -70,9 +71,9 @@ async function handlePageChange(page: number): Promise<void> {
 
 async function handleDelete(photo: Photo): Promise<void> {
   const confirmed = await confirm({
-    title: "Delete photo",
-    message: `Delete "${photo.title ?? photo.filename}"? This cannot be undone.`,
-    confirmText: "Delete",
+    title: translate('gallery.ui.title.delete_photo', 'Delete photo'),
+    message: translate('gallery.ui.msg.delete_filename_this_cannot_be_undone', 'Delete ":filename"? This cannot be undone.', { filename: photo.title ?? photo.filename }),
+    confirmText: translate('gallery.ui.action.delete', 'Delete'),
   });
 
   if (!confirmed) {
@@ -80,7 +81,7 @@ async function handleDelete(photo: Photo): Promise<void> {
   }
 
   await removePhoto(photo.id);
-  notify.success("Photo deleted.");
+  notify.success(translate('gallery.ui.msg.photo_deleted', 'Photo deleted.'));
   await fetchPhotos(currentPage.value, perPage);
 }
 
@@ -93,7 +94,7 @@ async function handleUpload(): Promise<void> {
   const result = await submitUpload(uploadTitle.value, file);
 
   if (result) {
-    notify.success("Photo uploaded.");
+    notify.success(translate('gallery.ui.msg.photo_uploaded', 'Photo uploaded.'));
     closeDialog();
     currentPage.value = 1;
     await fetchPhotos(1, perPage);
@@ -108,8 +109,8 @@ function displayTitle(photo: Photo): string {
 <template>
   <div class="gallery-view">
     <PixelyPageHeader
-      title="Gallery Manager"
-      description="Manage uploaded photos, albums, EXIF metadata and media assets."
+      :title="$t('gallery.ui.title.gallery_manager', 'Gallery Manager')"
+      :description="$t('gallery.ui.msg.manage_uploaded_photos_albums_exif_metadata', 'Manage uploaded photos, albums, EXIF metadata and media assets.')"
     >
       <template #actions>
         <v-btn
@@ -119,7 +120,7 @@ function displayTitle(photo: Photo): string {
           variant="flat"
           @click="openUploadDialog"
         >
-          Upload photo
+          {{ $t('gallery.ui.action.upload_photo', 'Upload photo') }}
         </v-btn>
       </template>
     </PixelyPageHeader>
@@ -129,14 +130,14 @@ function displayTitle(photo: Photo): string {
       border
     >
       <v-card-title class="d-flex align-center justify-space-between py-3">
-        <span class="text-subtitle-1 font-weight-bold">Photo Library</span>
+        <span class="text-subtitle-1 font-weight-bold">{{ $t('gallery.ui.msg.photo_library', 'Photo Library') }}</span>
         <v-btn
           size="small"
           variant="tonal"
           :loading="loading"
           @click="handlePageChange(currentPage)"
         >
-          Refresh
+          {{ $t('gallery.ui.action.refresh', 'Refresh') }}
         </v-btn>
       </v-card-title>
 
@@ -161,7 +162,7 @@ function displayTitle(photo: Photo): string {
       >
         <template #no-data>
           <p class="text-medium-emphasis py-6">
-            No photos yet. Upload one to get started.
+            {{ $t('gallery.ui.msg.no_photos_yet_upload_one_to', 'No photos yet. Upload one to get started.') }}
           </p>
         </template>
 
@@ -201,16 +202,16 @@ function displayTitle(photo: Photo): string {
       max-width="480"
       persistent
     >
-      <v-card title="Upload a photo">
+      <v-card :title="$t('gallery.ui.title.upload_a_photo', 'Upload a photo')">
         <v-card-text>
           <v-form @submit.prevent="handleUpload">
             <v-text-field
               v-model="uploadTitle"
-              label="Title (optional)"
+              :label="$t('gallery.ui.object.form.title_optional', 'Title (optional)')"
             />
             <v-file-input
               v-model="uploadFile"
-              label="Image"
+              :label="$t('gallery.ui.object.form.image', 'Image')"
               accept="image/*"
               :disabled="uploading"
             />
@@ -231,7 +232,7 @@ function displayTitle(photo: Photo): string {
             variant="text"
             @click="closeDialog"
           >
-            Cancel
+            {{ $t('gallery.ui.action.cancel', 'Cancel') }}
           </v-btn>
           <v-btn
             color="primary"
@@ -239,7 +240,7 @@ function displayTitle(photo: Photo): string {
             :disabled="!getSelectedFile()"
             @click="handleUpload"
           >
-            Upload
+            {{ $t('gallery.ui.action.upload', 'Upload') }}
           </v-btn>
         </v-card-actions>
       </v-card>

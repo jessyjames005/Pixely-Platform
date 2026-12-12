@@ -86,10 +86,10 @@ onMounted(() => store.fetchMembers(store.selectedProjectId))
 
     <div class="mb-4">
       <h1 class="text-h5 font-weight-bold">
-        Équipe &amp; CAF
+        {{ $t('tuleap.ui.title.team_caf', 'Équipe & CAF') }}
       </h1>
       <p class="text-body-2 text-medium-emphasis mt-1">
-        Gérer les membres de la squad et leur disponibilité par sprint
+        {{ $t('tuleap.ui.msg.manage_squad_members_and_their_availability', 'Gérer les membres de la squad et leur disponibilité par sprint') }}
       </p>
     </div>
 
@@ -104,7 +104,7 @@ onMounted(() => store.fetchMembers(store.selectedProjectId))
         >
           <v-card-item>
             <template #title>
-              <span class="text-subtitle-2">Membres de la squad</span>
+              <span class="text-subtitle-2">{{ $t('tuleap.ui.msg.squad_members', 'Membres de la squad') }}</span>
             </template>
             <template #append>
               <v-btn
@@ -115,7 +115,7 @@ onMounted(() => store.fetchMembers(store.selectedProjectId))
                 :loading="importing"
                 @click="importFromProject"
               >
-                Importer depuis le projet
+                {{ $t('tuleap.ui.action.import_from_the_project', 'Importer depuis le projet') }}
               </v-btn>
             </template>
           </v-card-item>
@@ -133,7 +133,7 @@ onMounted(() => store.fetchMembers(store.selectedProjectId))
             <div class="d-flex ga-2 mb-4">
               <v-text-field
                 v-model="newName"
-                label="Nom complet"
+                :label="$t('tuleap.ui.object.form.full_name', 'Nom complet')"
                 density="compact"
                 variant="outlined"
                 hide-details
@@ -141,7 +141,7 @@ onMounted(() => store.fetchMembers(store.selectedProjectId))
               />
               <v-text-field
                 v-model="newUsername"
-                label="Nom Tuleap (optionnel)"
+                :label="$t('tuleap.ui.object.form.tuleap_name_optional', 'Nom Tuleap (optionnel)')"
                 density="compact"
                 variant="outlined"
                 hide-details
@@ -161,7 +161,7 @@ onMounted(() => store.fetchMembers(store.selectedProjectId))
               variant="tonal"
               density="compact"
             >
-              Aucun membre. Ajoute les membres de ta squad.
+              {{ $t('tuleap.ui.msg.no_members_add_your_squad_members', 'Aucun membre. Ajoute les membres de ta squad.') }}
             </v-alert>
 
             <v-list
@@ -192,7 +192,7 @@ onMounted(() => store.fetchMembers(store.selectedProjectId))
                     color="error"
                     @click="removeMember(m.id)"
                   >
-                    Supprimer
+                    {{ $t('tuleap.ui.action.delete', 'Supprimer') }}
                   </v-btn>
                 </template>
               </v-list-item>
@@ -212,7 +212,7 @@ onMounted(() => store.fetchMembers(store.selectedProjectId))
         >
           <v-card-item>
             <template #title>
-              <span class="text-subtitle-2">CAF du sprint</span>
+              <span class="text-subtitle-2">{{ $t('tuleap.ui.msg.sprint_caf', 'CAF du sprint') }}</span>
             </template>
             <template #append>
               <span
@@ -228,7 +228,7 @@ onMounted(() => store.fetchMembers(store.selectedProjectId))
               variant="tonal"
               density="compact"
             >
-              Ajoute d'abord des membres.
+              {{ $t('tuleap.ui.msg.add_members_first', 'Ajoute d\'abord des membres.') }}
             </v-alert>
 
             <template v-else>
@@ -238,8 +238,7 @@ onMounted(() => store.fetchMembers(store.selectedProjectId))
                 density="compact"
                 class="mb-4"
               >
-                Renseigne le nombre de jours disponibles de chaque personne pour ce sprint
-                (sur {{ store.sprintConfig?.working_days ?? 10 }} jours ouvrés).
+                {{ $t('tuleap.ui.msg.enter_each_person_s_available_days', 'Renseigne le nombre de jours disponibles de chaque personne pour ce sprint (sur :value jours ouvrés).', { value: store.sprintConfig?.working_days ?? 10 }) }}
               </v-alert>
 
               <div
@@ -284,7 +283,7 @@ onMounted(() => store.fetchMembers(store.selectedProjectId))
               <div class="d-flex ga-6 mt-2">
                 <div>
                   <div class="text-caption text-medium-emphasis">
-                    Total CAF
+                    {{ $t('tuleap.ui.msg.total_caf', 'Total CAF') }}
                   </div>
                   <div class="text-subtitle-1 font-weight-bold">
                     {{ totalCaf }} j
@@ -292,7 +291,7 @@ onMounted(() => store.fetchMembers(store.selectedProjectId))
                 </div>
                 <div>
                   <div class="text-caption text-medium-emphasis">
-                    Capacité équipe
+                    {{ $t('tuleap.ui.msg.team_capacity', 'Capacité équipe') }}
                   </div>
                   <div class="text-subtitle-1 font-weight-bold">
                     {{ totalCaf }} / {{ (store.members.length * (store.sprintConfig?.working_days ?? 10)).toFixed(0) }} j
@@ -308,7 +307,7 @@ onMounted(() => store.fetchMembers(store.selectedProjectId))
           type="info"
           variant="tonal"
         >
-          Sélectionne un sprint pour configurer le CAF.
+          {{ $t('tuleap.ui.msg.select_a_sprint_to_configure_the', 'Sélectionne un sprint pour configurer le CAF.') }}
         </v-alert>
       </v-col>
     </v-row>

@@ -64,8 +64,8 @@ function handleOAuth(provider: 'google' | 'github'): void {
 
 <template>
   <AuthCard
-    title="Connexion à Pixely Music"
-    subtitle="Connectez-vous pour retrouver votre espace musique."
+    :title="$t('music.ui.title.sign_in_to_pixely_music', 'Connexion à Pixely Music')"
+    :subtitle="$t('music.ui.msg.sign_in_to_access_your_music', 'Connectez-vous pour retrouver votre espace musique.')"
     brand-logo="/brand/extensions/music/logo-dark.svg"
     mobile-logo="/brand/extensions/music/logo-light.svg"
     logo-alt="Pixely Music"
@@ -75,7 +75,7 @@ function handleOAuth(provider: 'google' | 'github'): void {
     brand-footer="La musique, à votre rythme."
     form-eyebrow="VOTRE ESPACE MUSICAL"
     home-href="/pixely-music"
-    home-label="Retour à Pixely Music"
+    :home-label="$t('music.ui.msg.back_to_pixely_music', 'Retour à Pixely Music')"
     :accent-color="extensionAccents.light.music.primary"
     :accent-glow-color="extensionAccents.dark.music.accent"
   >
@@ -92,7 +92,7 @@ function handleOAuth(provider: 'google' | 'github'): void {
       <template v-if="!twoFactorRequired">
         <v-text-field
           v-model="email"
-          label="Adresse email"
+          :label="$t('music.ui.object.form.email_address', 'Adresse email')"
           type="email"
           autocomplete="email"
           variant="outlined"
@@ -102,7 +102,7 @@ function handleOAuth(provider: 'google' | 'github'): void {
         />
         <v-text-field
           v-model="password"
-          label="Mot de passe"
+          :label="$t('music.ui.object.form.password', 'Mot de passe')"
           type="password"
           autocomplete="current-password"
           variant="outlined"
@@ -113,7 +113,7 @@ function handleOAuth(provider: 'google' | 'github'): void {
         <div class="d-flex align-center justify-space-between mb-4 flex-wrap">
           <v-checkbox
             v-model="remember"
-            label="Se souvenir de moi"
+            :label="$t('music.ui.object.form.remember_me', 'Se souvenir de moi')"
             hide-details
             density="compact"
           />
@@ -122,7 +122,7 @@ function handleOAuth(provider: 'google' | 'github'): void {
             class="text-body-2 text-decoration-none"
             :style="{ color: extensionAccents.light.music.primary }"
           >
-            Mot de passe oublié ?
+            {{ $t('music.ui.action.forgot_password', 'Mot de passe oublié ?') }}
           </router-link>
         </div>
       </template>
@@ -133,11 +133,11 @@ function handleOAuth(provider: 'google' | 'github'): void {
           density="compact"
           class="mb-4"
         >
-          Veuillez entrer votre code de vérification à double facteur (2FA / TOTP).
+          {{ $t('music.ui.msg.please_enter_your_two_factor_verification', 'Veuillez entrer votre code de vérification à double facteur (2FA / TOTP).') }}
         </v-alert>
         <v-text-field
           v-model="twoFactorCode"
-          label="Code 2FA (6 chiffres)"
+          :label="$t('music.ui.object.form.2fa_code_6_digits', 'Code 2FA (6 chiffres)')"
           prepend-inner-icon="mdi-shield-check-outline"
           variant="outlined"
           maxlength="6"
@@ -164,14 +164,14 @@ function handleOAuth(provider: 'google' | 'github'): void {
       class="auth-oauth-section mt-4"
     >
       <div class="auth-oauth-divider text-center text-caption text-medium-emphasis mb-3">
-        Ou continuer avec
+        {{ $t('music.ui.msg.or_continue_with', 'Ou continuer avec') }}
       </div>
       <div class="auth-oauth-icons">
         <v-btn
           variant="outlined"
           icon
           class="auth-oauth-icon"
-          aria-label="Continuer avec Google"
+          :aria-label="$t('music.ui.msg.continue_with_google', 'Continuer avec Google')"
           title="Google"
           @click="handleOAuth('google')"
         >
@@ -181,7 +181,7 @@ function handleOAuth(provider: 'google' | 'github'): void {
           variant="outlined"
           icon
           class="auth-oauth-icon"
-          aria-label="Continuer avec GitHub"
+          :aria-label="$t('music.ui.msg.continue_with_github', 'Continuer avec GitHub')"
           title="GitHub"
           @click="handleOAuth('github')"
         >
@@ -191,13 +191,13 @@ function handleOAuth(provider: 'google' | 'github'): void {
     </div>
 
     <div class="text-center mt-6">
-      <span class="text-body-2 text-medium-emphasis">Pas encore de compte ? </span>
+      <span class="text-body-2 text-medium-emphasis">{{ $t('music.ui.msg.no_account_yet', 'Pas encore de compte ?') }} </span>
       <router-link
         to="/pixely-music/register"
         class="font-weight-bold text-decoration-none"
         :style="{ color: extensionAccents.light.music.primary }"
       >
-        S'inscrire
+        {{ $t('music.ui.action.sign_up', 'S\'inscrire') }}
       </router-link>
     </div>
   </AuthCard>

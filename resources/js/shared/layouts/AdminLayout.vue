@@ -309,7 +309,7 @@ async function switchLocale(locale: string): Promise<void> {
           <span
             v-if="!rail"
             class="ml-2 text-medium-emphasis small"
-          >Collapse</span>
+          >{{ $t('core.ui_shared.msg.collapse', 'Collapse') }}</span>
         </div>
       </template>
     </v-navigation-drawer>
@@ -378,7 +378,7 @@ async function switchLocale(locale: string): Promise<void> {
 
       <v-btn
         icon
-        :title="isDark ? t('common.action.light_mode', 'Light mode') : t('common.action.dark_mode', 'Dark mode')"
+        :title="isDark ? t('core.common.action.light_mode', 'Light mode') : t('core.common.action.dark_mode', 'Dark mode')"
         @click="toggleTheme"
       >
         <v-icon :icon="isDark ? 'mdi-white-balance-sunny' : 'mdi-weather-night'" />

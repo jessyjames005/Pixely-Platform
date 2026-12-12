@@ -23,10 +23,10 @@ onMounted(async () => {
           class="text-h4 font-weight-bold mb-1"
           style="color: rgb(var(--v-theme-on-background));"
         >
-          {{ t('cinema-movie.public.title', 'Public Cinema & Screening Agenda') }}
+          {{ t('cinema-movie.cinema-movie.public.title', 'Public Cinema & Screening Agenda') }}
         </h1>
         <p class="text-body-2 text-medium-emphasis">
-          Explore upcoming movie screenings and reserve your seats across available theaters.
+          {{ $t('cinema-movie.ui.msg.explore_upcoming_movie_screenings_and_reserve', 'Explore upcoming movie screenings and reserve your seats across available theaters.') }}
         </p>
       </div>
       <div class="d-flex align-center ga-3 flex-wrap">
@@ -36,14 +36,14 @@ onMounted(async () => {
           density="compact"
           hide-details
           style="max-width: 220px;"
-          :label="t('cinema-movie.public.filter_date', 'Screening date')"
+          :label="t('cinema-movie.cinema-movie.public.filter_date', 'Screening date')"
         />
         <v-btn
           variant="outlined"
           size="small"
           @click="router.push({ name: 'cinema.login' })"
         >
-          Connexion
+          {{ $t('cinema-movie.ui.action.sign_in', 'Connexion') }}
         </v-btn>
         <v-btn
           color="primary"
@@ -51,7 +51,7 @@ onMounted(async () => {
           size="small"
           @click="router.push({ name: 'cinema.register' })"
         >
-          S'inscrire
+          {{ $t('cinema-movie.ui.action.sign_up', 'S\'inscrire') }}
         </v-btn>
       </div>
     </div>
@@ -94,7 +94,7 @@ onMounted(async () => {
               </v-chip>
             </div>
             <div class="text-body-2 text-medium-emphasis">
-              Status: <span class="font-weight-medium text-capitalize">{{ movie.publicationStatus }}</span>
+              {{ $t('cinema-movie.ui.msg.status', 'Status:') }} <span class="font-weight-medium text-capitalize">{{ movie.publicationStatus }}</span>
             </div>
           </v-card-text>
           <v-divider />
@@ -105,7 +105,7 @@ onMounted(async () => {
               block
               prepend-icon="mdi-calendar-clock"
             >
-              {{ t('cinema-movie.public.book_screening', 'View Screenings') }}
+              {{ t('cinema-movie.cinema-movie.public.book_screening', 'View Screenings') }}
             </v-btn>
           </v-card-actions>
         </v-card>

@@ -11,6 +11,7 @@ import { computed, ref, watch } from 'vue'
 import ProjectSprintSelector from '../components/ProjectSprintSelector.vue'
 import BurndownChart from '../components/BurndownChart.vue'
 import { useTuleapStore } from '../store/tuleap.store'
+import { translate } from '@shared/plugins/i18n'
 
 const store = useTuleapStore()
 const burndownError = ref('')
@@ -37,7 +38,7 @@ async function loadBurndown(): Promise<void> {
   burndownError.value = ''
   await store.fetchBurndown(store.selectedMilestoneId)
   if (!store.burndown?.actual?.length) {
-    burndownError.value = 'Aucune donnée de burndown disponible pour ce sprint.'
+    burndownError.value = translate('tuleap.ui.msg.no_burndown_data_available_for_this', 'Aucune donnée de burndown disponible pour ce sprint.')
   }
 }
 
@@ -103,9 +104,9 @@ const dailyCapacity = computed(() => {
 
 const typeColor: Record<string, string> = { story: 'primary', analyse: 'purple', defect: 'error' }
 const typeData = computed(() => [
-  { key: 'story', label: 'Évolution', pts: store.stats?.byType?.story ?? 0, done: store.stats?.byTypeDone?.story ?? 0 },
-  { key: 'analyse', label: 'Analyse', pts: store.stats?.byType?.analyse ?? 0, done: store.stats?.byTypeDone?.analyse ?? 0 },
-  { key: 'defect', label: 'Bug', pts: store.stats?.byType?.defect ?? 0, done: store.stats?.byTypeDone?.defect ?? 0 },
+  { key: 'story', label: translate('tuleap.ui.msg.enhancement', 'Évolution'), pts: store.stats?.byType?.story ?? 0, done: store.stats?.byTypeDone?.story ?? 0 },
+  { key: 'analyse', label: translate('tuleap.ui.msg.analysis_2', 'Analyse'), pts: store.stats?.byType?.analyse ?? 0, done: store.stats?.byTypeDone?.analyse ?? 0 },
+  { key: 'defect', label: translate('tuleap.ui.msg.bug_2', 'Bug'), pts: store.stats?.byType?.defect ?? 0, done: store.stats?.byTypeDone?.defect ?? 0 },
 ])
 
 function pctOf(done: number, pts: number): number {
@@ -120,7 +121,7 @@ function pctOf(done: number, pts: number): number {
     <div class="d-flex align-start justify-space-between mb-4">
       <div>
         <h1 class="text-h5 font-weight-bold">
-          Sprint Review
+          {{ $t('tuleap.ui.title.sprint_review', 'Sprint Review') }}
         </h1>
         <p
           v-if="store.selectedMilestone"
@@ -135,7 +136,7 @@ function pctOf(done: number, pts: number): number {
         :loading="store.loading.stats"
         @click="store.refreshStats()"
       >
-        Actualiser
+        {{ $t('tuleap.ui.action.refresh', 'Actualiser') }}
       </v-btn>
     </div>
 
@@ -144,7 +145,7 @@ function pctOf(done: number, pts: number): number {
       type="info"
       variant="tonal"
     >
-      Sélectionne un sprint ci-dessus.
+      {{ $t('tuleap.ui.msg.select_a_sprint_above', 'Sélectionne un sprint ci-dessus.') }}
     </v-alert>
 
     <template v-else-if="store.stats && store.sprintConfig">
@@ -160,7 +161,7 @@ function pctOf(done: number, pts: number): number {
               md="8"
             >
               <div class="text-caption text-medium-emphasis text-uppercase">
-                Objectif du sprint
+                {{ $t('tuleap.ui.msg.sprint_goal', 'Objectif du sprint') }}
               </div>
               <div class="text-body-1 mt-1">
                 {{ store.sprintConfig.objective || '—' }}
@@ -171,7 +172,7 @@ function pctOf(done: number, pts: number): number {
               md="4"
             >
               <div class="text-caption text-medium-emphasis text-uppercase">
-                Indice de confiance
+                {{ $t('tuleap.ui.msg.confidence_index', 'Indice de confiance') }}
               </div>
               <v-rating
                 :model-value="store.sprintConfig.confidence_index ?? 0"
@@ -202,7 +203,7 @@ function pctOf(done: number, pts: number): number {
           >
             <v-card-text>
               <div class="text-caption text-medium-emphasis text-uppercase">
-                Dossiers terminés
+                {{ $t('tuleap.ui.msg.completed_items', 'Dossiers terminés') }}
               </div>
               <div class="text-h6 font-weight-bold mt-1">
                 {{ doneCount }} / {{ totalCount }}
@@ -229,7 +230,7 @@ function pctOf(done: number, pts: number): number {
           >
             <v-card-text>
               <div class="text-caption text-medium-emphasis text-uppercase">
-                Points done / pris
+                {{ $t('tuleap.ui.msg.points_done_committed', 'Points done / pris') }}
               </div>
               <div class="text-h6 font-weight-bold mt-1">
                 {{ store.stats.done }} / {{ store.stats.total }}
@@ -238,7 +239,7 @@ function pctOf(done: number, pts: number): number {
                 v-if="store.stats.devDone"
                 class="text-caption text-warning"
               >
-                {{ store.stats.devDone }} pts en validation
+                {{ $t('tuleap.ui.msg.dev_done_pts_in_validation', ':dev_done pts en validation', { dev_done: store.stats.devDone }) }}
               </div>
               <v-progress-linear
                 :model-value="donePct"
@@ -264,7 +265,7 @@ function pctOf(done: number, pts: number): number {
           >
             <v-card-text>
               <div class="text-caption text-medium-emphasis text-uppercase">
-                Prédictibilité
+                {{ $t('tuleap.ui.msg.predictability', 'Prédictibilité') }}
               </div>
               <div
                 class="text-h6 font-weight-bold mt-1"
@@ -273,7 +274,7 @@ function pctOf(done: number, pts: number): number {
                 {{ predictability }}%
               </div>
               <div class="text-caption text-medium-emphasis">
-                pts done / pts pris
+                {{ $t('tuleap.ui.msg.pts_done_pts_committed', 'pts done / pts pris') }}
               </div>
             </v-card-text>
           </v-card>
@@ -290,7 +291,7 @@ function pctOf(done: number, pts: number): number {
           >
             <v-card-text>
               <div class="text-caption text-medium-emphasis text-uppercase">
-                Respect engagement
+                {{ $t('tuleap.ui.msg.commitment_kept', 'Respect engagement') }}
               </div>
               <div
                 class="text-h6 font-weight-bold mt-1"
@@ -299,14 +300,14 @@ function pctOf(done: number, pts: number): number {
                 {{ commitmentRespect }}%
               </div>
               <div class="text-caption text-medium-emphasis">
-                tâches début de sprint
+                {{ $t('tuleap.ui.msg.tasks_at_sprint_start', 'tâches début de sprint') }}
                 <v-chip
                   v-if="addedDuringSprintCount > 0"
                   size="x-small"
                   color="warning"
                   variant="tonal"
                 >
-                  +{{ addedDuringSprintCount }} ajoutées
+                  {{ $t('tuleap.ui.msg.added_during_sprint_count_added', '+:added_during_sprint_count ajoutées', { added_during_sprint_count: addedDuringSprintCount }) }}
                 </v-chip>
               </div>
             </v-card-text>
@@ -324,7 +325,7 @@ function pctOf(done: number, pts: number): number {
           >
             <v-card-text>
               <div class="d-flex align-center ga-1 text-caption text-medium-emphasis text-uppercase">
-                Capacité
+                {{ $t('tuleap.ui.msg.capacity', 'Capacité') }}
                 <v-tooltip
                   location="top"
                   max-width="220"
@@ -336,14 +337,14 @@ function pctOf(done: number, pts: number): number {
                       size="14"
                     />
                   </template>
-                  Points terminés ÷ CAF total équipe (somme des jours travaillés de tous les membres).
+                  {{ $t('tuleap.ui.msg.points_completed_total_team_caf_sum', 'Points terminés ÷ CAF total équipe (somme des jours travaillés de tous les membres).') }}
                 </v-tooltip>
               </div>
               <div class="text-h6 font-weight-bold mt-1">
                 {{ dailyCapacity }}
               </div>
               <div class="text-caption text-medium-emphasis">
-                pts/j (done / CAF équipe)
+                {{ $t('tuleap.ui.msg.pts_day_done_team_caf', 'pts/j (done / CAF équipe)') }}
               </div>
             </v-card-text>
           </v-card>
@@ -362,7 +363,7 @@ function pctOf(done: number, pts: number): number {
           >
             <v-card-item>
               <template #title>
-                <span class="text-subtitle-2">Burndown</span>
+                <span class="text-subtitle-2">{{ $t('tuleap.ui.msg.burndown', 'Burndown') }}</span>
               </template>
               <template #append>
                 <v-btn
@@ -402,7 +403,7 @@ function pctOf(done: number, pts: number): number {
           >
             <v-card-item>
               <template #title>
-                <span class="text-subtitle-2">Points par type de tâche</span>
+                <span class="text-subtitle-2">{{ $t('tuleap.ui.msg.points_per_task_type', 'Points par type de tâche') }}</span>
               </template>
             </v-card-item>
             <v-card-text>
@@ -420,7 +421,7 @@ function pctOf(done: number, pts: number): number {
                   >
                     {{ t.label }}
                   </v-chip>
-                  <span class="text-body-2">{{ t.done }} <span class="text-medium-emphasis">/ {{ t.pts }} pts</span></span>
+                  <span class="text-body-2">{{ t.done }} <span class="text-medium-emphasis">{{ $t('tuleap.ui.msg.pts_pts_2', '/ :pts pts', { pts: t.pts }) }}</span></span>
                 </div>
                 <v-progress-linear
                   :model-value="pctOf(t.done, t.pts)"
@@ -440,14 +441,14 @@ function pctOf(done: number, pts: number): number {
       >
         <v-card-item>
           <template #title>
-            <span class="text-subtitle-2">Commentaire</span>
+            <span class="text-subtitle-2">{{ $t('tuleap.ui.msg.comment', 'Commentaire') }}</span>
           </template>
           <template #append>
             <div class="d-flex align-center ga-3">
               <span
                 v-if="commentSaved"
                 class="text-caption text-success"
-              >Enregistré ✓</span>
+              >{{ $t('tuleap.ui.msg.saved', 'Enregistré ✓') }}</span>
               <v-btn
                 size="small"
                 variant="text"
@@ -461,7 +462,7 @@ function pctOf(done: number, pts: number): number {
         <v-card-text v-if="showComment">
           <v-textarea
             v-model="commentDraft"
-            placeholder="Rétrospective, points d'attention, décisions prises…"
+            :placeholder="$t('tuleap.ui.object.form.retrospective_watch_points_decisions_made', 'Rétrospective, points d\'attention, décisions prises…')"
             rows="4"
             variant="outlined"
             density="compact"
@@ -480,7 +481,7 @@ function pctOf(done: number, pts: number): number {
         size="20"
         width="2"
       />
-      Chargement…
+      {{ $t('tuleap.ui.msg.chargement', 'Chargement…') }}
     </div>
   </div>
 </template>

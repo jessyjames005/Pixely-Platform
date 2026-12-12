@@ -23,9 +23,11 @@ return [
         'search_group_translations' => 'Traductions',
         'search_group_other' => 'Autres ressources',
         'admin_page' => 'Page d’administration',
+        'extensions' => 'Extensions',
     ],
     'action' => [
         'open_command_palette' => 'Ouvrir la palette de navigation',
+        'open_navigation' => 'Ouvrir la navigation',
     ],
     'msg' => [
         'empty_search_results' => 'Aucune destination de navigation visible ne correspond à cette recherche.',

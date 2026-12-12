@@ -5,6 +5,8 @@ declare(strict_types=1);
 return [
     'tab' => [
         'extensions' => 'Extensions',
+        'manage' => 'Gérer les extensions',
+        'marketplace' => 'Marketplace',
     ],
     'title' => [
         'extensions_list' => 'Extensions',

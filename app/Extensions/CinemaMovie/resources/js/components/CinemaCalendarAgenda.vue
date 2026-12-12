@@ -20,12 +20,12 @@ const currentDate = ref(new Date().toISOString().slice(0, 10))
 const selectedFilterType = ref<string>('all')
 
 const eventTypes = [
-  { title: t('cinema-movie.event.screening', 'Screening Session'), value: 'screening', color: '#1976D2' },
-  { title: t('cinema-movie.event.meet_and_greet', 'Meet & Greet (Actors)'), value: 'meet_and_greet', color: '#9C27B0' },
-  { title: t('cinema-movie.event.autograph', 'Autograph Session'), value: 'autograph', color: '#2E7D32' },
-  { title: t('cinema-movie.event.masterclass', 'Masterclass & Workshop'), value: 'masterclass', color: '#ED6C02' },
-  { title: t('cinema-movie.event.festival_day', 'Film Festival Day'), value: 'festival_day', color: '#D32F2F' },
-  { title: t('cinema-movie.event.qa', 'Q&A Panel'), value: 'qa', color: '#00838F' },
+  { title: t('cinema-movie.cinema-movie.event.screening', 'Screening Session'), value: 'screening', color: '#1976D2' },
+  { title: t('cinema-movie.cinema-movie.event.meet_and_greet', 'Meet & Greet (Actors)'), value: 'meet_and_greet', color: '#9C27B0' },
+  { title: t('cinema-movie.cinema-movie.event.autograph', 'Autograph Session'), value: 'autograph', color: '#2E7D32' },
+  { title: t('cinema-movie.cinema-movie.event.masterclass', 'Masterclass & Workshop'), value: 'masterclass', color: '#ED6C02' },
+  { title: t('cinema-movie.cinema-movie.event.festival_day', 'Film Festival Day'), value: 'festival_day', color: '#D32F2F' },
+  { title: t('cinema-movie.cinema-movie.event.qa', 'Q&A Panel'), value: 'qa', color: '#00838F' },
 ]
 
 // Mock events for demonstration of Outlook/Google Calendar style schedule
@@ -145,7 +145,7 @@ function saveEvent(): void {
           icon="mdi-calendar-multiselect"
           color="primary"
         />
-        {{ t('cinema-movie.calendar.title', 'Cinema Event & Screening Agenda') }}
+        {{ t('cinema-movie.cinema-movie.calendar.title', 'Cinema Event & Screening Agenda') }}
       </v-toolbar-title>
       <v-spacer />
 
@@ -160,32 +160,32 @@ function saveEvent(): void {
           value="month"
           size="small"
         >
-          {{ t('cinema-movie.calendar.month', 'Month') }}
+          {{ t('cinema-movie.cinema-movie.calendar.month', 'Month') }}
         </v-btn>
         <v-btn
           value="week"
           size="small"
         >
-          {{ t('cinema-movie.calendar.week', 'Week') }}
+          {{ t('cinema-movie.cinema-movie.calendar.week', 'Week') }}
         </v-btn>
         <v-btn
           value="day"
           size="small"
         >
-          {{ t('cinema-movie.calendar.day', 'Day') }}
+          {{ t('cinema-movie.cinema-movie.calendar.day', 'Day') }}
         </v-btn>
         <v-btn
           value="agenda"
           size="small"
         >
-          {{ t('cinema-movie.calendar.agenda', 'Agenda') }}
+          {{ t('cinema-movie.cinema-movie.calendar.agenda', 'Agenda') }}
         </v-btn>
       </v-btn-toggle>
 
       <!-- Event Type Filter -->
       <v-select
         v-model="selectedFilterType"
-        :items="[{ title: t('cinema-movie.calendar.all_events', 'All Event Types'), value: 'all' }, ...eventTypes]"
+        :items="[{ title: t('cinema-movie.cinema-movie.calendar.all_events', 'All Event Types'), value: 'all' }, ...eventTypes]"
         density="compact"
         hide-details
         style="max-width: 200px;"
@@ -197,7 +197,7 @@ function saveEvent(): void {
         prepend-icon="mdi-plus"
         @click="openCreateDialog"
       >
-        {{ t('cinema-movie.calendar.new_event', 'New Event') }}
+        {{ t('cinema-movie.cinema-movie.calendar.new_event', 'New Event') }}
       </v-btn>
     </v-toolbar>
 
@@ -205,7 +205,7 @@ function saveEvent(): void {
     <v-card-text class="pa-4">
       <div class="d-flex align-center justify-space-between mb-4">
         <div class="text-subtitle-1 font-weight-medium">
-          {{ t('cinema-movie.calendar.showing_for', 'Schedule & Appointments') }} — {{ currentDate }}
+          {{ t('cinema-movie.cinema-movie.calendar.showing_for', 'Schedule & Appointments') }} — {{ currentDate }}
         </div>
         <div class="d-flex ga-2 flex-wrap">
           <v-chip
@@ -295,47 +295,47 @@ function saveEvent(): void {
       max-width="640"
       persistent
     >
-      <v-card :title="t('cinema-movie.calendar.add_event_title', 'Schedule Cinema Event / Session')">
+      <v-card :title="t('cinema-movie.cinema-movie.calendar.add_event_title', 'Schedule Cinema Event / Session')">
         <v-card-text>
           <v-form @submit.prevent="saveEvent">
             <v-text-field
               v-model="form.title"
-              :label="t('cinema-movie.event.title', 'Event Title (e.g. Autograph Session with Lead Actor)')"
+              :label="t('cinema-movie.cinema-movie.event.title', 'Event Title (e.g. Autograph Session with Lead Actor)')"
               required
             />
             <v-select
               v-model="form.eventType"
               :items="eventTypes"
-              :label="t('cinema-movie.event.type', 'Event Type')"
+              :label="t('cinema-movie.cinema-movie.event.type', 'Event Type')"
             />
             <div class="d-sm-flex ga-3">
               <v-text-field
                 v-model="form.startDate"
                 type="date"
-                :label="t('cinema-movie.event.date', 'Date')"
+                :label="t('cinema-movie.cinema-movie.event.date', 'Date')"
               />
               <v-text-field
                 v-model="form.startTime"
                 type="time"
-                :label="t('cinema-movie.event.start_time', 'Start Time')"
+                :label="t('cinema-movie.cinema-movie.event.start_time', 'Start Time')"
               />
               <v-text-field
                 v-model="form.endTime"
                 type="time"
-                :label="t('cinema-movie.event.end_time', 'End Time')"
+                :label="t('cinema-movie.cinema-movie.event.end_time', 'End Time')"
               />
             </div>
             <v-text-field
               v-model="form.location"
-              :label="t('cinema-movie.event.location', 'Location / Room (e.g. VIP Lounge A)')"
+              :label="t('cinema-movie.cinema-movie.event.location', 'Location / Room (e.g. VIP Lounge A)')"
             />
             <v-text-field
               v-model="form.participants"
-              :label="t('cinema-movie.event.participants', 'Participants & Guests (Actors, Directors)')"
+              :label="t('cinema-movie.cinema-movie.event.participants', 'Participants & Guests (Actors, Directors)')"
             />
             <v-textarea
               v-model="form.notes"
-              :label="t('cinema-movie.event.notes', 'Notes & Details')"
+              :label="t('cinema-movie.cinema-movie.event.notes', 'Notes & Details')"
               rows="2"
             />
           </v-form>
@@ -346,13 +346,13 @@ function saveEvent(): void {
             variant="text"
             @click="dialogOpen = false"
           >
-            {{ t('common.action.cancel', 'Cancel') }}
+            {{ t('core.common.action.cancel', 'Cancel') }}
           </v-btn>
           <v-btn
             color="primary"
             @click="saveEvent"
           >
-            {{ t('common.action.save', 'Schedule Event') }}
+            {{ t('core.common.action.save', 'Schedule Event') }}
           </v-btn>
         </v-card-actions>
       </v-card>

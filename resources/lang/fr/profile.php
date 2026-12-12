@@ -29,6 +29,7 @@ return [
         'profile_details_subtitle' => 'Gardez à jour les informations associées à votre compte Pixely.',
         'preferences_subtitle' => "Ces réglages sont personnels et n'affectent que votre propre session.",
         'preferences_saved' => 'Préférences enregistrées.',
+        'theme_save_failed' => 'Impossible d\'enregistrer votre préférence de thème. Veuillez réessayer.',
     ],
     'preference' => [
         'locale' => 'Langue',

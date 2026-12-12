@@ -7,11 +7,12 @@ namespace App\Extensions\MediaConverter;
 use App\Core\Extensions\Capabilities\Contracts\ExtensionRoutesInterface;
 use App\Core\Extensions\Contracts\ExtensionInterface;
 use App\Core\Extensions\Manifest\ExtensionManifest;
+use App\Core\Extensions\Translations\ExtensionTranslatableInterface;
 
 /**
  * Provides public media conversion routes while the extension is enabled.
  */
-final class MediaConverterExtension implements ExtensionInterface, ExtensionRoutesInterface
+final class MediaConverterExtension implements ExtensionInterface, ExtensionRoutesInterface, ExtensionTranslatableInterface
 {
     /**
      * Describe the public/API surfaces and file location owned by this extension.
@@ -58,5 +59,13 @@ final class MediaConverterExtension implements ExtensionInterface, ExtensionRout
     public function boot(): void
     {
         // Core owns route registration and extension lifecycle handling.
+    }
+
+    /**
+     * Expose this extension's lang files to the shared translation catalog.
+     */
+    public function translationsPath(): string
+    {
+        return base_path('app/Extensions/MediaConverter/lang');
     }
 }

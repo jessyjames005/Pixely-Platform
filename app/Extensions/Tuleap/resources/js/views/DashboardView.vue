@@ -8,6 +8,7 @@ import StatCard from '../components/StatCard.vue'
 import AlertsPanel from '../components/AlertsPanel.vue'
 import BurndownChart from '../components/BurndownChart.vue'
 import { useTuleapStore } from '../store/tuleap.store'
+import { translate } from '@shared/plugins/i18n'
 
 const store = useTuleapStore()
 const showByPerson = ref(true)
@@ -90,7 +91,7 @@ async function loadBurndown(): Promise<void> {
   burndownError.value = ''
   await store.fetchBurndown(store.selectedMilestoneId)
   if (!store.burndown?.actual?.length) {
-    burndownError.value = 'Aucune donnée de burndown disponible pour ce sprint.'
+    burndownError.value = translate('tuleap.ui.msg.no_burndown_data_available_for_this', 'Aucune donnée de burndown disponible pour ce sprint.')
   }
 }
 
@@ -106,7 +107,7 @@ function refresh(): void {
     <div class="d-flex align-start justify-space-between mb-4">
       <div>
         <h1 class="text-h5 font-weight-bold">
-          Tableau de bord
+          {{ $t('tuleap.ui.title.dashboard', 'Tableau de bord') }}
         </h1>
         <p
           v-if="store.selectedMilestone"
@@ -127,7 +128,7 @@ function refresh(): void {
         :loading="store.loading.stats"
         @click="refresh"
       >
-        Actualiser
+        {{ $t('tuleap.ui.action.refresh', 'Actualiser') }}
       </v-btn>
     </div>
 
@@ -136,7 +137,7 @@ function refresh(): void {
       type="info"
       variant="tonal"
     >
-      Sélectionne un projet et un sprint ci-dessus.
+      {{ $t('tuleap.ui.msg.select_a_project_and_a_sprint', 'Sélectionne un projet et un sprint ci-dessus.') }}
     </v-alert>
 
     <template v-else>
@@ -149,7 +150,7 @@ function refresh(): void {
           size="20"
           width="2"
         />
-        Chargement des données…
+        {{ $t('tuleap.ui.msg.loading_data', 'Chargement des données…') }}
       </div>
 
       <template v-else-if="store.stats">
@@ -160,7 +161,7 @@ function refresh(): void {
             md="3"
           >
             <StatCard
-              label="Points pris"
+              :label="$t('tuleap.ui.object.form.points_committed', 'Points pris')"
               :value="store.stats.total"
               sub="Total du sprint"
               :sub2="addedDuringSprint.count > 0 ? `+${addedDuringSprint.points} pts / +${addedDuringSprint.count} tâche(s) ajoutée(s)` : undefined"
@@ -172,7 +173,7 @@ function refresh(): void {
             md="3"
           >
             <StatCard
-              label="Points done"
+              :label="$t('tuleap.ui.object.form.points_done', 'Points done')"
               :value="store.stats.done"
               :sub="`${progressPct}% du sprint`"
               :sub2="store.stats.devDone ? `${store.stats.devDone} pts en cours de validation` : undefined"
@@ -187,7 +188,7 @@ function refresh(): void {
             md="3"
           >
             <StatCard
-              label="Points restants"
+              :label="$t('tuleap.ui.object.form.remaining_points', 'Points restants')"
               :value="store.stats.total - store.stats.done"
               :sub="daysLeft !== null ? `${daysLeft} jour(s) restant(s)` : ''"
             />
@@ -198,7 +199,7 @@ function refresh(): void {
             md="3"
           >
             <StatCard
-              label="Vélocité sprint"
+              :label="$t('tuleap.ui.object.form.sprint_velocity', 'Vélocité sprint')"
               :value="velocityStr"
               sub="pts / jour / dev"
               tooltip="Points terminés ÷ jours ouvrés écoulés ÷ nb de devs. Reflète le rythme actuel de l'équipe depuis le début du sprint."
@@ -214,7 +215,7 @@ function refresh(): void {
           <v-card-item>
             <template #title>
               <div class="d-flex align-center ga-2">
-                <span class="text-subtitle-2">Alertes</span>
+                <span class="text-subtitle-2">{{ $t('tuleap.ui.msg.alerts', 'Alertes') }}</span>
                 <v-chip
                   v-if="alertCount > 0"
                   size="x-small"
@@ -242,7 +243,7 @@ function refresh(): void {
             >
               <v-card-item>
                 <template #title>
-                  <span class="text-subtitle-2">Burndown</span>
+                  <span class="text-subtitle-2">{{ $t('tuleap.ui.msg.burndown', 'Burndown') }}</span>
                 </template>
                 <template #append>
                   <v-btn
@@ -282,7 +283,7 @@ function refresh(): void {
             >
               <v-card-item>
                 <template #title>
-                  <span class="text-subtitle-2">Par personne</span>
+                  <span class="text-subtitle-2">{{ $t('tuleap.ui.msg.per_person', 'Par personne') }}</span>
                 </template>
                 <template #append>
                   <v-btn
@@ -321,7 +322,7 @@ function refresh(): void {
                       class="mt-1"
                     />
                   </div>
-                  <span class="text-caption text-medium-emphasis flex-shrink-0">{{ Math.round(data.done) }} / {{ Math.round(data.total) }} pts</span>
+                  <span class="text-caption text-medium-emphasis flex-shrink-0">{{ $t('tuleap.ui.msg.value_value_2_pts', ':value / :value_2 pts', { value: Math.round(data.done), value_2: Math.round(data.total) }) }}</span>
                 </div>
               </v-card-text>
             </v-card>

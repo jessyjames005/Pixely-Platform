@@ -1,15 +1,17 @@
-<script setup lang="ts">
+<script setup lang="ts">import { computed } from 'vue'
+
 import { useRoute } from 'vue-router'
+import { translate } from '@shared/plugins/i18n'
 
 const route = useRoute()
 
-const items = [
-  { label: 'Dashboard', icon: 'mdi-view-dashboard-outline', to: '/account' },
-  { label: 'Profile', icon: 'mdi-account-outline', to: '/account/profile' },
-  { label: 'Preferences', icon: 'mdi-cog-outline', to: '/account/preferences' },
-  { label: 'Favorites', icon: 'mdi-heart-outline', to: '/account/favorites' },
-  { label: 'History', icon: 'mdi-history', to: '/account/history' },
-]
+const items = computed(() => [
+  { label: translate('core.ui_users.msg.dashboard', 'Dashboard'), icon: 'mdi-view-dashboard-outline', to: '/account' },
+  { label: translate('core.ui_users.msg.profile', 'Profile'), icon: 'mdi-account-outline', to: '/account/profile' },
+  { label: translate('core.ui_users.msg.preferences', 'Preferences'), icon: 'mdi-cog-outline', to: '/account/preferences' },
+  { label: translate('core.ui_users.msg.favorites', 'Favorites'), icon: 'mdi-heart-outline', to: '/account/favorites' },
+  { label: translate('core.ui_users.msg.history', 'History'), icon: 'mdi-history', to: '/account/history' },
+])
 
 function isActive(to: string): boolean {
   return route.path === to || (to !== '/account' && route.path.startsWith(`${to}/`))

@@ -6,6 +6,7 @@ import { ApiClientError } from '@shared/services/apiClient'
 import { PixelyPageHeader } from '@design-system'
 import { useNotify } from '@shared/composables/useNotify'
 import { useConfirmDialog } from '@shared/composables/useConfirmDialog'
+import { translate } from '@shared/plugins/i18n'
 
 const store = useWebsiteStore()
 const notify = useNotify()
@@ -50,14 +51,14 @@ async function save(): Promise<void> {
   try {
     if (editing.value) {
       await store.updateMenu(editing.value.id, form.value)
-      notify.success('Menu updated successfully.')
+      notify.success(translate('core.ui_website.msg.menu_updated_successfully', 'Menu updated successfully.'))
     } else {
       await store.createMenu(form.value)
-      notify.success('Menu created successfully.')
+      notify.success(translate('core.ui_website.msg.menu_created_successfully', 'Menu created successfully.'))
     }
     dialog.value = false
   } catch (cause) {
-    error.value = cause instanceof ApiClientError ? cause.message : 'Unable to save the menu.'
+    error.value = cause instanceof ApiClientError ? cause.message : translate('core.ui_website.msg.unable_to_save_the_menu', 'Unable to save the menu.')
   } finally {
     saving.value = false
   }
@@ -65,17 +66,17 @@ async function save(): Promise<void> {
 
 async function remove(menu: WebsiteMenu): Promise<void> {
   const confirmed = await confirm({
-    title: 'Delete menu',
-    message: `Delete “${menu.name}”? This cannot be undone.`,
-    confirmText: 'Delete',
+    title: translate('core.ui_website.title.delete_menu', 'Delete menu'),
+    message: translate('core.ui_website.msg.delete_name_this_cannot_be_undone', 'Delete “:name”? This cannot be undone.', { name: menu.name }),
+    confirmText: translate('core.ui_website.action.delete', 'Delete'),
   })
   if (!confirmed) return
 
   try {
     await store.deleteMenu(menu.id)
-    notify.success('Menu deleted.')
+    notify.success(translate('core.ui_website.msg.menu_deleted', 'Menu deleted.'))
   } catch (cause) {
-    error.value = cause instanceof ApiClientError ? cause.message : 'Unable to delete the menu.'
+    error.value = cause instanceof ApiClientError ? cause.message : translate('core.ui_website.msg.unable_to_delete_the_menu', 'Unable to delete the menu.')
   }
 }
 
@@ -85,8 +86,8 @@ onMounted(() => store.fetchMenus())
 <template>
   <section class="website-menus-view">
     <PixelyPageHeader
-      title="Website menus"
-      description="Manage public navigation menus, hierarchy and structured menu items."
+      :title="$t('core.ui_website.title.website_menus', 'Website menus')"
+      :description="$t('core.ui_website.msg.manage_public_navigation_menus_hierarchy_and', 'Manage public navigation menus, hierarchy and structured menu items.')"
     >
       <template #actions>
         <v-btn
@@ -95,7 +96,7 @@ onMounted(() => store.fetchMenus())
           variant="flat"
           @click="openCreate"
         >
-          New menu
+          {{ $t('core.ui_website.action.new_menu', 'New menu') }}
         </v-btn>
       </template>
     </PixelyPageHeader>
@@ -126,7 +127,7 @@ onMounted(() => store.fetchMenus())
             {{ menu.name }}
           </v-card-title>
           <v-card-subtitle class="text-caption">
-            Code: {{ menu.code }}
+            {{ $t('core.ui_website.msg.code_code', 'Code: :code', { code: menu.code }) }}
           </v-card-subtitle>
           <v-card-text>
             <v-list density="compact">
@@ -144,7 +145,7 @@ onMounted(() => store.fetchMenus())
               </v-list-item>
               <v-list-item
                 v-if="menu.items.length === 0"
-                title="No items configured"
+                :title="$t('core.ui_website.title.no_items_configured', 'No items configured')"
                 class="text-medium-emphasis"
               />
             </v-list>
@@ -156,7 +157,7 @@ onMounted(() => store.fetchMenus())
               size="small"
               @click="openEdit(menu)"
             >
-              Edit
+              {{ $t('core.ui_website.action.edit', 'Edit') }}
             </v-btn>
             <v-spacer />
             <v-btn
@@ -185,7 +186,7 @@ onMounted(() => store.fetchMenus())
             >
               <v-text-field
                 v-model="form.name"
-                label="Name"
+                :label="$t('core.ui_website.object.form.name', 'Name')"
                 density="compact"
                 variant="outlined"
               />
@@ -196,14 +197,14 @@ onMounted(() => store.fetchMenus())
             >
               <v-text-field
                 v-model="form.code"
-                label="Code"
+                :label="$t('core.ui_website.object.form.code', 'Code')"
                 density="compact"
                 variant="outlined"
               />
             </v-col>
           </v-row>
           <div class="d-flex align-center mb-2 mt-4">
-            <span class="text-subtitle-1 font-weight-medium">Menu Items</span>
+            <span class="text-subtitle-1 font-weight-medium">{{ $t('core.ui_website.msg.menu_items', 'Menu Items') }}</span>
             <v-spacer />
             <v-btn
               size="small"
@@ -212,7 +213,7 @@ onMounted(() => store.fetchMenus())
               color="primary"
               @click="addItem"
             >
-              Add item
+              {{ $t('core.ui_website.action.add_item', 'Add item') }}
             </v-btn>
           </div>
           <v-card
@@ -228,7 +229,7 @@ onMounted(() => store.fetchMenus())
               >
                 <v-text-field
                   v-model="item.title"
-                  label="Title"
+                  :label="$t('core.ui_website.object.form.title', 'Title')"
                   density="compact"
                   variant="outlined"
                   hide-details
@@ -240,7 +241,7 @@ onMounted(() => store.fetchMenus())
               >
                 <v-select
                   v-model="item.type"
-                  label="Type"
+                  :label="$t('core.ui_website.object.form.type', 'Type')"
                   :items="['page', 'extension', 'external']"
                   density="compact"
                   variant="outlined"
@@ -253,7 +254,7 @@ onMounted(() => store.fetchMenus())
               >
                 <v-text-field
                   v-model="item.targetUrl"
-                  label="Target URL"
+                  :label="$t('core.ui_website.object.form.target_url', 'Target URL')"
                   density="compact"
                   variant="outlined"
                   hide-details
@@ -266,7 +267,7 @@ onMounted(() => store.fetchMenus())
               >
                 <v-switch
                   v-model="item.active"
-                  label="Active"
+                  :label="$t('core.ui_website.object.form.active', 'Active')"
                   density="compact"
                   hide-details
                 />
@@ -287,14 +288,14 @@ onMounted(() => store.fetchMenus())
             variant="text"
             @click="dialog = false"
           >
-            Cancel
+            {{ $t('core.ui_website.action.cancel', 'Cancel') }}
           </v-btn>
           <v-btn
             color="primary"
             :loading="saving"
             @click="save"
           >
-            Save
+            {{ $t('core.ui_website.action.save', 'Save') }}
           </v-btn>
         </v-card-actions>
       </v-card>

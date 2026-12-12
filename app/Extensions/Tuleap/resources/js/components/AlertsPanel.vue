@@ -5,6 +5,7 @@
 import { computed } from 'vue'
 import AvatarStack from './AvatarStack.vue'
 import type { SprintAlerts } from '../models/tuleap'
+import { translate } from '@shared/plugins/i18n'
 
 const props = defineProps<{ alerts: SprintAlerts | null | undefined }>()
 
@@ -24,11 +25,11 @@ const groups = computed(() => {
   const a = props.alerts
   if (!a) return []
   return [
-    { key: 'stale', title: 'Tâches sans évolution depuis +3j', icon: 'mdi-alert-circle-outline', color: 'warning', items: a.stale, showDays: true },
-    { key: 'noPoints', title: 'Sans points attribués', icon: 'mdi-close-circle-outline', color: 'error', items: a.noPoints, showDays: false },
-    { key: 'noAssignee', title: 'Sans personne assignée', icon: 'mdi-account-question-outline', color: 'info', items: a.noAssignee, showDays: false },
-    { key: 'analyseOrpheline', title: 'Analyse terminée sans tâche de réalisation', icon: 'mdi-magnify', color: 'warning', items: a.analyseOrpheline, showDays: false },
-    { key: 'noGitlab', title: 'Terminé sans lien GitLab (branche ou MR)', icon: 'mdi-source-branch', color: 'purple', items: a.noGitlab, showDays: false },
+    { key: 'stale', title: translate('tuleap.ui.title.tasks_with_no_progress_for_3', 'Tâches sans évolution depuis +3j'), icon: 'mdi-alert-circle-outline', color: 'warning', items: a.stale, showDays: true },
+    { key: 'noPoints', title: translate('tuleap.ui.title.no_points_assigned', 'Sans points attribués'), icon: 'mdi-close-circle-outline', color: 'error', items: a.noPoints, showDays: false },
+    { key: 'noAssignee', title: translate('tuleap.ui.title.no_one_assigned', 'Sans personne assignée'), icon: 'mdi-account-question-outline', color: 'info', items: a.noAssignee, showDays: false },
+    { key: 'analyseOrpheline', title: translate('tuleap.ui.title.analysis_completed_without_an_implementation', 'Analyse terminée sans tâche de réalisation'), icon: 'mdi-magnify', color: 'warning', items: a.analyseOrpheline, showDays: false },
+    { key: 'noGitlab', title: translate('tuleap.ui.title.done_without_a_gitlab_link_branch', 'Terminé sans lien GitLab (branche ou MR)'), icon: 'mdi-source-branch', color: 'purple', items: a.noGitlab, showDays: false },
   ].filter((g) => (g.items?.length ?? 0) > 0)
 })
 
@@ -54,7 +55,7 @@ function trackerColor(type: string): string {
       size="32"
       class="mb-2"
     />
-    Aucune alerte
+    {{ $t('tuleap.ui.msg.no_alerts', 'Aucune alerte') }}
   </div>
 
   <div v-else>

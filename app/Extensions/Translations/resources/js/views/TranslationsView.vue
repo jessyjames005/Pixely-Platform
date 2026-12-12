@@ -7,6 +7,7 @@ import { useApi } from '@shared/composables/useApi'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { useNotify } from '@shared/composables/useNotify'
 import { useTranslationsStore } from '../store/translations.store'
+import { translate } from '@shared/plugins/i18n'
 
 const translationsStore = useTranslationsStore()
 const authStore = useAuthStore()
@@ -60,7 +61,7 @@ async function handleSave(): Promise<void> {
   await submitSave(selectedGroup.value, editableValues.value)
 
   if (!saveError.value) {
-    notify.success('Translations saved.')
+    notify.success(translate('translations.ui.msg.translations_saved', 'Translations saved.'))
     await fetchGroup(selectedGroup.value, referenceLocale.value)
   }
 }
@@ -69,7 +70,7 @@ async function handleSave(): Promise<void> {
 <template>
   <div>
     <h1 class="text-h5 mb-4">
-      Translations
+      {{ $t('translations.ui.title.translations', 'Translations') }}
     </h1>
 
     <v-card class="mb-4">
@@ -78,7 +79,7 @@ async function handleSave(): Promise<void> {
           <v-select
             v-model="selectedModule"
             :items="moduleOptions"
-            label="Module"
+            :label="$t('translations.ui.object.form.module', 'Module')"
             density="compact"
             style="max-width: 220px"
             hide-details
@@ -86,7 +87,7 @@ async function handleSave(): Promise<void> {
           <v-select
             v-model="targetLocale"
             :items="localeOptions"
-            label="Language"
+            :label="$t('translations.ui.object.form.language', 'Language')"
             density="compact"
             style="max-width: 160px"
             hide-details
@@ -95,7 +96,7 @@ async function handleSave(): Promise<void> {
           <v-select
             v-model="referenceLocale"
             :items="localeOptions"
-            label="Reference"
+            :label="$t('translations.ui.object.form.reference', 'Reference')"
             density="compact"
             style="max-width: 160px"
             hide-details
@@ -123,7 +124,7 @@ async function handleSave(): Promise<void> {
               v-if="loadingGroups"
               class="px-4 py-2 text-caption text-medium-emphasis"
             >
-              Loading…
+              {{ $t('translations.ui.msg.loading', 'Loading…') }}
             </p>
             <v-list-item
               v-for="group in translationsStore.groups"
@@ -147,8 +148,7 @@ async function handleSave(): Promise<void> {
             <div class="d-flex align-center justify-space-between mb-2">
               <span class="text-subtitle-1 font-weight-medium">{{ translationsStore.current.group }}</span>
               <span class="text-body-2 text-medium-emphasis">
-                {{ Math.round(translationsStore.current.completion) }}% complete
-                ({{ targetLocale }} vs {{ referenceLocale }})
+                {{ $t('translations.ui.msg.value_complete_target_locale_vs_reference', ':value% complete (:target_locale vs :reference_locale)', { value: Math.round(translationsStore.current.completion), target_locale: targetLocale, reference_locale: referenceLocale }) }}
               </span>
             </div>
 
@@ -160,7 +160,7 @@ async function handleSave(): Promise<void> {
             />
 
             <p v-if="loadingGroup">
-              Loading entries…
+              {{ $t('translations.ui.msg.loading_entries', 'Loading entries…') }}
             </p>
 
             <div
@@ -169,9 +169,9 @@ async function handleSave(): Promise<void> {
             >
               <div class="translation-grid__header">
                 <span />
-                <span>Key</span>
-                <span>Reference ({{ referenceLocale }})</span>
-                <span>Translation ({{ targetLocale }})</span>
+                <span>{{ $t('translations.ui.msg.key', 'Key') }}</span>
+                <span>{{ $t('translations.ui.msg.reference_reference_locale', 'Reference (:reference_locale)', { reference_locale: referenceLocale }) }}</span>
+                <span>{{ $t('translations.ui.msg.translation_target_locale', 'Translation (:target_locale)', { target_locale: targetLocale }) }}</span>
               </div>
 
               <div
@@ -224,14 +224,14 @@ async function handleSave(): Promise<void> {
               :loading="saving"
               @click="handleSave"
             >
-              Save
+              {{ $t('translations.ui.action.save', 'Save') }}
             </v-btn>
           </v-card-actions>
         </v-card>
 
         <v-card v-else-if="!loadingGroups">
           <v-card-text class="text-medium-emphasis">
-            Select a category on the left.
+            {{ $t('translations.ui.msg.select_a_category_on_the_left', 'Select a category on the left.') }}
           </v-card-text>
         </v-card>
       </v-col>

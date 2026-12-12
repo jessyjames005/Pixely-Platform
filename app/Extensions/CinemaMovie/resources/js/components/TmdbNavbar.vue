@@ -32,11 +32,11 @@ function goSearch(query: string): void {
 }
 
 const navLinks = computed(() => [
-  { label: t('cinema-movie.public.films', 'Films'), to: '/pixely-movies' },
-  { label: t('cinema-movie.public.tv_shows', 'TV Shows'), to: '/pixely-movies' },
-  { label: t('cinema-movie.public.people', 'Artistes'), to: '/pixely-movies/people' },
-  { label: t('cinema-movie.public.awards', 'Awards'), to: '/pixely-movies' },
-  { label: t('cinema-movie.public.more', 'More'), to: '/pixely-movies' },
+  { label: t('cinema-movie.cinema-movie.public.films', 'Films'), to: '/pixely-movies' },
+  { label: t('cinema-movie.cinema-movie.public.tv_shows', 'TV Shows'), to: '/pixely-movies' },
+  { label: t('cinema-movie.cinema-movie.public.people', 'Artistes'), to: '/pixely-movies/people' },
+  { label: t('cinema-movie.cinema-movie.public.awards', 'Awards'), to: '/pixely-movies' },
+  { label: t('cinema-movie.cinema-movie.public.more', 'More'), to: '/pixely-movies' },
 ])
 </script>
 
@@ -47,7 +47,7 @@ const navLinks = computed(() => [
     extension-name="Movies"
     extension-accent="#032541"
     :nav-links="navLinks"
-    :search-placeholder="t('cinema-movie.public.search_placeholder', 'Rechercher un film...')"
+    :search-placeholder="t('cinema-movie.cinema-movie.public.search_placeholder', 'Rechercher un film...')"
     @search="goSearch"
     :is-authenticated="Boolean(authStore.user)"
     :user-name="authStore.user?.name"
@@ -60,15 +60,15 @@ const navLinks = computed(() => [
     <template #actions>
       <button
         class="pixely-movies-icon-btn"
-        aria-label="Add Movie"
-        title="Ajouter un film"
+        :aria-label="$t('cinema-movie.ui.msg.add_movie', 'Add Movie')"
+        :title="$t('cinema-movie.ui.msg.add_a_movie', 'Ajouter un film')"
         @click="emit('open-wizard')"
       >
         <v-icon icon="mdi-plus" />
       </button>
       <button
         class="pixely-movies-icon-btn"
-        aria-label="Notifications"
+        :aria-label="$t('cinema-movie.ui.msg.notifications', 'Notifications')"
       >
         <v-icon icon="mdi-bell" />
       </button>

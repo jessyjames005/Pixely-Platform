@@ -122,7 +122,7 @@ watch(() => props.tmdbId, loadMovie, { immediate: true })
       v-if="loading"
       class="pixely-movies-detail-state"
     >
-      <p>Chargement…</p>
+      <p>{{ $t('cinema-movie.ui.msg.chargement', 'Chargement…') }}</p>
     </div>
 
     <!-- Not found state -->
@@ -133,13 +133,13 @@ watch(() => props.tmdbId, loadMovie, { immediate: true })
       <p class="pixely-movies-detail-404">
         404
       </p>
-      <h1>Film introuvable</h1>
-      <p>Ce film n'existe pas ou n'est pas disponible.</p>
+      <h1>{{ $t('cinema-movie.ui.title.movie_not_found', 'Film introuvable') }}</h1>
+      <p>{{ $t('cinema-movie.ui.msg.this_movie_does_not_exist_or', 'Ce film n\'existe pas ou n\'est pas disponible.') }}</p>
       <router-link
         to="/pixely-movies"
         class="pixely-movies-back-link"
       >
-        Retour à l'accueil
+        {{ $t('cinema-movie.ui.action.back_to_home', 'Retour à l\'accueil') }}
       </router-link>
     </div>
 
@@ -201,10 +201,10 @@ watch(() => props.tmdbId, loadMovie, { immediate: true })
                   class="pixely-movies-score-circle"
                 >
                   <span class="score-num">{{ Math.round(movie.vote_average * 10) }}%</span>
-                  <span class="score-label">Score d'évaluation</span>
+                  <span class="score-label">{{ $t('cinema-movie.ui.msg.rating_score', 'Score d\'évaluation') }}</span>
                 </div>
                 <button class="pixely-movies-trailer-btn">
-                  <v-icon icon="mdi-play" /> Bande-annonce
+                  <v-icon icon="mdi-play" /> {{ $t('cinema-movie.ui.action.trailer', 'Bande-annonce') }}
                 </button>
               </div>
 
@@ -216,7 +216,7 @@ watch(() => props.tmdbId, loadMovie, { immediate: true })
               </div>
 
               <div class="pixely-movies-overview-section">
-                <h3>Synopsis</h3>
+                <h3>{{ $t('cinema-movie.ui.title.synopsis', 'Synopsis') }}</h3>
                 <p>{{ movie.overview || "Aucun synopsis disponible." }}</p>
               </div>
 
@@ -231,7 +231,7 @@ watch(() => props.tmdbId, loadMovie, { immediate: true })
                 >
                   <strong>{{ director.name }}</strong>
                   <div class="crew-role">
-                    Réalisateur
+                    {{ $t('cinema-movie.ui.msg.director', 'Réalisateur') }}
                   </div>
                 </div>
                 <div

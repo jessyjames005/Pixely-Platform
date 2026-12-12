@@ -51,7 +51,7 @@ const publicSites = [
       <RouterLink
         class="site-directory__brand"
         to="/"
-        aria-label="Pixely Platform, accueil"
+        :aria-label="$t('core.ui_home.msg.pixely_platform_home', 'Pixely Platform, accueil')"
       >
         <PixelyLogo
           width="176"
@@ -61,11 +61,11 @@ const publicSites = [
       </RouterLink>
       <nav
         class="site-directory__nav"
-        aria-label="Navigation principale"
+        :aria-label="$t('core.ui_home.msg.main_navigation', 'Navigation principale')"
       >
         <a href="#sites">{{ t('core.home.nav.public_sites', 'Sites publics') }}</a>
         <RouterLink to="/login">
-          {{ t('core.auth.action.login', 'Connexion') }}
+          {{ t('core.auth.action.sign_in', 'Connexion') }}
         </RouterLink>
         <RouterLink
           class="site-directory__admin"

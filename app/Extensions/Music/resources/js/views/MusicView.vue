@@ -9,6 +9,7 @@ import { useConfirmDialog } from '@shared/composables/useConfirmDialog'
 import { useNotify } from '@shared/composables/useNotify'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import MusicCatalogGrid from '../components/MusicCatalogGrid.vue'
+import { translate } from '@shared/plugins/i18n'
 
 const authStore = useAuthStore()
 const notify = useNotify()
@@ -35,13 +36,13 @@ const userForm = reactive({
   status: 'active',
 })
 
-const userHeaders = [
-  { title: 'Nom', key: 'name' },
-  { title: 'Email', key: 'email' },
-  { title: 'Rôle', key: 'role' },
-  { title: 'Statut', key: 'status' },
-  { title: 'Actions', key: 'actions', align: 'end' as const, sortable: false },
-]
+const userHeaders = computed(() => [
+  { title: translate('music.ui.object.form.name_2', 'Nom'), key: 'name' },
+  { title: translate('music.ui.object.form.email_2', 'Email'), key: 'email' },
+  { title: translate('music.ui.object.form.role_2', 'Rôle'), key: 'role' },
+  { title: translate('music.ui.object.form.status_2', 'Statut'), key: 'status' },
+  { title: translate('music.ui.object.form.actions', 'Actions'), key: 'actions', align: 'end' as const, sortable: false },
+])
 
 async function fetchData(): Promise<void> {
   loading.value = true
@@ -109,22 +110,22 @@ async function saveUser(): Promise<void> {
   })
 
   if (res.ok) {
-    notify.success('Utilisateur enregistré avec succès.')
+    notify.success(translate('music.ui.msg.user_saved_successfully', 'Utilisateur enregistré avec succès.'))
     userDialogOpen.value = false
     await fetchData()
   } else {
-    notify.error('Erreur lors de l\'enregistrement de l\'utilisateur.')
+    notify.error(translate('music.ui.msg.error_while_saving_the_user', 'Erreur lors de l\'enregistrement de l\'utilisateur.'))
   }
 }
 
 async function deleteUser(user: any): Promise<void> {
-  if (!await confirm({ title: 'Supprimer l\'utilisateur', message: `Supprimer ${user.attributes?.name || user.name} ?`, confirmText: 'Supprimer' })) return
+  if (!await confirm({ title: translate('music.ui.title.delete_user', 'Supprimer l\'utilisateur'), message: translate('music.ui.msg.delete_name', 'Supprimer :name ?', { name: user.attributes?.name || user.name }), confirmText: translate('music.ui.action.delete', 'Supprimer') })) return
   const res = await fetch(`/api/v1/music-users/${user.id}`, {
     method: 'DELETE',
     headers: { 'Accept': 'application/vnd.api+json' },
   })
   if (res.ok) {
-    notify.success('Utilisateur supprimé.')
+    notify.success(translate('music.ui.msg.user_deleted', 'Utilisateur supprimé.'))
     await fetchData()
   }
 }
@@ -146,7 +147,7 @@ onMounted(() => {
         size="small"
         @click="fetchData"
       >
-        Actualiser
+        {{ $t('music.ui.action.refresh', 'Actualiser') }}
       </v-btn>
     </div>
 
@@ -156,19 +157,19 @@ onMounted(() => {
       class="mb-4"
     >
       <v-tab value="tracks">
-        Morceaux ({{ tracks.length }})
+        {{ $t('music.ui.tab.tracks_count', 'Morceaux (:count)', { count: tracks.length }) }}
       </v-tab>
       <v-tab value="albums">
-        Albums ({{ albums.length }})
+        {{ $t('music.ui.tab.albums_count', 'Albums (:count)', { count: albums.length }) }}
       </v-tab>
       <v-tab value="artists">
-        Artistes ({{ artists.length }})
+        {{ $t('music.ui.tab.artists_count', 'Artistes (:count)', { count: artists.length }) }}
       </v-tab>
       <v-tab value="genres">
-        Genres ({{ genres.length }})
+        {{ $t('music.ui.tab.genres_count', 'Genres (:count)', { count: genres.length }) }}
       </v-tab>
       <v-tab value="users">
-        Utilisateurs Music ({{ users.length }})
+        {{ $t('music.ui.tab.music_users_count', 'Utilisateurs Music (:count)', { count: users.length }) }}
       </v-tab>
     </v-tabs>
 
@@ -186,7 +187,7 @@ onMounted(() => {
       <MusicCatalogGrid
         :items="tracks.map(t => ({ id: t.id, title: t.attributes?.title, artwork_url: t.attributes?.artworkUrl, duration_ms: t.attributes?.durationMs }))"
         :loading="loading"
-        title="Gestion des Pistes"
+        :title="$t('music.ui.title.track_management', 'Gestion des Pistes')"
       />
     </div>
 
@@ -194,7 +195,7 @@ onMounted(() => {
     <div v-if="activeTab === 'albums'">
       <v-card class="pa-4">
         <h3 class="text-subtitle-1 font-weight-bold mb-3">
-          Albums de l'extension
+          {{ $t('music.ui.title.extension_albums', 'Albums de l\'extension') }}
         </h3>
         <v-list density="compact">
           <v-list-item
@@ -208,7 +209,7 @@ onMounted(() => {
           v-if="albums.length === 0"
           class="text-medium-emphasis"
         >
-          Aucun album enregistré.
+          {{ $t('music.ui.msg.no_albums_saved', 'Aucun album enregistré.') }}
         </p>
       </v-card>
     </div>
@@ -217,7 +218,7 @@ onMounted(() => {
     <div v-if="activeTab === 'artists'">
       <v-card class="pa-4">
         <h3 class="text-subtitle-1 font-weight-bold mb-3">
-          Artistes
+          {{ $t('music.ui.title.artists', 'Artistes') }}
         </h3>
         <v-list density="compact">
           <v-list-item
@@ -231,7 +232,7 @@ onMounted(() => {
           v-if="artists.length === 0"
           class="text-medium-emphasis"
         >
-          Aucun artiste enregistré.
+          {{ $t('music.ui.msg.no_artists_saved', 'Aucun artiste enregistré.') }}
         </p>
       </v-card>
     </div>
@@ -240,7 +241,7 @@ onMounted(() => {
     <div v-if="activeTab === 'genres'">
       <v-card class="pa-4">
         <h3 class="text-subtitle-1 font-weight-bold mb-3">
-          Genres musicaux
+          {{ $t('music.ui.title.music_genres', 'Genres musicaux') }}
         </h3>
         <v-chip-group>
           <v-chip
@@ -255,7 +256,7 @@ onMounted(() => {
           v-if="genres.length === 0"
           class="text-medium-emphasis"
         >
-          Aucun genre enregistré.
+          {{ $t('music.ui.msg.no_genres_saved', 'Aucun genre enregistré.') }}
         </p>
       </v-card>
     </div>
@@ -264,14 +265,14 @@ onMounted(() => {
     <div v-if="activeTab === 'users'">
       <v-card>
         <v-card-title class="d-flex align-center justify-space-between">
-          <span>Gestion des Utilisateurs de l'extension Music</span>
+          <span>{{ $t('music.ui.msg.music_extension_user_management', 'Gestion des Utilisateurs de l\'extension Music') }}</span>
           <v-btn
             color="success"
             size="small"
             prepend-icon="mdi-plus"
             @click="openCreateUserDialog"
           >
-            Ajouter un utilisateur
+            {{ $t('music.ui.action.add_a_user', 'Ajouter un utilisateur') }}
           </v-btn>
         </v-card-title>
         <v-data-table
@@ -325,25 +326,25 @@ onMounted(() => {
         <v-card-text>
           <v-text-field
             v-model="userForm.name"
-            label="Nom"
+            :label="$t('music.ui.object.form.name', 'Nom')"
             class="mb-3"
           />
           <v-text-field
             v-model="userForm.email"
-            label="Email"
+            :label="$t('music.ui.object.form.email', 'Email')"
             type="email"
             class="mb-3"
           />
           <v-select
             v-model="userForm.role"
             :items="['listener', 'artist', 'admin']"
-            label="Rôle"
+            :label="$t('music.ui.object.form.role', 'Rôle')"
             class="mb-3"
           />
           <v-select
             v-model="userForm.status"
             :items="['active', 'suspended']"
-            label="Statut"
+            :label="$t('music.ui.object.form.status', 'Statut')"
           />
         </v-card-text>
         <v-card-actions>
@@ -352,13 +353,13 @@ onMounted(() => {
             variant="text"
             @click="userDialogOpen = false"
           >
-            Annuler
+            {{ $t('music.ui.action.cancel', 'Annuler') }}
           </v-btn>
           <v-btn
             color="success"
             @click="saveUser"
           >
-            Enregistrer
+            {{ $t('music.ui.action.save', 'Enregistrer') }}
           </v-btn>
         </v-card-actions>
       </v-card>

@@ -44,7 +44,7 @@ async function save(): Promise<void> {
         <v-select
           v-model="preferences.locale"
           :items="[
-            { title: 'Automatic', value: null },
+            { title: t('core.ui_users.msg.automatic', 'Automatic'), value: null },
             { title: 'English', value: 'en' },
             { title: 'Français', value: 'fr' },
           ]"
@@ -54,9 +54,9 @@ async function save(): Promise<void> {
         <v-select
           v-model="preferences.theme"
           :items="[
-            { title: 'System', value: 'system' },
-            { title: 'Light', value: 'light' },
-            { title: 'Dark', value: 'dark' },
+            { title: t('core.ui_users.msg.system', 'System'), value: 'system' },
+            { title: t('core.ui_users.msg.light', 'Light'), value: 'light' },
+            { title: t('core.ui_users.msg.dark', 'Dark'), value: 'dark' },
           ]"
           :label="t('core.user_space.preferences.theme', 'Theme')"
         />
@@ -64,9 +64,9 @@ async function save(): Promise<void> {
         <v-select
           v-model="preferences.density"
           :items="[
-            { title: 'Default', value: 'default' },
-            { title: 'Comfortable', value: 'comfortable' },
-            { title: 'Compact', value: 'compact' },
+            { title: t('core.ui_users.msg.default', 'Default'), value: 'default' },
+            { title: t('core.ui_users.msg.comfortable', 'Comfortable'), value: 'comfortable' },
+            { title: t('core.ui_users.msg.compact', 'Compact'), value: 'compact' },
           ]"
           :label="t('core.user_space.preferences.density', 'Density')"
         />

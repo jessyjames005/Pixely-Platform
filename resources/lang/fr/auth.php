@@ -34,6 +34,8 @@ return [
         'confirm' => 'Confirmer',
         'cancel' => 'Annuler',
         'open_authenticator' => 'Ouvrir dans l\'application d\'authentification',
+        'register' => 'S\'inscrire',
+        'create_account' => 'Créer un compte',
     ],
     'msg' => [
         'invalid_credentials' => 'Les identifiants fournis sont incorrects.',
@@ -76,6 +78,9 @@ return [
         'two_factor_enable_intro' => 'Confirmez votre mot de passe pour commencer la configuration de l\'authentification à deux facteurs.',
         'disable_two_factor_confirm' => 'Votre compte ne sera plus protégé que par votre mot de passe. Saisissez votre mot de passe pour continuer.',
         'regenerate_codes_confirm' => 'Vos codes de récupération actuels cesseront de fonctionner. Saisissez votre mot de passe pour continuer.',
+        'new_here' => 'Nouveau sur la plateforme ?',
+        'please_follow_link' => 'Veuillez suivre le lien reçu pour continuer.',
+        'didnt_get_mail' => 'Vous n\'avez pas reçu l\'e-mail ?',
     ],
     'object' => [
         'session' => [
