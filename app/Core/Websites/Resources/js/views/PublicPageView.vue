@@ -131,7 +131,7 @@ watch(page, (value) => {
               class="mb-4"
             />
             <div class="text-body-1 text-medium-emphasis">
-              Loading page content…
+              {{ $t('core.ui_website.msg.loading_page_content', 'Loading page content…') }}
             </div>
           </v-card>
 
@@ -145,17 +145,17 @@ watch(page, (value) => {
               404
             </div>
             <h1 class="text-h5 font-weight-bold mb-2">
-              Page not found
+              {{ $t('core.ui_website.title.page_not_found', 'Page not found') }}
             </h1>
             <p class="text-body-1 text-medium-emphasis mb-6">
-              The page you requested does not exist or is not published.
+              {{ $t('core.ui_website.msg.the_page_you_requested_does_not', 'The page you requested does not exist or is not published.') }}
             </p>
             <v-btn
               color="primary"
               to="/"
               variant="flat"
             >
-              Return Home
+              {{ $t('core.ui_website.action.return_home', 'Return Home') }}
             </v-btn>
           </v-card>
 

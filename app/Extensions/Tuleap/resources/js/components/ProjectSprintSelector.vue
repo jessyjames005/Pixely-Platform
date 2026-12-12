@@ -6,21 +6,22 @@
 // store, so switching views doesn't lose the current selection).
 import { computed, onMounted, onUnmounted } from 'vue'
 import { useTuleapStore } from '../store/tuleap.store'
+import { translate } from '@shared/plugins/i18n'
 
 const store = useTuleapStore()
 
 const statusMeta = computed(() => {
   switch (store.tuleapStatus) {
     case 'connected':
-      return { text: 'Tuleap connecté', color: 'success', icon: 'mdi-check-circle' }
+      return { text: translate('tuleap.ui.msg.tuleap_connected', 'Tuleap connecté'), color: 'success', icon: 'mdi-check-circle' }
     case 'unreachable':
-      return { text: 'VPN requis', color: 'error', icon: 'mdi-vpn' }
+      return { text: translate('tuleap.ui.msg.vpn_required', 'VPN requis'), color: 'error', icon: 'mdi-vpn' }
     case 'not_configured':
-      return { text: 'Non configuré', color: 'warning', icon: 'mdi-cog-outline' }
+      return { text: translate('tuleap.ui.msg.not_configured', 'Non configuré'), color: 'warning', icon: 'mdi-cog-outline' }
     case 'error':
-      return { text: 'Erreur Tuleap', color: 'error', icon: 'mdi-alert-circle' }
+      return { text: translate('tuleap.ui.msg.tuleap_error', 'Erreur Tuleap'), color: 'error', icon: 'mdi-alert-circle' }
     default:
-      return { text: 'Connexion…', color: undefined, icon: 'mdi-dots-horizontal' }
+      return { text: translate('tuleap.ui.msg.connecting', 'Connexion…'), color: undefined, icon: 'mdi-dots-horizontal' }
   }
 })
 
@@ -76,7 +77,7 @@ onUnmounted(() => {
       :items="store.projects"
       item-title="label"
       item-value="id"
-      label="Projet"
+      :label="$t('tuleap.ui.object.form.project', 'Projet')"
       density="compact"
       variant="outlined"
       hide-details
@@ -109,7 +110,7 @@ onUnmounted(() => {
       :items="store.milestones"
       item-title="label"
       item-value="id"
-      label="Sprint"
+      :label="$t('tuleap.ui.object.form.sprint', 'Sprint')"
       density="compact"
       variant="outlined"
       hide-details
@@ -132,7 +133,7 @@ onUnmounted(() => {
       icon="mdi-refresh"
       size="x-small"
       variant="text"
-      title="Réessayer"
+      :title="$t('tuleap.ui.msg.retry', 'Réessayer')"
       @click="retryConnection"
     />
   </v-sheet>

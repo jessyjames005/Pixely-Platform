@@ -237,11 +237,11 @@ function categoryStyle(color: string): Record<string, string> {
           class="mb-6"
           @click="openDialog"
         >
-          Add Event
+          {{ $t('core.ui_design.action.add_event', 'Add Event') }}
         </v-btn>
 
         <div class="text-caption text-medium-emphasis text-uppercase font-weight-bold mb-3">
-          Event Categories
+          {{ $t('core.ui_design.msg.event_categories', 'Event Categories') }}
         </div>
         <div
           v-for="category in categories"
@@ -289,7 +289,7 @@ function categoryStyle(color: string): Record<string, string> {
               size="small"
               @click="goToday"
             >
-              Today
+              {{ $t('core.ui_design.action.today', 'Today') }}
             </v-btn>
             <span class="text-subtitle-1 font-weight-bold ms-2">{{ title }}</span>
           </div>
@@ -304,25 +304,25 @@ function categoryStyle(color: string): Record<string, string> {
               value="month"
               size="small"
             >
-              Month
+              {{ $t('core.ui_design.action.month', 'Month') }}
             </v-btn>
             <v-btn
               value="week"
               size="small"
             >
-              Week
+              {{ $t('core.ui_design.action.week', 'Week') }}
             </v-btn>
             <v-btn
               value="day"
               size="small"
             >
-              Day
+              {{ $t('core.ui_design.action.day', 'Day') }}
             </v-btn>
             <v-btn
               value="agenda"
               size="small"
             >
-              Agenda
+              {{ $t('core.ui_design.action.agenda', 'Agenda') }}
             </v-btn>
           </v-btn-toggle>
         </div>
@@ -363,7 +363,7 @@ function categoryStyle(color: string): Record<string, string> {
                   v-if="eventsFor(cell.date).length > 3"
                   class="text-caption text-medium-emphasis"
                 >
-                  +{{ eventsFor(cell.date).length - 3 }} more
+                  {{ $t('core.ui_design.msg.value_more', '+:value more', { value: eventsFor(cell.date).length - 3 }) }}
                 </span>
               </div>
             </button>
@@ -438,7 +438,7 @@ function categoryStyle(color: string): Record<string, string> {
             v-if="dayEvents.length === 0"
             class="text-center py-12 text-medium-emphasis"
           >
-            No events scheduled for this day.
+            {{ $t('core.ui_design.msg.no_events_scheduled_for_this_day', 'No events scheduled for this day.') }}
           </div>
           <v-list
             v-else
@@ -475,7 +475,7 @@ function categoryStyle(color: string): Record<string, string> {
             v-if="agendaGroups.length === 0"
             class="text-center py-12 text-medium-emphasis"
           >
-            No events to display.
+            {{ $t('core.ui_design.msg.no_events_to_display', 'No events to display.') }}
           </div>
           <div
             v-for="group in agendaGroups"
@@ -513,42 +513,42 @@ function categoryStyle(color: string): Record<string, string> {
       max-width="560"
       persistent
     >
-      <v-card title="Add Event">
+      <v-card :title="$t('core.ui_design.title.add_event', 'Add Event')">
         <v-card-text>
           <v-text-field
             v-model="form.title"
-            label="Event title"
+            :label="$t('core.ui_design.object.form.event_title', 'Event title')"
             required
             class="mb-2"
           />
           <v-select
             v-model="form.category"
             :items="categories.map((c) => ({ title: c.label, value: c.id }))"
-            label="Category"
+            :label="$t('core.ui_design.object.form.category', 'Category')"
             class="mb-2"
           />
           <div class="d-sm-flex ga-3">
             <v-text-field
               v-model="form.startDate"
               type="date"
-              label="Date"
+              :label="$t('core.ui_design.object.form.date', 'Date')"
             />
             <v-text-field
               v-model="form.startTime"
               type="time"
-              label="Start"
+              :label="$t('core.ui_design.object.form.start', 'Start')"
               :disabled="form.allDay"
             />
             <v-text-field
               v-model="form.endTime"
               type="time"
-              label="End"
+              :label="$t('core.ui_design.object.form.end', 'End')"
               :disabled="form.allDay"
             />
           </div>
           <v-checkbox
             v-model="form.allDay"
-            label="All day"
+            :label="$t('core.ui_design.object.form.all_day', 'All day')"
             hide-details
           />
         </v-card-text>
@@ -558,14 +558,14 @@ function categoryStyle(color: string): Record<string, string> {
             variant="text"
             @click="dialogOpen = false"
           >
-            Cancel
+            {{ $t('core.ui_design.action.cancel', 'Cancel') }}
           </v-btn>
           <v-btn
             color="primary"
             variant="flat"
             @click="dialogOpen = false"
           >
-            Add Event
+            {{ $t('core.ui_design.action.add_event', 'Add Event') }}
           </v-btn>
         </v-card-actions>
       </v-card>

@@ -13,7 +13,7 @@ const userName = computed(() => authStore.user?.name ?? t('core.user_space.fallb
       {{ t('core.user_space.dashboard.title', 'My Space') }}
     </h1>
     <p class="text-body-1 text-medium-emphasis mb-6">
-      {{ t('core.user_space.dashboard.welcome', 'Welcome back, {name}.', { name: userName }) }}
+      {{ t('core.user_space.dashboard.welcome', 'Welcome back, :name.', { name: userName }) }}
     </p>
 
     <v-row>

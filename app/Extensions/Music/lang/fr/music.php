@@ -50,4 +50,7 @@ return [
             'hits_2010_sub' => 'Les titres phares Francophone qui ont marqué la décennie.',
         ],
     ],
+    'state' => [
+        'empty' => 'Aucun titre disponible.',
+    ],
 ];

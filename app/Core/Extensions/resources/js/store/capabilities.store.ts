@@ -3,6 +3,7 @@ import { apiClient } from '@shared/services/apiClient'
 import type { Surface } from '@shared/surface'
 import type { CapabilityCollection, ExtensionBlockDefinition } from '../models/ExtensionCapability'
 import { filterBlocksForSurface } from '../models/ExtensionCapability'
+import { translate } from '@shared/plugins/i18n'
 
 /** Deduplicates concurrent requests without putting promises into serializable Pinia state. */
 const requests = new Map<Surface, Promise<ExtensionBlockDefinition[]>>()
@@ -59,7 +60,7 @@ export const useExtensionCapabilitiesStore = defineStore('extensionCapabilities'
           return blocks
         })
         .catch((error: unknown) => {
-          this.error = error instanceof Error ? error.message : 'Unable to load extension capabilities.'
+          this.error = error instanceof Error ? error.message : translate('core.ui_extensions.msg.unable_to_load_extension_capabilities', 'Unable to load extension capabilities.')
           throw error
         })
         .finally(() => {

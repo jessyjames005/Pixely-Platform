@@ -39,7 +39,7 @@ async function handleUpload(): Promise<void> {
 
   const created = await submitUpload(file)
   if (created) {
-    notify.success(t('files.msg.file_uploaded', '":name" uploaded.', { name: created.original_name }))
+    notify.success(t('files.files.msg.file_uploaded', '":name" uploaded.', { name: created.original_name }))
     pendingFile.value = null
     await fetchFiles(currentPage.value, perPage)
   }
@@ -47,15 +47,15 @@ async function handleUpload(): Promise<void> {
 
 async function handleDelete(file: FileRecord): Promise<void> {
   const confirmed = await confirm({
-    title: t('files.title.confirm_delete_file', 'Delete file'),
-    message: t('files.msg.confirm_delete_file', 'Delete ":name"? This cannot be undone.', { name: file.original_name }),
-    confirmText: t('common.action.delete', 'Delete'),
+    title: t('files.files.title.confirm_delete_file', 'Delete file'),
+    message: t('files.files.msg.confirm_delete_file', 'Delete ":name"? This cannot be undone.', { name: file.original_name }),
+    confirmText: t('core.common.action.delete', 'Delete'),
     color: 'error',
   })
   if (!confirmed) return
 
   await filesStore.deleteFile(file.id)
-  notify.success(t('files.msg.file_deleted', 'File deleted.'))
+  notify.success(t('files.files.msg.file_deleted', 'File deleted.'))
   await fetchFiles(currentPage.value, perPage)
 }
 
@@ -81,7 +81,7 @@ function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-const totalLabel = computed(() => t('files.msg.total_files', ':count file(s)', { count: filesStore.meta?.total ?? 0 }))
+const totalLabel = computed(() => t('files.files.msg.total_files', ':count file(s)', { count: filesStore.meta?.total ?? 0 }))
 </script>
 
 <template>
@@ -89,7 +89,7 @@ const totalLabel = computed(() => t('files.msg.total_files', ':count file(s)', {
     <div class="d-flex align-center justify-space-between mb-4 flex-wrap ga-3">
       <div>
         <h1 class="text-h5 font-weight-bold">
-          {{ $t('files.title.files_list', 'Files') }}
+          {{ $t('files.files.title.files_list', 'Files') }}
         </h1>
         <p class="text-body-2 text-medium-emphasis mt-1">
           {{ totalLabel }}
@@ -99,7 +99,7 @@ const totalLabel = computed(() => t('files.msg.total_files', ':count file(s)', {
       <div class="d-flex align-center ga-2">
         <v-file-input
           v-model="pendingFile"
-          :label="$t('files.action.choose_file', 'Choose a file')"
+          :label="$t('files.files.action.choose_file', 'Choose a file')"
           density="compact"
           variant="outlined"
           hide-details
@@ -112,7 +112,7 @@ const totalLabel = computed(() => t('files.msg.total_files', ':count file(s)', {
           :disabled="!getSelectedFile()"
           @click="handleUpload"
         >
-          {{ $t('files.action.upload', 'Upload') }}
+          {{ $t('files.files.action.upload', 'Upload') }}
         </v-btn>
       </div>
     </div>
@@ -143,7 +143,7 @@ const totalLabel = computed(() => t('files.msg.total_files', ':count file(s)', {
         size="20"
         width="2"
       />
-      {{ $t('files.msg.loading_files', 'Loading files…') }}
+      {{ $t('files.files.msg.loading_files', 'Loading files…') }}
     </div>
 
     <v-alert
@@ -151,7 +151,7 @@ const totalLabel = computed(() => t('files.msg.total_files', ':count file(s)', {
       type="info"
       variant="tonal"
     >
-      {{ $t('files.msg.no_files_yet', 'No files yet — upload one above.') }}
+      {{ $t('files.files.msg.no_files_yet', 'No files yet — upload one above.') }}
     </v-alert>
 
     <v-row v-else>
@@ -206,7 +206,7 @@ const totalLabel = computed(() => t('files.msg.total_files', ':count file(s)', {
               size="x-small"
               variant="text"
               icon="mdi-open-in-new"
-              :title="$t('files.action.open', 'Open')"
+              :title="$t('files.files.action.open', 'Open')"
             />
             <v-spacer />
             <v-btn
@@ -214,7 +214,7 @@ const totalLabel = computed(() => t('files.msg.total_files', ':count file(s)', {
               variant="text"
               color="error"
               icon="mdi-delete-outline"
-              :title="$t('common.action.delete', 'Delete')"
+              :title="$t('core.common.action.delete', 'Delete')"
               @click="handleDelete(file)"
             />
           </v-card-actions>

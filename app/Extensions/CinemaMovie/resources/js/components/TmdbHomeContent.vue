@@ -45,16 +45,16 @@ onMounted(async () => {
     <section class="pixely-movies-hero">
       <div class="pixely-movies-hero__content">
         <h1 class="pixely-movies-hero__title">
-          {{ t('cinema-movie.public.welcome', 'Welcome.') }}
+          {{ t('cinema-movie.cinema-movie.public.welcome', 'Welcome.') }}
         </h1>
         <p class="pixely-movies-hero__subtitle">
-          {{ t('cinema-movie.public.welcome_subtitle', 'Millions of movies, TV shows and people to discover. Explore now.') }}
+          {{ t('cinema-movie.cinema-movie.public.welcome_subtitle', 'Millions of movies, TV shows and people to discover. Explore now.') }}
         </p>
         <div class="pixely-movies-search-box">
           <input
             v-model="heroQuery"
             type="search"
-            :placeholder="t('cinema-movie.public.search_placeholder', 'Rechercher un film...')"
+            :placeholder="t('cinema-movie.cinema-movie.public.search_placeholder', 'Rechercher un film...')"
             class="pixely-movies-search-input"
             @keyup.enter="submitHeroSearch"
           >
@@ -63,7 +63,7 @@ onMounted(async () => {
             class="pixely-movies-search-btn"
             @click="submitHeroSearch"
           >
-            {{ t('cinema-movie.public.search', 'Rechercher') }}
+            {{ t('cinema-movie.cinema-movie.public.search', 'Rechercher') }}
           </button>
         </div>
       </div>
@@ -73,32 +73,32 @@ onMounted(async () => {
     <section class="pixely-movies-section">
       <div class="pixely-movies-section__header">
         <h2 class="pixely-movies-section__title">
-          {{ t('cinema-movie.public.popular', 'Populaires') }}
+          {{ t('cinema-movie.cinema-movie.public.popular', 'Populaires') }}
         </h2>
         <div class="pixely-movies-tabs">
           <button
             :class="['pixely-movies-tab', { active: activeTab === 'streaming' }]"
             @click="activeTab = 'streaming'"
           >
-            {{ t('cinema-movie.public.streaming', 'En streaming') }}
+            {{ t('cinema-movie.cinema-movie.public.streaming', 'En streaming') }}
           </button>
           <button
             :class="['pixely-movies-tab', { active: activeTab === 'tv' }]"
             @click="activeTab = 'tv'"
           >
-            {{ t('cinema-movie.public.tv', 'À la télévision') }}
+            {{ t('cinema-movie.cinema-movie.public.tv', 'À la télévision') }}
           </button>
           <button
             :class="['pixely-movies-tab', { active: activeTab === 'rent' }]"
             @click="activeTab = 'rent'"
           >
-            {{ t('cinema-movie.public.rent', 'À louer') }}
+            {{ t('cinema-movie.cinema-movie.public.rent', 'À louer') }}
           </button>
           <button
             :class="['pixely-movies-tab', { active: activeTab === 'cinema' }]"
             @click="activeTab = 'cinema'"
           >
-            {{ t('cinema-movie.public.cinema', 'Au cinéma') }}
+            {{ t('cinema-movie.cinema-movie.public.cinema', 'Au cinéma') }}
           </button>
         </div>
       </div>
@@ -108,7 +108,7 @@ onMounted(async () => {
           v-if="!trendingMovies.length"
           class="pixely-movies-empty"
         >
-          {{ t('cinema-movie.public.no_results', 'Aucun résultat pour le moment.') }}
+          {{ t('cinema-movie.cinema-movie.public.no_results', 'Aucun résultat pour le moment.') }}
         </p>
         <TmdbMovieCard
           v-for="movie in trendingMovies"

@@ -19,8 +19,8 @@ onMounted(() => {
     <v-card>
       <v-card-text>
         <v-alert v-if="error" type="error" density="compact">{{ error.message }}</v-alert>
-        <p v-if="loading">Loading…</p>
-        <p v-else-if="store.items.length === 0" class="text-medium-emphasis">No items yet.</p>
+        <p v-if="loading">{{ $t('media-converter.ui.msg.loading', 'Loading…') }}</p>
+        <p v-else-if="store.items.length === 0" class="text-medium-emphasis">{{ $t('media-converter.ui.msg.no_items_yet', 'No items yet.') }}</p>
       </v-card-text>
     </v-card>
   </div>

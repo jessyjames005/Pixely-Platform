@@ -33,7 +33,7 @@ const props = withDefaults(
     homeTo: '/',
     navLinks: () => [],
     showSearch: true,
-    searchPlaceholder: 'Rechercher...',
+    searchPlaceholder: undefined,
     searchQuery: '',
     isAuthenticated: false,
     userName: '',
@@ -79,6 +79,8 @@ const localQuery = computed({
     emit('update:searchQuery', val)
   },
 })
+
+const searchPlaceholderText = computed(() => props.searchPlaceholder ?? t('core.ui_design.msg.search', 'Rechercher...'))
 
 function submitSearch(): void {
   emit('search', localQuery.value.trim())
@@ -160,7 +162,7 @@ async function changeLanguage(code: string): Promise<void> {
           <button
             type="button"
             class="pixely-search-submit"
-            :aria-label="props.searchPlaceholder"
+            :aria-label="searchPlaceholderText"
             @click="submitSearch"
           >
             <v-icon
@@ -173,8 +175,8 @@ async function changeLanguage(code: string): Promise<void> {
             v-model="localQuery"
             type="search"
             class="pixely-search-input"
-            :placeholder="props.searchPlaceholder"
-            :aria-label="props.searchPlaceholder"
+            :placeholder="searchPlaceholderText"
+            :aria-label="searchPlaceholderText"
             @keyup.enter="submitSearch"
           >
         </div>
@@ -233,7 +235,7 @@ async function changeLanguage(code: string): Promise<void> {
               <button
                 v-bind="menuProps"
                 class="pixely-user-avatar-btn"
-                aria-label="User account"
+                :aria-label="$t('core.ui_design.msg.compte_utilisateur', 'User account')"
               >
                 <img
                   v-if="props.userAvatar"
@@ -252,7 +254,7 @@ async function changeLanguage(code: string): Promise<void> {
               class="pa-2"
             >
               <div v-if="props.userLoading" class="px-3 py-3 text-center text-caption text-medium-emphasis">
-                Chargement...
+                {{ $t('core.ui_design.msg.loading', 'Chargement...') }}
               </div>
               <div v-else class="px-3 py-2 border-b mb-1">
                 <div class="font-weight-bold text-subtitle-2 text-truncate">
@@ -266,7 +268,7 @@ async function changeLanguage(code: string): Promise<void> {
                 <v-list-item
                   @click="emit('profile')"
                   tabindex="0"
-                  aria-label="Mon profil"
+                  :aria-label="$t('core.ui_design.msg.my_profile', 'Mon profil')"
                 >
                   <template #prepend>
                     <v-icon
@@ -281,7 +283,7 @@ async function changeLanguage(code: string): Promise<void> {
                   class="text-error"
                   @click="emit('logout')"
                   tabindex="0"
-                  aria-label="Déconnexion"
+                  :aria-label="$t('core.ui_design.msg.log_out', 'Déconnexion')"
                 >
                   <template #prepend>
                     <v-icon
@@ -303,7 +305,7 @@ async function changeLanguage(code: string): Promise<void> {
             class="pixely-btn-login text-white"
             @click="emit('login')"
           >
-            {{ t('core.auth.action.login', 'Connexion') }}
+            {{ t('core.auth.action.sign_in', 'Connexion') }}
           </v-btn>
           <v-btn
             variant="tonal"
@@ -317,7 +319,7 @@ async function changeLanguage(code: string): Promise<void> {
 
         <button
           class="pixely-mobile-menu-toggle hidden-md-and-up"
-          aria-label="Toggle menu"
+          :aria-label="$t('core.ui_design.msg.afficher_masquer_le_menu', 'Toggle menu')"
           @click="mobileMenuOpen = !mobileMenuOpen"
         >
           <v-icon :icon="mobileMenuOpen ? 'mdi-close' : 'mdi-menu'" />

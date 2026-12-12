@@ -73,7 +73,7 @@ function handleLogin(): void {
 
       <v-text-field
         v-model="modelEmail"
-        label="Email"
+        :label="$t('core.ui_design.object.form.email', 'Email')"
         prepend-inner-icon="mdi-email-outline"
         :rules="[(v: string) => !!v || 'Email is required', (v: string) => /.+@.+\..+/.test(v) || 'Invalid email']"
         class="mb-4"
@@ -81,7 +81,7 @@ function handleLogin(): void {
       <div class="d-flex align-center mb-6">
         <v-checkbox
           v-model="rememberMe"
-          label="Remember me"
+          :label="$t('core.ui_design.object.form.remember_me', 'Remember me')"
           class="mr-auto"
           hide-details
         />
@@ -89,11 +89,11 @@ function handleLogin(): void {
           href="#"
           class="text-body-2 text-decoration-underline text-primary"
           @click.prevent="emit('forgot-password')"
-        >{{ t('common.action.forgot_password', 'Mot de passe oublié ?') }}</a>
+        >{{ t('core.common.action.forgot_password', 'Mot de passe oublié ?') }}</a>
       </div>
       <v-text-field
         v-model="modelPassword"
-        :label="t('auth.password', 'Mot de passe')"
+        :label="t('core.common.object.password.label', 'Mot de passe')"
         :type="showPassword ? 'text' : 'password'"
         prepend-inner-icon="mdi-lock-outline"
         :append-inner-icon="showPassword ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
@@ -109,19 +109,19 @@ function handleLogin(): void {
           prepend-icon="mdi-login"
           @click="handleLogin"
         >
-          {{ t('common.action.login', 'Connexion') }}
+          {{ t('core.common.action.login', 'Connexion') }}
         </v-btn>
       </div>
       <div class="text-center mt-6">
         <span class="text-body-2 text-medium-emphasis mr-2">
-          {{ t('auth.new_here', 'Nouveau sur la plateforme ?') }}
+          {{ t('core.auth.msg.new_here', 'Nouveau sur la plateforme ?') }}
         </span>
         <a
           href="#"
           class="text-primary font-weight-medium text-decoration-underline"
           @click.prevent="emit('register')"
         >
-          {{ t('auth.create_account', 'Créer un compte') }}
+          {{ t('core.auth.action.create_account', 'Créer un compte') }}
         </a>
       </div>
       <div class="d-flex align-center justify-center mt-8 border-t border-opacity-10 border-gray-light pt-6">

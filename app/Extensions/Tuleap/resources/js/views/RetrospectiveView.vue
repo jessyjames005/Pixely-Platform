@@ -10,15 +10,16 @@ import { computed, nextTick, ref, watch } from 'vue'
 import ProjectSprintSelector from '../components/ProjectSprintSelector.vue'
 import { useTuleapStore } from '../store/tuleap.store'
 import type { RetroAction, RetroCategory, RetroStatus } from '../models/tuleap'
+import { translate } from '@shared/plugins/i18n'
 
 const store = useTuleapStore()
 
 const columns: { key: RetroCategory; label: string; icon: string; color: string }[] = [
-  { key: 'bien', label: 'Ce qui a bien fonctionné', icon: '👍', color: 'success' },
-  { key: 'ameliorer', label: 'À améliorer', icon: '🔧', color: 'error' },
-  { key: 'fait', label: 'Faits marquants', icon: '💡', color: 'info' },
-  { key: 'souhait', label: 'Souhaits', icon: '✨', color: 'purple' },
-  { key: 'plan_action', label: "Plan d'action", icon: '🎯', color: 'warning' },
+  { key: 'bien', label: translate('tuleap.ui.msg.what_went_well', 'Ce qui a bien fonctionné'), icon: '👍', color: 'success' },
+  { key: 'ameliorer', label: translate('tuleap.ui.msg.to_improve', 'À améliorer'), icon: '🔧', color: 'error' },
+  { key: 'fait', label: translate('tuleap.ui.msg.highlights', 'Faits marquants'), icon: '💡', color: 'info' },
+  { key: 'souhait', label: translate('tuleap.ui.msg.wishes', 'Souhaits'), icon: '✨', color: 'purple' },
+  { key: 'plan_action', label: translate('tuleap.ui.msg.action_plan', 'Plan d\'action'), icon: '🎯', color: 'warning' },
 ]
 
 const actions = ref<RetroAction[]>([])
@@ -133,7 +134,7 @@ async function saveEdit(action: RetroAction): Promise<void> {
 
     <div class="mb-4">
       <h1 class="text-h5 font-weight-bold">
-        Rétrospective
+        {{ $t('tuleap.ui.title.retrospective', 'Rétrospective') }}
       </h1>
       <p
         v-if="store.selectedMilestone"
@@ -148,7 +149,7 @@ async function saveEdit(action: RetroAction): Promise<void> {
       type="info"
       variant="tonal"
     >
-      Sélectionne un sprint ci-dessus.
+      {{ $t('tuleap.ui.msg.select_a_sprint_above', 'Sélectionne un sprint ci-dessus.') }}
     </v-alert>
 
     <template v-else>
@@ -160,10 +161,10 @@ async function saveEdit(action: RetroAction): Promise<void> {
       >
         <v-card-item>
           <template #title>
-            <span class="text-subtitle-2">🎯 Plan d'action — {{ prevSprintLabel }}</span>
+            <span class="text-subtitle-2">{{ $t('tuleap.ui.msg.action_plan_prev_sprint_label', '🎯 Plan d\'action — :prev_sprint_label', { prev_sprint_label: prevSprintLabel }) }}</span>
           </template>
           <template #append>
-            <span class="text-caption"><strong class="text-success">{{ prevDoneCount }}</strong> / {{ prevActions.length }} respectées</span>
+            <span class="text-caption"><strong class="text-success">{{ prevDoneCount }}</strong> {{ $t('tuleap.ui.msg.count_met', '/ :count respectées', { count: prevActions.length }) }}</span>
           </template>
         </v-card-item>
         <v-card-text>
@@ -297,7 +298,7 @@ async function saveEdit(action: RetroAction): Promise<void> {
             <v-card-actions class="flex-column align-stretch pa-3 pt-0">
               <v-textarea
                 v-model="newTexts[col.key]"
-                placeholder="Ajouter un post-it…"
+                :placeholder="$t('tuleap.ui.object.form.add_a_sticky_note', 'Ajouter un post-it…')"
                 rows="2"
                 density="compact"
                 variant="outlined"
@@ -311,7 +312,7 @@ async function saveEdit(action: RetroAction): Promise<void> {
                 block
                 @click="addAction(col.key)"
               >
-                + Ajouter
+                {{ $t('tuleap.ui.action.add', '+ Ajouter') }}
               </v-btn>
             </v-card-actions>
           </v-card>

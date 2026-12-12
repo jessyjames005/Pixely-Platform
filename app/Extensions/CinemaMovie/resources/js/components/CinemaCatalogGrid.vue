@@ -64,7 +64,7 @@ const emit = defineEmits<{
       v-if="!loading && items.length === 0"
       class="text-center text-medium-emphasis py-8"
     >
-      {{ t('cinema-movie.state.empty', 'No movies available.') }}
+      {{ t('cinema-movie.cinema-movie.state.empty', 'No movies available.') }}
     </div>
   </div>
 </template>

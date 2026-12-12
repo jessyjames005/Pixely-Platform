@@ -23,8 +23,14 @@ return [
     ],
     'action' => [
         'save_platform_settings' => 'Save platform settings',
+        'platform_settings' => 'Platform Settings',
     ],
     'msg' => [
         'use_platform_default' => 'Use platform default',
+        'platform_saved' => 'Platform settings saved successfully.',
+        'preferences_saved' => 'User preferences saved successfully.',
+    ],
+    'subtitle' => [
+        'settings' => 'Configure global platform parameters, site name, default locale and user preferences.',
     ],
 ];

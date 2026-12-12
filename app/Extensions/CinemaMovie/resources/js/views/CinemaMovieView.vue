@@ -30,25 +30,25 @@ interface MovieForm {
 const activeTab = ref<'movies' | 'genres' | 'users'>('movies')
 
 const headers = [
-  { title: t('cinema-movie.object.movie.title', 'Title'), key: 'title' },
-  { title: t('cinema-movie.object.movie.release_date', 'Release date'), key: 'releaseDate' },
-  { title: t('cinema-movie.object.movie.production_status.label', 'Production'), key: 'productionStatus' },
-  { title: t('cinema-movie.object.movie.publication_status.label', 'Publication'), key: 'publicationStatus' },
+  { title: t('cinema-movie.cinema-movie.object.movie.title', 'Title'), key: 'title' },
+  { title: t('cinema-movie.cinema-movie.object.movie.release_date', 'Release date'), key: 'releaseDate' },
+  { title: t('cinema-movie.cinema-movie.object.movie.production_status.label', 'Production'), key: 'productionStatus' },
+  { title: t('cinema-movie.cinema-movie.object.movie.publication_status.label', 'Publication'), key: 'publicationStatus' },
   { title: '', key: 'actions', align: 'end' as const, sortable: false },
 ]
 const genreHeaders = [
-  { title: t('cinema-movie.object.genre.name', 'Genre'), key: 'name' },
-  { title: t('cinema-movie.object.genre.slug', 'Slug'), key: 'slug' },
+  { title: t('cinema-movie.cinema-movie.object.genre.name', 'Genre'), key: 'name' },
+  { title: t('cinema-movie.cinema-movie.object.genre.slug', 'Slug'), key: 'slug' },
   { title: '', key: 'actions', align: 'end' as const, sortable: false },
 ]
 
-const userHeaders = [
-  { title: 'Nom', key: 'name' },
-  { title: 'Email', key: 'email' },
-  { title: 'Rôle', key: 'role' },
-  { title: 'Statut', key: 'status' },
-  { title: 'Actions', key: 'actions', align: 'end' as const, sortable: false },
-]
+const userHeaders = computed(() => [
+  { title: translate('cinema-movie.ui.object.form.name_2', 'Nom'), key: 'name' },
+  { title: translate('cinema-movie.ui.object.form.email_2', 'Email'), key: 'email' },
+  { title: translate('cinema-movie.ui.object.form.role_2', 'Rôle'), key: 'role' },
+  { title: translate('cinema-movie.ui.object.form.status_2', 'Statut'), key: 'status' },
+  { title: translate('cinema-movie.ui.object.form.actions', 'Actions'), key: 'actions', align: 'end' as const, sortable: false },
+])
 
 const cinemaUsers = ref<any[]>([])
 const usersLoading = ref(false)
@@ -183,7 +183,7 @@ async function save(): Promise<void> {
   )
   if (!result) return
 
-  notify.success(t('cinema-movie.msg.movie_saved', 'Movie saved.'))
+  notify.success(t('cinema-movie.cinema-movie.msg.movie_saved', 'Movie saved.'))
   dialogOpen.value = false
   await fetchItems(currentPage.value, perPage)
 }
@@ -191,14 +191,14 @@ async function save(): Promise<void> {
 async function remove(movie: CinemaMovieItem): Promise<void> {
   const title = displayTitle(movie)
   if (!await confirm({
-    title: t('cinema-movie.title.delete_movie', 'Delete movie'),
-    message: t('cinema-movie.msg.confirm_delete_movie', 'Delete “:title”? This cannot be undone.', { title }),
-    confirmText: t('common.action.delete', 'Delete'),
+    title: t('cinema-movie.cinema-movie.title.delete_movie', 'Delete movie'),
+    message: t('cinema-movie.cinema-movie.msg.confirm_delete_movie', 'Delete “:title”? This cannot be undone.', { title }),
+    confirmText: t('core.common.action.delete', 'Delete'),
   })) return
 
   await submitDelete(movie.id)
   if (deleteError.value) return
-  notify.success(t('cinema-movie.msg.movie_deleted', 'Movie deleted.'))
+  notify.success(t('cinema-movie.cinema-movie.msg.movie_deleted', 'Movie deleted.'))
   await fetchItems(currentPage.value, perPage)
 }
 
@@ -240,21 +240,21 @@ async function saveGenre(): Promise<void> {
   ])
   if (!result) return
 
-  notify.success(t('cinema-movie.msg.genre_saved', 'Genre saved.'))
+  notify.success(t('cinema-movie.cinema-movie.msg.genre_saved', 'Genre saved.'))
   genreDialogOpen.value = false
   await Promise.all([fetchGenres(), fetchItems(currentPage.value, perPage)])
 }
 
 async function removeGenre(genre: (typeof store.genres)[number]): Promise<void> {
   if (!await confirm({
-    title: t('cinema-movie.title.delete_genre', 'Delete genre'),
-    message: t('cinema-movie.msg.confirm_delete_genre', 'Delete “:name”? Movies will lose this genre.', { name: displayGenre(genre) }),
-    confirmText: t('common.action.delete', 'Delete'),
+    title: t('cinema-movie.cinema-movie.title.delete_genre', 'Delete genre'),
+    message: t('cinema-movie.cinema-movie.msg.confirm_delete_genre', 'Delete “:name”? Movies will lose this genre.', { name: displayGenre(genre) }),
+    confirmText: t('core.common.action.delete', 'Delete'),
   })) return
 
   await submitGenreDelete(genre.id)
   if (genreDeleteError.value) return
-  notify.success(t('cinema-movie.msg.genre_deleted', 'Genre deleted.'))
+  notify.success(t('cinema-movie.cinema-movie.msg.genre_deleted', 'Genre deleted.'))
   await Promise.all([fetchGenres(), fetchItems(currentPage.value, perPage)])
 }
 
@@ -297,19 +297,19 @@ async function saveCinemaUser(): Promise<void> {
     body: JSON.stringify(payload),
   })
   if (res.ok) {
-    notify.success('Utilisateur Cinema enregistré.')
+    notify.success(translate('cinema-movie.ui.msg.cinema_user_saved', 'Utilisateur Cinema enregistré.'))
     userDialogOpen.value = false
     await fetchCinemaUsers()
   } else {
-    notify.error('Erreur lors de l\'enregistrement de l\'utilisateur Cinema.')
+    notify.error(translate('cinema-movie.ui.msg.error_while_saving_the_cinema_user', 'Erreur lors de l\'enregistrement de l\'utilisateur Cinema.'))
   }
 }
 
 async function deleteCinemaUser(user: any): Promise<void> {
-  if (!await confirm({ title: 'Supprimer', message: `Supprimer ${user.attributes?.name} ?`, confirmText: 'Supprimer' })) return
+  if (!await confirm({ title: translate('cinema-movie.ui.title.delete', 'Supprimer'), message: translate('cinema-movie.ui.msg.delete_name', 'Supprimer :name ?', { name: user.attributes?.name }), confirmText: translate('cinema-movie.ui.action.delete', 'Supprimer') })) return
   const res = await fetch(`/api/v1/cinema-users/${user.id}`, { method: 'DELETE', headers: { 'Accept': 'application/vnd.api+json' } })
   if (res.ok) {
-    notify.success('Utilisateur supprimé.')
+    notify.success(translate('cinema-movie.ui.msg.user_deleted', 'Utilisateur supprimé.'))
     await fetchCinemaUsers()
   }
 }
@@ -319,7 +319,7 @@ async function deleteCinemaUser(user: any): Promise<void> {
   <section>
     <div class="d-flex align-center justify-space-between flex-wrap ga-3 mb-4">
       <h1 class="text-h5">
-        {{ t('cinema-movie.title.admin', 'Cinema movies') }}
+        {{ t('cinema-movie.cinema-movie.title.admin', 'Cinema movies') }}
       </h1>
       <v-btn
         v-if="authStore.can('cinema-movie.movies.manage') && activeTab === 'movies'"
@@ -327,7 +327,7 @@ async function deleteCinemaUser(user: any): Promise<void> {
         prepend-icon="mdi-plus"
         @click="openCreateDialog"
       >
-        {{ t('cinema-movie.action.add_movie', 'Add movie') }}
+        {{ t('cinema-movie.cinema-movie.action.add_movie', 'Add movie') }}
       </v-btn>
     </div>
 
@@ -337,13 +337,13 @@ async function deleteCinemaUser(user: any): Promise<void> {
       class="mb-4"
     >
       <v-tab value="movies">
-        Films ({{ store.items.length }})
+        {{ $t('cinema-movie.ui.tab.movies_count', 'Films (:count)', { count: store.items.length }) }}
       </v-tab>
       <v-tab value="genres">
-        Genres ({{ store.genres.length }})
+        {{ $t('cinema-movie.ui.tab.genres_count', 'Genres (:count)', { count: store.genres.length }) }}
       </v-tab>
       <v-tab value="users">
-        Utilisateurs Cinema ({{ cinemaUsers.length }})
+        {{ $t('cinema-movie.ui.tab.cinema_users_count', 'Utilisateurs Cinema (:count)', { count: cinemaUsers.length }) }}
       </v-tab>
     </v-tabs>
 
@@ -351,14 +351,14 @@ async function deleteCinemaUser(user: any): Promise<void> {
     <div v-if="activeTab === 'movies'">
       <v-card>
         <v-card-title class="d-flex align-center justify-space-between">
-          {{ t('cinema-movie.title.movie_catalogue', 'Movie catalogue') }}
+          {{ t('cinema-movie.cinema-movie.title.movie_catalogue', 'Movie catalogue') }}
           <v-btn
             size="small"
             variant="tonal"
             :loading="loading"
             @click="fetchItems(currentPage, perPage)"
           >
-            {{ t('common.action.refresh', 'Refresh') }}
+            {{ t('core.common.action.refresh', 'Refresh') }}
           </v-btn>
         </v-card-title>
 
@@ -381,7 +381,7 @@ async function deleteCinemaUser(user: any): Promise<void> {
         >
           <template #no-data>
             <div class="py-8 text-center text-medium-emphasis">
-              {{ loading ? t('cinema-movie.state.loading', 'Loading movies…') : t('cinema-movie.state.empty', 'No movies yet.') }}
+              {{ loading ? t('cinema-movie.cinema-movie.state.loading', 'Loading movies…') : t('cinema-movie.cinema-movie.state.empty', 'No movies yet.') }}
             </div>
           </template>
           <template #item.title="{ item }">
@@ -407,7 +407,7 @@ async function deleteCinemaUser(user: any): Promise<void> {
               icon="mdi-pencil"
               size="small"
               variant="text"
-              :aria-label="t('cinema-movie.action.edit_movie', 'Edit movie')"
+              :aria-label="t('cinema-movie.cinema-movie.action.edit_movie', 'Edit movie')"
               @click="openEditDialog(item)"
             />
             <v-btn
@@ -417,7 +417,7 @@ async function deleteCinemaUser(user: any): Promise<void> {
               variant="text"
               color="error"
               :loading="deleting"
-              :aria-label="t('cinema-movie.action.delete_movie', 'Delete movie')"
+              :aria-label="t('cinema-movie.cinema-movie.action.delete_movie', 'Delete movie')"
               @click="remove(item)"
             />
           </template>
@@ -444,7 +444,7 @@ async function deleteCinemaUser(user: any): Promise<void> {
           data-testid="cinema-movie-genres-heading"
           class="d-flex align-center justify-space-between flex-wrap ga-3"
         >
-          {{ t('cinema-movie.title.genres', 'Genres') }}
+          {{ t('cinema-movie.cinema-movie.title.genres', 'Genres') }}
           <v-btn
             v-if="authStore.can('cinema-movie.movies.manage')"
             size="small"
@@ -452,7 +452,7 @@ async function deleteCinemaUser(user: any): Promise<void> {
             prepend-icon="mdi-plus"
             @click="openCreateGenreDialog"
           >
-            {{ t('cinema-movie.action.add_genre', 'Add genre') }}
+            {{ t('cinema-movie.cinema-movie.action.add_genre', 'Add genre') }}
           </v-btn>
         </v-card-title>
         <v-data-table
@@ -465,7 +465,7 @@ async function deleteCinemaUser(user: any): Promise<void> {
         >
           <template #no-data>
             <div class="py-6 text-center text-medium-emphasis">
-              {{ genresLoading ? t('cinema-movie.state.loading_genres', 'Loading genres…') : t('cinema-movie.state.empty_genres', 'No genres yet.') }}
+              {{ genresLoading ? t('cinema-movie.cinema-movie.state.loading_genres', 'Loading genres…') : t('cinema-movie.cinema-movie.state.empty_genres', 'No genres yet.') }}
             </div>
           </template>
           <template #item.name="{ item }">
@@ -477,7 +477,7 @@ async function deleteCinemaUser(user: any): Promise<void> {
               icon="mdi-pencil"
               size="small"
               variant="text"
-              :aria-label="t('cinema-movie.action.edit_genre', 'Edit genre')"
+              :aria-label="t('cinema-movie.cinema-movie.action.edit_genre', 'Edit genre')"
               @click="openEditGenreDialog(item)"
             />
             <v-btn
@@ -486,7 +486,7 @@ async function deleteCinemaUser(user: any): Promise<void> {
               size="small"
               variant="text"
               color="error"
-              :aria-label="t('cinema-movie.action.delete_genre', 'Delete genre')"
+              :aria-label="t('cinema-movie.cinema-movie.action.delete_genre', 'Delete genre')"
               @click="removeGenre(item)"
             />
           </template>
@@ -498,14 +498,14 @@ async function deleteCinemaUser(user: any): Promise<void> {
     <div v-if="activeTab === 'users'">
       <v-card>
         <v-card-title class="d-flex align-center justify-space-between">
-          <span>Gestion des Utilisateurs Cinema</span>
+          <span>{{ $t('cinema-movie.ui.msg.cinema_user_management', 'Gestion des Utilisateurs Cinema') }}</span>
           <v-btn
             color="primary"
             size="small"
             prepend-icon="mdi-plus"
             @click="openCreateUserDialog"
           >
-            Ajouter un utilisateur
+            {{ $t('cinema-movie.ui.action.add_a_user', 'Ajouter un utilisateur') }}
           </v-btn>
         </v-card-title>
         <v-data-table
@@ -557,15 +557,15 @@ async function deleteCinemaUser(user: any): Promise<void> {
       persistent
       scrollable
     >
-      <v-card :title="isEditing ? t('cinema-movie.title.edit_movie', 'Edit movie') : t('cinema-movie.title.add_movie', 'Add movie')">
+      <v-card :title="isEditing ? t('cinema-movie.cinema-movie.title.edit_movie', 'Edit movie') : t('cinema-movie.cinema-movie.title.add_movie', 'Add movie')">
         <v-card-text>
           <v-form @submit.prevent="save">
             <div class="text-subtitle-1 mb-2">
-              {{ t('cinema-movie.title.movie_details', 'Movie details') }}
+              {{ t('cinema-movie.cinema-movie.title.movie_details', 'Movie details') }}
             </div>
             <v-text-field
               v-model="form.originalTitle"
-              :label="t('cinema-movie.object.movie.original_title', 'Original title')"
+              :label="t('cinema-movie.cinema-movie.object.movie.original_title', 'Original title')"
               required
               maxlength="255"
             />
@@ -573,18 +573,18 @@ async function deleteCinemaUser(user: any): Promise<void> {
               <v-text-field
                 v-model="form.releaseDate"
                 type="date"
-                :label="t('cinema-movie.object.movie.release_date', 'Release date')"
+                :label="t('cinema-movie.cinema-movie.object.movie.release_date', 'Release date')"
               />
               <v-text-field
                 v-model.number="form.runtimeMinutes"
                 type="number"
                 min="1"
                 max="1000"
-                :label="t('cinema-movie.object.movie.runtime_minutes', 'Runtime (minutes)')"
+                :label="t('cinema-movie.cinema-movie.object.movie.runtime_minutes', 'Runtime (minutes)')"
               />
               <v-text-field
                 v-model="form.ageRating"
-                :label="t('cinema-movie.object.movie.age_rating', 'Age rating')"
+                :label="t('cinema-movie.cinema-movie.object.movie.age_rating', 'Age rating')"
                 maxlength="10"
               />
             </div>
@@ -592,12 +592,12 @@ async function deleteCinemaUser(user: any): Promise<void> {
               <v-select
                 v-model="form.productionStatus"
                 :items="productionStatusItems"
-                :label="t('cinema-movie.object.movie.production_status.label', 'Production status')"
+                :label="t('cinema-movie.cinema-movie.object.movie.production_status.label', 'Production status')"
               />
               <v-select
                 v-model="form.publicationStatus"
                 :items="publicationStatusItems"
-                :label="t('cinema-movie.object.movie.publication_status.label', 'Publication status')"
+                :label="t('cinema-movie.cinema-movie.object.movie.publication_status.label', 'Publication status')"
               />
             </div>
             <v-select
@@ -605,7 +605,7 @@ async function deleteCinemaUser(user: any): Promise<void> {
               :items="store.genres"
               :item-title="displayGenre"
               item-value="id"
-              :label="t('cinema-movie.object.movie.genres', 'Genres')"
+              :label="t('cinema-movie.cinema-movie.object.movie.genres', 'Genres')"
               multiple
               chips
               closable-chips
@@ -613,25 +613,25 @@ async function deleteCinemaUser(user: any): Promise<void> {
             />
             <v-divider class="my-4" />
             <div class="text-subtitle-1 mb-2">
-              {{ t('cinema-movie.title.translations', 'Titles and descriptions') }}
+              {{ t('cinema-movie.cinema-movie.title.translations', 'Titles and descriptions') }}
             </div>
             <v-text-field
               v-model="form.englishTitle"
-              :label="t('cinema-movie.object.movie.english_title', 'English title')"
+              :label="t('cinema-movie.cinema-movie.object.movie.english_title', 'English title')"
             />
             <v-textarea
               v-model="form.englishOverview"
-              :label="t('cinema-movie.object.movie.english_overview', 'English overview')"
+              :label="t('cinema-movie.cinema-movie.object.movie.english_overview', 'English overview')"
               rows="2"
               auto-grow
             />
             <v-text-field
               v-model="form.frenchTitle"
-              :label="t('cinema-movie.object.movie.french_title', 'French title')"
+              :label="t('cinema-movie.cinema-movie.object.movie.french_title', 'French title')"
             />
             <v-textarea
               v-model="form.frenchOverview"
-              :label="t('cinema-movie.object.movie.french_overview', 'French overview')"
+              :label="t('cinema-movie.cinema-movie.object.movie.french_overview', 'French overview')"
               rows="2"
               auto-grow
             />
@@ -644,14 +644,14 @@ async function deleteCinemaUser(user: any): Promise<void> {
             :disabled="saving"
             @click="dialogOpen = false"
           >
-            {{ t('common.action.cancel', 'Cancel') }}
+            {{ t('core.common.action.cancel', 'Cancel') }}
           </v-btn>
           <v-btn
             color="primary"
             :loading="saving"
             @click="save"
           >
-            {{ t('common.action.save', 'Save') }}
+            {{ t('core.common.action.save', 'Save') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -663,17 +663,17 @@ async function deleteCinemaUser(user: any): Promise<void> {
       max-width="560"
       persistent
     >
-      <v-card :title="editingGenre ? t('cinema-movie.title.edit_genre', 'Edit genre') : t('cinema-movie.title.add_genre', 'Add genre')">
+      <v-card :title="editingGenre ? t('cinema-movie.cinema-movie.title.edit_genre', 'Edit genre') : t('cinema-movie.cinema-movie.title.add_genre', 'Add genre')">
         <v-card-text>
           <v-text-field
             v-model="englishGenreName"
-            :label="t('cinema-movie.object.genre.english_name', 'English name')"
+            :label="t('cinema-movie.cinema-movie.object.genre.english_name', 'English name')"
             required
             class="mb-3"
           />
           <v-text-field
             v-model="frenchGenreName"
-            :label="t('cinema-movie.object.genre.french_name', 'French name')"
+            :label="t('cinema-movie.cinema-movie.object.genre.french_name', 'French name')"
           />
         </v-card-text>
         <v-card-actions>
@@ -682,14 +682,14 @@ async function deleteCinemaUser(user: any): Promise<void> {
             variant="text"
             @click="genreDialogOpen = false"
           >
-            {{ t('common.action.cancel', 'Cancel') }}
+            {{ t('core.common.action.cancel', 'Cancel') }}
           </v-btn>
           <v-btn
             color="primary"
             :disabled="!englishGenreName.trim()"
             @click="saveGenre"
           >
-            {{ t('common.action.save', 'Save') }}
+            {{ t('core.common.action.save', 'Save') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -704,25 +704,25 @@ async function deleteCinemaUser(user: any): Promise<void> {
         <v-card-text>
           <v-text-field
             v-model="userForm.name"
-            label="Nom"
+            :label="$t('cinema-movie.ui.object.form.name', 'Nom')"
             class="mb-3"
           />
           <v-text-field
             v-model="userForm.email"
-            label="Email"
+            :label="$t('cinema-movie.ui.object.form.email', 'Email')"
             type="email"
             class="mb-3"
           />
           <v-select
             v-model="userForm.role"
             :items="['viewer', 'critic', 'admin']"
-            label="Rôle"
+            :label="$t('cinema-movie.ui.object.form.role', 'Rôle')"
             class="mb-3"
           />
           <v-select
             v-model="userForm.status"
             :items="['active', 'suspended']"
-            label="Statut"
+            :label="$t('cinema-movie.ui.object.form.status', 'Statut')"
           />
         </v-card-text>
         <v-card-actions>
@@ -731,13 +731,13 @@ async function deleteCinemaUser(user: any): Promise<void> {
             variant="text"
             @click="userDialogOpen = false"
           >
-            Annuler
+            {{ $t('cinema-movie.ui.action.cancel', 'Annuler') }}
           </v-btn>
           <v-btn
             color="primary"
             @click="saveCinemaUser"
           >
-            Enregistrer
+            {{ $t('cinema-movie.ui.action.save', 'Enregistrer') }}
           </v-btn>
         </v-card-actions>
       </v-card>

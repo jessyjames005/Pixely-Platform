@@ -700,7 +700,7 @@ onUnmounted(() => {
       home-to="/pixely-music"
       extension-name="Music"
       :extension-accent="extensionAccents.light.music.primary"
-      :search-placeholder="t('music.public.search_placeholder', 'Rechercher un artiste, un titre, un album…')"
+      :search-placeholder="t('music.music.public.search_placeholder', 'Rechercher un artiste, un titre, un album…')"
       :is-authenticated="Boolean(authStore.user)"
       :user-name="authStore.user?.name"
       :user-email="authStore.user?.email"
@@ -717,14 +717,14 @@ onUnmounted(() => {
             :class="{ active: activeTab === 'videos' && !selectedCategory }"
             @click="activeTab = 'videos'; closeCategory()"
           >
-            Vidéos
+            {{ $t('music.ui.action.videos', 'Vidéos') }}
           </button>
           <button
             class="zm-nav-tab"
             :class="{ active: activeTab === 'musics' && !selectedCategory }"
             @click="activeTab = 'musics'; closeCategory()"
           >
-            Musiques
+            {{ $t('music.ui.action.music', 'Musiques') }}
           </button>
         </div>
       </template>
@@ -736,7 +736,7 @@ onUnmounted(() => {
         data-testid="now-playing-section"
       >
         <h2 class="zm-sidebar-title">
-          En lecture
+          {{ $t('music.ui.title.now_playing', 'En lecture') }}
         </h2>
 
         <div class="zm-now-playing-card">
@@ -762,8 +762,8 @@ onUnmounted(() => {
 
         <div class="zm-queue">
           <div class="zm-queue-header">
-            <span class="zm-queue-label">File d'attente</span>
-            <span class="zm-queue-count">{{ activeQueue.length }} titres</span>
+            <span class="zm-queue-label">{{ $t('music.ui.msg.queue', 'File d\'attente') }}</span>
+            <span class="zm-queue-count">{{ $t('music.ui.msg.count_tracks', ':count titres', { count: activeQueue.length }) }}</span>
           </div>
           <div class="zm-queue-list">
             <div
@@ -814,10 +814,10 @@ onUnmounted(() => {
                     v-if="hasLyrics(item)"
                     @click="openLyrics(item)"
                   >
-                    <v-list-item-title>Paroles</v-list-item-title>
+                    <v-list-item-title>{{ $t('music.ui.action.lyrics', 'Paroles') }}</v-list-item-title>
                   </v-list-item>
                   <v-list-item @click="removeFromQueue(item)">
-                    <v-list-item-title>Supprimer de la liste</v-list-item-title>
+                    <v-list-item-title>{{ $t('music.ui.action.remove_from_list', 'Supprimer de la liste') }}</v-list-item-title>
                   </v-list-item>
                 </v-list>
               </v-menu>
@@ -852,7 +852,7 @@ onUnmounted(() => {
                 class="zm-back-btn"
                 @click="closeCategory"
               >
-                ← Retour
+                {{ $t('music.ui.action.back', '← Retour') }}
               </button>
               <h2 class="zm-playlist-title">
                 {{ decodeHtml(selectedCategory.title) }}
@@ -861,7 +861,7 @@ onUnmounted(() => {
                 {{ decodeHtml(selectedCategory.description) }}
               </p>
               <div class="zm-playlist-stats">
-                <span>{{ selectedCategoryTotal.count }} titres</span>
+                <span>{{ $t('music.ui.msg.count_tracks', ':count titres', { count: selectedCategoryTotal.count }) }}</span>
                 <span>•</span>
                 <span>{{ selectedCategoryTotal.total }}</span>
               </div>
@@ -873,7 +873,7 @@ onUnmounted(() => {
                 >
                   <v-icon left>
                     mdi-play
-                  </v-icon> Lire
+                  </v-icon> {{ $t('music.ui.action.play', 'Lire') }}
                 </v-btn>
                 <v-btn
                   v-if="authStore.user"
@@ -883,7 +883,7 @@ onUnmounted(() => {
                 >
                   <v-icon left>
                     mdi-plus
-                  </v-icon> Ajouter à la liste
+                  </v-icon> {{ $t('music.ui.action.add_to_list', 'Ajouter à la liste') }}
                 </v-btn>
               </div>
             </div>
@@ -915,10 +915,10 @@ onUnmounted(() => {
           >
             <div class="zm-table-header">
               <span class="col-num">#</span>
-              <span class="col-title">Titre</span>
-              <span class="col-artist">Artiste</span>
-              <span class="col-duration">Durée</span>
-              <span class="col-action">Actions</span>
+              <span class="col-title">{{ $t('music.ui.msg.title', 'Titre') }}</span>
+              <span class="col-artist">{{ $t('music.ui.msg.artist', 'Artiste') }}</span>
+              <span class="col-duration">{{ $t('music.ui.msg.duration', 'Durée') }}</span>
+              <span class="col-action">{{ $t('music.ui.msg.actions', 'Actions') }}</span>
             </div>
             <div
               v-for="(track, idx) in selectedCategory.tracks"
@@ -958,13 +958,13 @@ onUnmounted(() => {
                       v-if="hasLyrics(track)"
                       @click="openLyrics(track)"
                     >
-                      <v-list-item-title>Paroles</v-list-item-title>
+                      <v-list-item-title>{{ $t('music.ui.action.lyrics', 'Paroles') }}</v-list-item-title>
                     </v-list-item>
                     <v-list-item @click="playNext(track)">
-                      <v-list-item-title>Lire après courant</v-list-item-title>
+                      <v-list-item-title>{{ $t('music.ui.action.play_after_current', 'Lire après courant') }}</v-list-item-title>
                     </v-list-item>
                     <v-list-item @click="addToQueue(track)">
-                      <v-list-item-title>Ajouter à la liste de lecture</v-list-item-title>
+                      <v-list-item-title>{{ $t('music.ui.action.add_to_playlist', 'Ajouter à la liste de lecture') }}</v-list-item-title>
                     </v-list-item>
                   </v-list>
                 </v-menu>
@@ -1016,8 +1016,8 @@ onUnmounted(() => {
                   @click="expandedSectionId = section.id"
                 >
                   <div class="zm-see-more-inner">
-                    <span class="zm-see-more-title">Voir plus</span>
-                    <span class="zm-see-more-sub">+{{ section.playlists.length - 5 }} playlists</span>
+                    <span class="zm-see-more-title">{{ $t('music.ui.msg.see_more', 'Voir plus') }}</span>
+                    <span class="zm-see-more-sub">{{ $t('music.ui.msg.value_playlists', '+:value playlists', { value: section.playlists.length - 5 }) }}</span>
                   </div>
                 </div>
               </div>
@@ -1026,7 +1026,7 @@ onUnmounted(() => {
               v-if="sections.length === 0 && providerNotice !== 'youtube_unavailable'"
               class="zm-empty"
             >
-              Aucune catégorie YouTube disponible pour le moment.
+              {{ $t('music.ui.msg.no_youtube_category_available_at_the', 'Aucune catégorie YouTube disponible pour le moment.') }}
             </div>
 
             <section
@@ -1036,7 +1036,7 @@ onUnmounted(() => {
             >
               <div class="zm-section-header">
                 <h2 class="zm-section-title">
-                  Top Charts
+                  {{ $t('music.ui.title.top_charts', 'Top Charts') }}
                 </h2>
               </div>
               <div
@@ -1084,7 +1084,7 @@ onUnmounted(() => {
             v-if="activeTab !== 'videos'"
             class="zm-empty"
           >
-            Le catalogue Musiques arrive bientôt.
+            {{ $t('music.ui.msg.the_music_catalogue_is_coming_soon', 'Le catalogue Musiques arrive bientôt.') }}
           </div>
         </div>
       </main>
@@ -1097,7 +1097,7 @@ onUnmounted(() => {
     >
       <v-card class="pa-4">
         <v-card-title class="d-flex align-center justify-space-between">
-          <span>Paroles — {{ lyricsData?.title || 'Chanson' }}</span>
+          <span>{{ $t('music.ui.msg.lyrics_value', 'Paroles — :value', { value: lyricsData?.title || 'Chanson' }) }}</span>
           <v-btn
             icon="mdi-close"
             variant="text"
@@ -1115,12 +1115,12 @@ onUnmounted(() => {
               color="success"
             />
             <p class="text-medium-emphasis mt-2">
-              Recherche des paroles...
+              {{ $t('music.ui.msg.searching_for_lyrics', 'Recherche des paroles...') }}
             </p>
           </div>
           <div v-else-if="lyricsData">
             <div class="text-subtitle-2 text-medium-emphasis mb-2">
-              Artiste : {{ lyricsData.artist }} | Source : {{ lyricsData.source }}
+              {{ $t('music.ui.msg.artist_artist_source_source', 'Artiste : :artist | Source : :source', { artist: lyricsData.artist, source: lyricsData.source }) }}
             </div>
             <pre style="white-space: pre-wrap; font-family: inherit; font-size: 0.95rem; line-height: 1.6;">{{ lyricsData.lyrics }}</pre>
           </div>
@@ -1144,7 +1144,7 @@ onUnmounted(() => {
             v-else
             class="text-center py-6 text-medium-emphasis"
           >
-            Aucune parole disponible.
+            {{ $t('music.ui.msg.no_lyrics_available', 'Aucune parole disponible.') }}
           </div>
         </v-card-text>
         <v-card-actions>
@@ -1154,7 +1154,7 @@ onUnmounted(() => {
             variant="tonal"
             @click="lyricsModalOpen = false"
           >
-            Fermer
+            {{ $t('music.ui.action.close', 'Fermer') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -1195,14 +1195,14 @@ onUnmounted(() => {
         <div
           class="zm-player-controls"
           role="group"
-          aria-label="Commandes de lecture"
+          :aria-label="$t('music.ui.msg.playback_controls', 'Commandes de lecture')"
         >
           <v-btn
             variant="text"
             icon
             size="small"
             class="zm-icon-btn"
-            aria-label="Titre précédent"
+            :aria-label="$t('music.ui.msg.previous_track', 'Titre précédent')"
             @click="prevTrack"
           >
             <v-icon size="20">
@@ -1227,7 +1227,7 @@ onUnmounted(() => {
             icon
             size="small"
             class="zm-icon-btn"
-            aria-label="Titre suivant"
+            :aria-label="$t('music.ui.msg.next_track', 'Titre suivant')"
             @click="nextTrack"
           >
             <v-icon size="20">
@@ -1240,7 +1240,7 @@ onUnmounted(() => {
           <div
             class="zm-progress-track"
             role="slider"
-            aria-label="Position de lecture"
+            :aria-label="$t('music.ui.msg.playback_position', 'Position de lecture')"
             :aria-valuenow="currentTime"
             :aria-valuemax="duration"
             tabindex="0"
@@ -1260,15 +1260,15 @@ onUnmounted(() => {
       <div
         class="zm-player-actions"
         role="group"
-        aria-label="Options du lecteur"
+        :aria-label="$t('music.ui.msg.player_options', 'Options du lecteur')"
       >
         <v-btn
           variant="text"
           icon
           size="small"
           class="zm-icon-btn"
-          aria-label="Plein écran"
-          title="Plein écran"
+          :aria-label="$t('music.ui.msg.fullscreen', 'Plein écran')"
+          :title="$t('music.ui.msg.fullscreen', 'Plein écran')"
           :disabled="!currentTrack"
           @click="toggleFullscreen"
         >
@@ -1281,8 +1281,8 @@ onUnmounted(() => {
           icon
           size="small"
           class="zm-icon-btn"
-          aria-label="Répéter la file"
-          title="Répéter la file"
+          :aria-label="$t('music.ui.msg.repeat_queue', 'Répéter la file')"
+          :title="$t('music.ui.msg.repeat_queue', 'Répéter la file')"
           :color="isRepeating ? extensionAccents.dark.music.accent : '#d1d5db'"
           @click="toggleRepeat"
         >
@@ -1295,8 +1295,8 @@ onUnmounted(() => {
           icon
           size="small"
           class="zm-icon-btn"
-          aria-label="Lecture aléatoire"
-          title="Lecture aléatoire"
+          :aria-label="$t('music.ui.msg.shuffle', 'Lecture aléatoire')"
+          :title="$t('music.ui.msg.shuffle', 'Lecture aléatoire')"
           :color="isShuffled ? extensionAccents.dark.music.accent : '#d1d5db'"
           @click="toggleShuffle"
         >
@@ -1324,7 +1324,7 @@ onUnmounted(() => {
           min="0"
           max="1"
           step="0.01"
-          aria-label="Volume"
+          :aria-label="$t('music.ui.msg.volume', 'Volume')"
         >
         <v-btn
           variant="text"
@@ -1332,8 +1332,8 @@ onUnmounted(() => {
           size="small"
           class="zm-icon-btn favorite-btn"
           :color="isFavorited(currentTrack) ? '#ef4444' : '#d1d5db'"
-          aria-label="Ajouter aux favoris"
-          title="Favori"
+          :aria-label="$t('music.ui.msg.add_to_favourites', 'Ajouter aux favoris')"
+          :title="$t('music.ui.msg.favourite', 'Favori')"
           @click.stop="toggleFavorite(currentTrack)"
         >
           <v-icon size="18">

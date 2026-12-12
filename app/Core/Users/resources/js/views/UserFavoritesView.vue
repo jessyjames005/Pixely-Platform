@@ -22,10 +22,10 @@ onMounted(load)
     <div class="d-flex align-center justify-space-between mb-6">
       <div>
         <h1 class="text-h4">
-          Favorites
+          {{ $t('core.ui_users.title.favorites', 'Favorites') }}
         </h1>
         <p class="text-medium-emphasis">
-          Resources you have saved across Pixely.
+          {{ $t('core.ui_users.msg.resources_you_have_saved_across_pixely', 'Resources you have saved across Pixely.') }}
         </p>
       </div>
     </div>
@@ -45,7 +45,7 @@ onMounted(load)
     </v-alert>
 
     <v-card v-if="!store.loading && store.favorites.length === 0">
-      <v-card-text>You have no favorites yet.</v-card-text>
+      <v-card-text>{{ $t('core.ui_users.msg.you_have_no_favorites_yet', 'You have no favorites yet.') }}</v-card-text>
     </v-card>
 
     <v-list
@@ -69,7 +69,7 @@ onMounted(load)
             color="error"
             @click="remove(favorite.resource_type, favorite.resource_id)"
           >
-            Remove
+            {{ $t('core.ui_users.action.remove', 'Remove') }}
           </v-btn>
         </template>
       </v-list-item>

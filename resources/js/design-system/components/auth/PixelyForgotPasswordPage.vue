@@ -48,16 +48,16 @@ function resetPassword(): void {
           />
         </div>
         <h1 class="text-h5 font-weight-bold mb-2">
-          Forgot Password
+          {{ $t('core.ui_design.title.forgot_password', 'Forgot Password') }}
         </h1>
         <p class="text-body-2 text-medium-emphasis mb-0">
-          Enter your email and we'll send you instructions to reset your password.
+          {{ $t('core.ui_design.msg.enter_your_email_and_we_ll', 'Enter your email and we\'ll send you instructions to reset your password.') }}
         </p>
       </div>
 
       <v-text-field
         v-model="modelEmail"
-        label="Email"
+        :label="$t('core.ui_design.object.form.email', 'Email')"
         prepend-inner-icon="mdi-email-outline"
         :rules="[(v: string) => !!v || 'Email is required', (v: string) => /.+@.+\..+/.test(v) || 'Invalid email']"
         class="mb-8"
@@ -70,7 +70,7 @@ function resetPassword(): void {
           block
           @click="resetPassword"
         >
-          {{ $t?.('common.action.send_email', 'Send Email') }}
+          {{ $t?.('core.common.action.send_email', 'Send Email') }}
         </v-btn>
       </div>
 

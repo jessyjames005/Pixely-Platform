@@ -7,12 +7,13 @@ import ProjectSprintSelector from '../components/ProjectSprintSelector.vue'
 import { useTuleapStore } from '../store/tuleap.store'
 import { ApiClientError } from '@shared/services/apiClient'
 import type { SprintHistoryRange } from '../models/tuleap'
+import { translate } from '@shared/plugins/i18n'
 
 const store = useTuleapStore()
 
 const ranges: { value: SprintHistoryRange; label: string }[] = [
-  { value: '3m', label: '3 mois' },
-  { value: '6m', label: '6 mois' },
+  { value: '3m', label: translate('tuleap.ui.msg.3_months', '3 mois') },
+  { value: '6m', label: translate('tuleap.ui.msg.6_months', '6 mois') },
   { value: '1y', label: '1 an' },
 ]
 const range = ref<SprintHistoryRange>('6m')
@@ -21,11 +22,11 @@ const error = ref('')
 const visible = reactive({ predictability: true, commitment: true, capacity: true })
 
 const COLORS = { predict: '#388bfd', commit: '#3fb950', capacity: '#f59e0b' }
-const seriesList = [
-  { key: 'predictability' as const, label: 'Prédictibilité', color: COLORS.predict },
-  { key: 'commitment' as const, label: 'Engagement', color: COLORS.commit },
-  { key: 'capacity' as const, label: 'Capacité', color: COLORS.capacity },
-]
+const seriesList = computed(() => [
+  { key: 'predictability' as const, label: translate('tuleap.ui.msg.predictability_2', 'Prédictibilité'), color: COLORS.predict },
+  { key: 'commitment' as const, label: translate('tuleap.ui.msg.commitment_2', 'Engagement'), color: COLORS.commit },
+  { key: 'capacity' as const, label: translate('tuleap.ui.msg.capacity_2', 'Capacité'), color: COLORS.capacity },
+])
 
 const rangeLabel = computed(() => ranges.find((r) => r.value === range.value)?.label ?? '')
 const history = computed(() => store.sprintHistory)
@@ -37,7 +38,7 @@ async function load(force = false): Promise<void> {
   try {
     await store.fetchSprintHistory(store.selectedProjectId, range.value, force)
   } catch (e) {
-    error.value = e instanceof ApiClientError ? e.message : "Une erreur inattendue s'est produite."
+    error.value = e instanceof ApiClientError ? e.message : translate('tuleap.ui.msg.an_unexpected_error_occurred', 'Une erreur inattendue s\'est produite.')
   }
 }
 
@@ -153,7 +154,7 @@ function shortLabel(label: string | null): string {
     <div class="d-flex align-start justify-space-between mb-4 flex-wrap ga-3">
       <div>
         <h1 class="text-h5 font-weight-bold">
-          Tendances
+          {{ $t('tuleap.ui.title.trends', 'Tendances') }}
         </h1>
         <p
           v-if="store.selectedProject"
@@ -186,7 +187,7 @@ function shortLabel(label: string | null): string {
           :loading="loading"
           @click="refresh"
         >
-          Actualiser
+          {{ $t('tuleap.ui.action.refresh', 'Actualiser') }}
         </v-btn>
       </div>
     </div>
@@ -196,7 +197,7 @@ function shortLabel(label: string | null): string {
       type="info"
       variant="tonal"
     >
-      Sélectionne un projet ci-dessus.
+      {{ $t('tuleap.ui.msg.select_a_project_above', 'Sélectionne un projet ci-dessus.') }}
     </v-alert>
 
     <template v-else>
@@ -209,7 +210,7 @@ function shortLabel(label: string | null): string {
           size="20"
           width="2"
         />
-        Chargement des sprints…
+        {{ $t('tuleap.ui.msg.loading_sprints', 'Chargement des sprints…') }}
       </div>
 
       <v-alert
@@ -225,7 +226,7 @@ function shortLabel(label: string | null): string {
         type="info"
         variant="tonal"
       >
-        Aucun sprint trouvé sur la période sélectionnée.
+        {{ $t('tuleap.ui.msg.no_sprint_found_for_the_selected', 'Aucun sprint trouvé sur la période sélectionnée.') }}
       </v-alert>
 
       <template v-else>
@@ -241,13 +242,13 @@ function shortLabel(label: string | null): string {
             >
               <v-card-text>
                 <div class="text-caption text-medium-emphasis text-uppercase">
-                  Capacité moyenne
+                  {{ $t('tuleap.ui.msg.average_capacity', 'Capacité moyenne') }}
                 </div>
                 <div class="text-h5 font-weight-bold mt-1">
                   {{ fmtNum(avg.capacity, 2) }}<span class="text-body-2 text-medium-emphasis"> pts/j</span>
                 </div>
                 <div class="text-caption text-medium-emphasis mt-1">
-                  {{ countWithCapacity }} sprint{{ countWithCapacity > 1 ? 's' : '' }} avec CAF
+                  {{ $t('tuleap.ui.msg.count_with_capacity_sprint_value_with', ':count_with_capacity sprint:value avec CAF', { count_with_capacity: countWithCapacity, value: countWithCapacity > 1 ? 's' : '' }) }}
                 </div>
               </v-card-text>
             </v-card>
@@ -263,7 +264,7 @@ function shortLabel(label: string | null): string {
             >
               <v-card-text>
                 <div class="text-caption text-medium-emphasis text-uppercase">
-                  Prédictibilité moyenne
+                  {{ $t('tuleap.ui.msg.average_predictability', 'Prédictibilité moyenne') }}
                 </div>
                 <div
                   class="text-h5 font-weight-bold mt-1"
@@ -272,7 +273,7 @@ function shortLabel(label: string | null): string {
                   {{ fmtNum(avg.predictability) }}%
                 </div>
                 <div class="text-caption text-medium-emphasis mt-1">
-                  pts livrés / pts engagés
+                  {{ $t('tuleap.ui.msg.pts_delivered_pts_committed', 'pts livrés / pts engagés') }}
                 </div>
               </v-card-text>
             </v-card>
@@ -288,7 +289,7 @@ function shortLabel(label: string | null): string {
             >
               <v-card-text>
                 <div class="text-caption text-medium-emphasis text-uppercase">
-                  Respect engagement
+                  {{ $t('tuleap.ui.msg.commitment_kept', 'Respect engagement') }}
                 </div>
                 <div
                   class="text-h5 font-weight-bold mt-1"
@@ -297,7 +298,7 @@ function shortLabel(label: string | null): string {
                   {{ fmtNum(avg.commitment) }}%
                 </div>
                 <div class="text-caption text-medium-emphasis mt-1">
-                  pts engagés livrés / pts engagés
+                  {{ $t('tuleap.ui.msg.committed_pts_delivered_committed_pts', 'pts engagés livrés / pts engagés') }}
                 </div>
               </v-card-text>
             </v-card>
@@ -313,7 +314,7 @@ function shortLabel(label: string | null): string {
             >
               <v-card-text>
                 <div class="text-caption text-medium-emphasis text-uppercase">
-                  Sprints analysés
+                  {{ $t('tuleap.ui.msg.sprints_analysed', 'Sprints analysés') }}
                 </div>
                 <div class="text-h5 font-weight-bold mt-1">
                   {{ history.length }}
@@ -333,7 +334,7 @@ function shortLabel(label: string | null): string {
         >
           <v-card-item>
             <template #title>
-              <span class="text-subtitle-2">Évolution sur la période</span>
+              <span class="text-subtitle-2">{{ $t('tuleap.ui.msg.trend_over_the_period', 'Évolution sur la période') }}</span>
             </template>
             <template #append>
               <div class="d-flex ga-2 flex-wrap">
@@ -566,32 +567,32 @@ function shortLabel(label: string | null): string {
         >
           <v-card-item>
             <template #title>
-              <span class="text-subtitle-2">Détail par sprint</span>
+              <span class="text-subtitle-2">{{ $t('tuleap.ui.msg.detail_per_sprint', 'Détail par sprint') }}</span>
             </template>
             <template #append>
-              <span class="text-caption text-medium-emphasis">{{ history.length }} sprint{{ history.length > 1 ? 's' : '' }}</span>
+              <span class="text-caption text-medium-emphasis">{{ $t('tuleap.ui.msg.count_sprint_value', ':count sprint:value', { count: history.length, value: history.length > 1 ? 's' : '' }) }}</span>
             </template>
           </v-card-item>
           <v-card-text>
             <v-table density="compact">
               <thead>
                 <tr>
-                  <th>Sprint</th>
-                  <th>Période</th>
+                  <th>{{ $t('tuleap.ui.msg.sprint', 'Sprint') }}</th>
+                  <th>{{ $t('tuleap.ui.msg.period', 'Période') }}</th>
                   <th class="text-right">
-                    Pts engagés
+                    {{ $t('tuleap.ui.msg.pts_committed', 'Pts engagés') }}
                   </th>
                   <th class="text-right">
-                    Pts livrés
+                    {{ $t('tuleap.ui.msg.pts_delivered', 'Pts livrés') }}
                   </th>
                   <th class="text-right">
-                    Capacité (pts/j)
+                    {{ $t('tuleap.ui.msg.capacity_pts_day', 'Capacité (pts/j)') }}
                   </th>
                   <th class="text-right">
-                    Prédict.
+                    {{ $t('tuleap.ui.msg.predict', 'Prédict.') }}
                   </th>
                   <th class="text-right">
-                    Engagement
+                    {{ $t('tuleap.ui.msg.commitment', 'Engagement') }}
                   </th>
                 </tr>
               </thead>
@@ -608,7 +609,7 @@ function shortLabel(label: string | null): string {
                       v-if="s.addedCount"
                       class="text-caption text-medium-emphasis"
                     >
-                      +{{ s.addedCount }} ajoutée(s)
+                      {{ $t('tuleap.ui.msg.added_count_added', '+:added_count ajoutée(s)', { added_count: s.addedCount }) }}
                     </div>
                   </td>
                   <td class="text-medium-emphasis">

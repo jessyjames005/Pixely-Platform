@@ -23,8 +23,14 @@ return [
     ],
     'action' => [
         'save_platform_settings' => 'Enregistrer les paramètres de la plateforme',
+        'platform_settings' => 'Paramètres de la plateforme',
     ],
     'msg' => [
         'use_platform_default' => 'Utiliser la valeur par défaut de la plateforme',
+        'platform_saved' => 'Paramètres de la plateforme enregistrés.',
+        'preferences_saved' => 'Préférences utilisateur enregistrées.',
+    ],
+    'subtitle' => [
+        'settings' => 'Configurez les paramètres globaux de la plateforme, le nom du site, la langue par défaut et les préférences utilisateur.',
     ],
 ];

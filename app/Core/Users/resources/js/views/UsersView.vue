@@ -14,10 +14,10 @@ import { translate as t } from "@shared/plugins/i18n";
 import { PixelyPageHeader } from "@design-system";
 
 const headers = computed(() => [
-  { title: t("users.msg.id_column", "ID"), key: "id", align: "center" as const, sortable: false },
+  { title: t("core.users.msg.id_column", "ID"), key: "id", align: "center" as const, sortable: false },
   { title: t("core.entities.object.user.name.label", "Name"), key: "name", sortable: false },
   { title: t("core.entities.object.user.email.label", "Email"), key: "email", sortable: false },
-  { title: t("users.msg.role_column", "Role"), key: "role", sortable: false },
+  { title: t("core.users.msg.role_column", "Role"), key: "role", sortable: false },
   { title: "", key: "actions", align: "end" as const, sortable: false },
 ]);
 
@@ -104,7 +104,7 @@ async function handleSubmit(): Promise<void> {
 
     const result = await submitUpdate(editingUser.value.id, payload);
     if (result) {
-      notify.success(t("users.msg.user_updated", "User updated."));
+      notify.success(t("core.users.msg.user_updated", "User updated."));
       closeDialog();
       await fetchUsers(currentPage.value, perPage);
     }
@@ -118,7 +118,7 @@ async function handleSubmit(): Promise<void> {
   });
 
   if (result) {
-    notify.success(t("users.msg.user_created", "User created."));
+    notify.success(t("core.users.msg.user_created", "User created."));
     closeDialog();
     currentPage.value = 1;
     await fetchUsers(1, perPage);
@@ -127,9 +127,9 @@ async function handleSubmit(): Promise<void> {
 
 async function handleDelete(user: User): Promise<void> {
   const confirmed = await confirm({
-    title: t("users.title.confirm_delete_user", "Delete user"),
-    message: t("users.msg.confirm_delete_user", 'Delete user ":name"? This cannot be undone.', { name: user.name }),
-    confirmText: t("common.action.delete", "Delete"),
+    title: t("core.users.title.confirm_delete_user", "Delete user"),
+    message: t("core.users.msg.confirm_delete_user", 'Delete user ":name"? This cannot be undone.', { name: user.name }),
+    confirmText: t("core.common.action.delete", "Delete"),
   });
 
   if (!confirmed) {
@@ -137,7 +137,7 @@ async function handleDelete(user: User): Promise<void> {
   }
 
   await removeUser(user.id);
-  notify.success(t("users.msg.user_deleted", "User deleted."));
+  notify.success(t("core.users.msg.user_deleted", "User deleted."));
   await fetchUsers(currentPage.value, perPage);
 }
 
@@ -146,7 +146,7 @@ async function handleAssignRole(
   roleName: string | null,
 ): Promise<void> {
   await submitAssign(userId, roleName);
-  notify.success(t("users.msg.role_assigned", roleName ? "Role assigned." : "Role removed."));
+  notify.success(t("core.users.msg.role_assigned", roleName ? "Role assigned." : "Role removed."));
   await fetchUsers(currentPage.value, perPage);
 }
 </script>
@@ -154,8 +154,8 @@ async function handleAssignRole(
 <template>
   <div class="users-view">
     <PixelyPageHeader
-      title="Users"
-      description="Manage platform user accounts, assign roles and configure access permissions."
+      :title="$t('core.ui_users.title.users', 'Users')"
+      :description="$t('core.ui_users.msg.manage_platform_user_accounts_assign_roles', 'Manage platform user accounts, assign roles and configure access permissions.')"
     >
       <template #actions>
         <v-btn
@@ -165,7 +165,7 @@ async function handleAssignRole(
           variant="flat"
           @click="openCreateDialog"
         >
-          {{ $t('users.action.new_user', 'New user') }}
+          {{ $t('core.users.action.new_user', 'New user') }}
         </v-btn>
       </template>
     </PixelyPageHeader>
@@ -175,14 +175,14 @@ async function handleAssignRole(
       border
     >
       <v-card-title class="d-flex align-center justify-space-between py-3">
-        <span class="text-subtitle-1 font-weight-bold">User Directory</span>
+        <span class="text-subtitle-1 font-weight-bold">{{ $t('core.ui_users.msg.user_directory', 'User Directory') }}</span>
         <v-btn
           size="small"
           variant="tonal"
           :loading="loading"
           @click="handlePageChange(currentPage)"
         >
-          {{ $t('common.action.refresh', 'Refresh') }}
+          {{ $t('core.common.action.refresh', 'Refresh') }}
         </v-btn>
       </v-card-title>
 
@@ -207,7 +207,7 @@ async function handleAssignRole(
       >
         <template #no-data>
           <p class="text-medium-emphasis py-6">
-            {{ $t('users.msg.no_users_yet', 'No users yet. Create one to get started.') }}
+            {{ $t('core.users.msg.no_users_yet', 'No users yet. Create one to get started.') }}
           </p>
         </template>
 
@@ -264,27 +264,27 @@ async function handleAssignRole(
       max-width="480"
       persistent
     >
-      <v-card :title="isEditing ? $t('users.title.edit_user', 'Edit user') : $t('users.title.create_user', 'Create a user')">
+      <v-card :title="isEditing ? $t('core.users.title.edit_user', 'Edit user') : $t('core.users.title.create_user', 'Create a user')">
         <v-card-text>
           <v-form @submit.prevent="handleSubmit">
             <v-text-field
               v-model="formName"
               :label="$t('core.entities.object.user.name.label', 'Name')"
-              :rules="[(v) => !!v || $t('users.msg.name_required', 'Name is required')]"
+              :rules="[(v) => !!v || $t('core.users.msg.name_required', 'Name is required')]"
               required
             />
             <v-text-field
               v-model="formEmail"
               :label="$t('core.entities.object.user.email.label', 'Email')"
               type="email"
-              :rules="[(v) => !!v || $t('users.msg.email_required', 'Email is required')]"
+              :rules="[(v) => !!v || $t('core.users.msg.email_required', 'Email is required')]"
               required
             />
             <v-text-field
               v-model="formPassword"
-              :label="isEditing ? $t('users.msg.new_password_label', 'New password (optional)') : $t('core.entities.object.user.password.label', 'Password')"
+              :label="isEditing ? $t('core.users.msg.new_password_label', 'New password (optional)') : $t('core.entities.object.user.password.label', 'Password')"
               type="password"
-              :rules="isEditing ? [] : [(v) => !!v || $t('users.msg.password_required', 'Password is required')]"
+              :rules="isEditing ? [] : [(v) => !!v || $t('core.users.msg.password_required', 'Password is required')]"
               :required="!isEditing"
             />
 
@@ -312,14 +312,14 @@ async function handleAssignRole(
             variant="text"
             @click="closeDialog"
           >
-            {{ $t('common.action.cancel', 'Cancel') }}
+            {{ $t('core.common.action.cancel', 'Cancel') }}
           </v-btn>
           <v-btn
             color="primary"
             :loading="saving || updating"
             @click="handleSubmit"
           >
-            {{ isEditing ? $t('users.action.save_changes', 'Save changes') : $t('users.action.create_user', 'Create user') }}
+            {{ isEditing ? $t('core.users.action.save_changes', 'Save changes') : $t('core.users.action.create_user', 'Create user') }}
           </v-btn>
         </v-card-actions>
       </v-card>

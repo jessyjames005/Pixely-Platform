@@ -41,17 +41,17 @@ onMounted(async () => {
   <div class="pixely-movies-people-view">
     <div class="pixely-movies-container">
       <h1 class="pixely-movies-page-title">
-        Artistes populaires
+        {{ $t('cinema-movie.ui.title.popular_artists', 'Artistes populaires') }}
       </h1>
 
       <p v-if="loading">
-        Chargement…
+        {{ $t('cinema-movie.ui.msg.chargement', 'Chargement…') }}
       </p>
       <p
         v-else-if="!popularPeople.length"
         class="pixely-movies-empty"
       >
-        Aucun artiste disponible pour le moment.
+        {{ $t('cinema-movie.ui.msg.no_artist_available_at_the_moment', 'Aucun artiste disponible pour le moment.') }}
       </p>
 
       <div

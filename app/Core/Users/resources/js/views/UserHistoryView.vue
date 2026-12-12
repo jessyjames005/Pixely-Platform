@@ -16,10 +16,10 @@ onMounted(load)
   <section>
     <div class="mb-6">
       <h1 class="text-h4">
-        History
+        {{ $t('core.ui_users.title.history', 'History') }}
       </h1>
       <p class="text-medium-emphasis">
-        Your recent activity across Pixely.
+        {{ $t('core.ui_users.msg.your_recent_activity_across_pixely', 'Your recent activity across Pixely.') }}
       </p>
     </div>
 
@@ -38,7 +38,7 @@ onMounted(load)
     </v-alert>
 
     <v-card v-if="!store.loading && store.history.length === 0">
-      <v-card-text>Your history is empty.</v-card-text>
+      <v-card-text>{{ $t('core.ui_users.msg.your_history_is_empty', 'Your history is empty.') }}</v-card-text>
     </v-card>
 
     <v-list

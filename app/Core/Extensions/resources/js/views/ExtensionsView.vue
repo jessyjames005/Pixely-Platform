@@ -16,10 +16,10 @@ import { translate as t } from '@shared/plugins/i18n'
 import { PixelyPageHeader } from '@design-system'
 
 const headers = computed(() => [
-  { title: t("extensions.msg.name_column", "Name"), key: "name" },
-  { title: t("extensions.msg.version_column", "Version"), key: "version" },
-  { title: t("extensions.msg.dependencies_column", "Dependencies"), key: "dependencies" },
-  { title: t("extensions.msg.enabled_column", "Enabled"), key: "enabled", align: "center" as const },
+  { title: t("core.extensions.msg.name_column", "Name"), key: "name" },
+  { title: t("core.extensions.msg.version_column", "Version"), key: "version" },
+  { title: t("core.extensions.msg.dependencies_column", "Dependencies"), key: "dependencies" },
+  { title: t("core.extensions.msg.enabled_column", "Enabled"), key: "enabled", align: "center" as const },
   { title: "", key: "actions", align: "end" as const, sortable: false },
 ]);
 
@@ -162,14 +162,14 @@ function getSelectedFile(fileRef: File | File[] | null): File | undefined {
 async function handleToggle(extension: ExtensionSummary): Promise<void> {
   if (extension.enabled) {
     await toggleDisable(extension.id);
-    notify.success(t("extensions.msg.extension_disabled", ":name disabled.", { name: extension.name }));
+    notify.success(t("core.extensions.msg.extension_disabled", ":name disabled.", { name: extension.name }));
   } else {
     const result = await toggleEnable(extension.id);
     if (result === null) {
-      notify.error(t("extensions.msg.enable_failed", "Could not enable extension — check its dependencies."));
+      notify.error(t("core.extensions.msg.enable_failed", "Could not enable extension — check its dependencies."));
       return;
     }
-    notify.success(t("extensions.msg.extension_enabled", ":name enabled.", { name: extension.name }));
+    notify.success(t("core.extensions.msg.extension_enabled", ":name enabled.", { name: extension.name }));
   }
   await fetchExtensions();
 }
@@ -185,7 +185,7 @@ async function handleInstall(): Promise<void> {
 
   const result = await submitInstall(file);
   if (result) {
-    notify.success(t("extensions.msg.extension_installed", 'Extension ":name" installed.', { name: result.name }));
+    notify.success(t("core.extensions.msg.extension_installed", 'Extension ":name" installed.', { name: result.name }));
     installDialogOpen.value = false;
     await fetchExtensions();
   }
@@ -203,7 +203,7 @@ async function handleUpdate(): Promise<void> {
 
   const result = await submitUpdate(updateTargetId.value, file);
   if (result) {
-    notify.success(t("extensions.msg.extension_updated", 'Extension ":name" updated to v:version.', { name: result.name, version: result.version }));
+    notify.success(t("core.extensions.msg.extension_updated", 'Extension ":name" updated to v:version.', { name: result.name, version: result.version }));
     updateDialogOpen.value = false;
     await fetchExtensions();
   }
@@ -211,23 +211,23 @@ async function handleUpdate(): Promise<void> {
 
 async function handleUninstall(extension: ExtensionSummary): Promise<void> {
   const confirmed = await confirm({
-    title: t("extensions.title.uninstall_extension", "Uninstall extension"),
+    title: t("core.extensions.title.uninstall_extension", "Uninstall extension"),
     message: t(
-      "extensions.msg.confirm_uninstall",
+      "core.extensions.msg.confirm_uninstall",
       'Uninstall ":name"? This removes its files only — database tables and data are NOT deleted automatically.',
       { name: extension.name },
     ),
-    confirmText: t("extensions.action.uninstall", "Uninstall"),
+    confirmText: t("core.extensions.action.uninstall", "Uninstall"),
   });
 
   if (!confirmed) return;
 
   const result = await submitUninstall(extension.id);
   if (result === null) {
-    notify.error(t("extensions.msg.uninstall_failed", "Could not uninstall extension."));
+    notify.error(t("core.extensions.msg.uninstall_failed", "Could not uninstall extension."));
     return;
   }
-  notify.success(t("extensions.msg.extension_uninstalled", ":name uninstalled.", { name: extension.name }));
+  notify.success(t("core.extensions.msg.extension_uninstalled", ":name uninstalled.", { name: extension.name }));
   await fetchExtensions();
 }
 
@@ -248,14 +248,14 @@ async function handleSaveConfig(): Promise<void> {
     try {
       payload[field.key] = JSON.parse(jsonDrafts[field.key] ?? "null");
     } catch {
-      notify.error(t("extensions.msg.invalid_json", 'Invalid JSON for ":field".', { field: labelFor(field.key) }));
+      notify.error(t("core.extensions.msg.invalid_json", 'Invalid JSON for ":field".', { field: labelFor(field.key) }));
       return;
     }
   }
 
   await submitConfig(configTargetId.value, payload);
   if (!configError.value) {
-    notify.success(t("extensions.msg.config_saved", "Configuration saved."));
+    notify.success(t("core.extensions.msg.config_saved", "Configuration saved."));
     configDialogOpen.value = false;
   }
 }
@@ -269,8 +269,8 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
 <template>
   <div class="extensions-view">
     <PixelyPageHeader
-      title="Extension Manager"
-      description="Manage installed extensions, toggle states, inspect dependencies and apply updates."
+      :title="$t('core.ui_extensions.title.extension_manager', 'Extension Manager')"
+      :description="$t('core.ui_extensions.msg.manage_installed_extensions_toggle_states_ins', 'Manage installed extensions, toggle states, inspect dependencies and apply updates.')"
     >
       <template #actions>
         <v-btn
@@ -280,7 +280,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
           variant="flat"
           @click="openInstallDialog"
         >
-          {{ $t('extensions.action.install', 'Install extension') }}
+          {{ $t('core.extensions.action.install', 'Install extension') }}
         </v-btn>
       </template>
     </PixelyPageHeader>
@@ -290,12 +290,12 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
       border
     >
       <v-card-title class="d-flex align-center justify-space-between py-3">
-        <span class="text-subtitle-1 font-weight-bold">Installed Extensions</span>
+        <span class="text-subtitle-1 font-weight-bold">{{ $t('core.ui_extensions.msg.installed_extensions', 'Installed Extensions') }}</span>
         <div class="d-flex align-center ga-4">
           <v-switch
             v-if="authStore.can('system.extensions.install')"
             v-model="deletionUnlocked"
-            :label="$t('extensions.action.enable_uninstall', 'Enable uninstall')"
+            :label="$t('core.extensions.action.enable_uninstall', 'Enable uninstall')"
             density="compact"
             color="error"
             hide-details
@@ -306,7 +306,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
             :loading="loading"
             @click="fetchExtensions"
           >
-            {{ $t('common.action.refresh', 'Refresh') }}
+            {{ $t('core.common.action.refresh', 'Refresh') }}
           </v-btn>
           <v-btn
             size="small"
@@ -314,7 +314,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
             prepend-icon="mdi-graph"
             @click="graphDialogOpen = true"
           >
-            {{ $t('extensions.action.dependency_graph', 'Dependency graph') }}
+            {{ $t('core.extensions.action.dependency_graph', 'Dependency graph') }}
           </v-btn>
         </div>
       </v-card-title>
@@ -324,10 +324,10 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
         class="px-4"
       >
         <v-tab value="enabled">
-          {{ $t('extensions.msg.enabled_tab', 'Enabled') }} ({{ enabledExtensions.length }})
+          {{ $t('core.extensions.msg.enabled_tab', 'Enabled') }} ({{ enabledExtensions.length }})
         </v-tab>
         <v-tab value="disabled">
-          {{ $t('extensions.msg.disabled_tab', 'Disabled') }} ({{ disabledExtensions.length }})
+          {{ $t('core.extensions.msg.disabled_tab', 'Disabled') }} ({{ disabledExtensions.length }})
         </v-tab>
       </v-tabs>
       <v-divider />
@@ -351,7 +351,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
       >
         <template #no-data>
           <p class="text-medium-emphasis py-6">
-            {{ activeTab === "enabled" ? $t('extensions.msg.no_enabled', 'No enabled extensions.') : $t('extensions.msg.no_disabled', 'No disabled extensions.') }}
+            {{ activeTab === "enabled" ? $t('core.extensions.msg.no_enabled', 'No enabled extensions.') : $t('core.extensions.msg.no_disabled', 'No disabled extensions.') }}
           </p>
         </template>
 
@@ -422,11 +422,11 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
       max-width="480"
       persistent
     >
-      <v-card :title="$t('extensions.title.install_extension', 'Install a new extension')">
+      <v-card :title="$t('core.extensions.title.install_extension', 'Install a new extension')">
         <v-card-text>
           <v-file-input
             v-model="installFile"
-            :label="$t('extensions.msg.package_label', 'Extension package (.zip)')"
+            :label="$t('core.extensions.msg.package_label', 'Extension package (.zip)')"
             accept=".zip"
             :disabled="installing"
           />
@@ -445,7 +445,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
             variant="text"
             @click="installDialogOpen = false"
           >
-            {{ $t('common.action.cancel', 'Cancel') }}
+            {{ $t('core.common.action.cancel', 'Cancel') }}
           </v-btn>
           <v-btn
             color="primary"
@@ -453,7 +453,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
             :disabled="!getSelectedFile(installFile)"
             @click="handleInstall"
           >
-            {{ $t('extensions.action.install_confirm', 'Install') }}
+            {{ $t('core.extensions.action.install_confirm', 'Install') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -465,11 +465,11 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
       max-width="480"
       persistent
     >
-      <v-card :title="$t('extensions.title.update_extension', 'Update :name', { name: updateTargetId ?? '' })">
+      <v-card :title="$t('core.extensions.title.update_extension', 'Update :name', { name: updateTargetId ?? '' })">
         <v-card-text>
           <v-file-input
             v-model="updateFile"
-            :label="$t('extensions.msg.new_package_label', 'New package (.zip)')"
+            :label="$t('core.extensions.msg.new_package_label', 'New package (.zip)')"
             accept=".zip"
             :disabled="updating"
           />
@@ -488,7 +488,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
             variant="text"
             @click="updateDialogOpen = false"
           >
-            {{ $t('common.action.cancel', 'Cancel') }}
+            {{ $t('core.common.action.cancel', 'Cancel') }}
           </v-btn>
           <v-btn
             color="primary"
@@ -496,7 +496,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
             :disabled="!getSelectedFile(updateFile)"
             @click="handleUpdate"
           >
-            {{ $t('extensions.action.update_confirm', 'Update') }}
+            {{ $t('core.extensions.action.update_confirm', 'Update') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -508,17 +508,17 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
       max-width="600"
       persistent
     >
-      <v-card :title="$t('extensions.title.config_extension', 'Configuration — :name', { name: configTargetId ?? '' })">
+      <v-card :title="$t('core.extensions.title.config_extension', 'Configuration — :name', { name: configTargetId ?? '' })">
         <v-card-text>
           <p v-if="loadingConfig">
-            {{ $t('common.msg.loading', 'Loading…') }}
+            {{ $t('core.common.msg.loading', 'Loading…') }}
           </p>
 
           <p
             v-else-if="!configFields.length"
             class="text-medium-emphasis"
           >
-            {{ $t('extensions.msg.no_config', 'This extension has no configurable settings.') }}
+            {{ $t('core.extensions.msg.no_config', 'This extension has no configurable settings.') }}
           </p>
 
           <template v-else>
@@ -555,7 +555,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
                 chips
                 closable-chips
                 density="compact"
-                :hint="$t('extensions.msg.press_enter_hint', 'Press enter after each value')"
+                :hint="$t('core.extensions.msg.press_enter_hint', 'Press enter after each value')"
                 persistent-hint
                 @update:model-value="(value) => setStringArrayValue(field.key, value)"
               />
@@ -565,7 +565,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
                 :label="`${labelFor(field.key)} (JSON)`"
                 rows="4"
                 font="monospace"
-                :hint="$t('extensions.msg.json_fallback_hint', 'No simple form control for this shape — edit as JSON')"
+                :hint="$t('core.extensions.msg.json_fallback_hint', 'No simple form control for this shape — edit as JSON')"
                 persistent-hint
               />
             </div>
@@ -586,14 +586,14 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
             variant="text"
             @click="configDialogOpen = false"
           >
-            {{ $t('common.action.cancel', 'Cancel') }}
+            {{ $t('core.common.action.cancel', 'Cancel') }}
           </v-btn>
           <v-btn
             color="primary"
             :loading="savingConfig"
             @click="handleSaveConfig"
           >
-            {{ $t('common.action.save', 'Save') }}
+            {{ $t('core.common.action.save', 'Save') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -604,30 +604,30 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
       v-model="detailsDialogOpen"
       max-width="600"
     >
-      <v-card :title="$t('extensions.title.details_extension', 'Details — :id', { id: detailsData?.id ?? '' })">
+      <v-card :title="$t('core.extensions.title.details_extension', 'Details — :id', { id: detailsData?.id ?? '' })">
         <v-card-text>
           <p v-if="loadingDetails">
-            {{ $t('common.msg.loading', 'Loading…') }}
+            {{ $t('core.common.msg.loading', 'Loading…') }}
           </p>
           <v-list
             v-else-if="detailsData"
             density="compact"
           >
             <v-list-item
-              :title="$t('extensions.msg.detail_name', 'Name')"
+              :title="$t('core.extensions.msg.detail_name', 'Name')"
               :subtitle="detailsData.name"
             />
             <v-list-item
-              :title="$t('extensions.msg.detail_version', 'Version')"
+              :title="$t('core.extensions.msg.detail_version', 'Version')"
               :subtitle="detailsData.version"
             />
             <v-list-item
-              :title="$t('extensions.msg.detail_enabled', 'Enabled')"
-              :subtitle="detailsData.enabled ? $t('extensions.msg.detail_yes', 'Yes') : $t('extensions.msg.detail_no', 'No')"
+              :title="$t('core.extensions.msg.detail_enabled', 'Enabled')"
+              :subtitle="detailsData.enabled ? $t('core.extensions.msg.detail_yes', 'Yes') : $t('core.extensions.msg.detail_no', 'No')"
             />
             <v-list-item
-              :title="$t('extensions.msg.detail_dependencies', 'Dependencies')"
-              :subtitle="detailsData.dependencies.join(', ') || $t('extensions.msg.detail_none', 'None')"
+              :title="$t('core.extensions.msg.detail_dependencies', 'Dependencies')"
+              :subtitle="detailsData.dependencies.join(', ') || $t('core.extensions.msg.detail_none', 'None')"
             />
           </v-list>
         </v-card-text>
@@ -637,7 +637,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
             variant="text"
             @click="detailsDialogOpen = false"
           >
-            {{ $t('common.action.close', 'Close') }}
+            {{ $t('core.common.action.close', 'Close') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -648,7 +648,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
       v-model="graphDialogOpen"
       max-width="900"
     >
-      <v-card :title="$t('extensions.title.dependency_graph', 'Extension dependency graph')">
+      <v-card :title="$t('core.extensions.title.dependency_graph', 'Extension dependency graph')">
         <v-card-text>
           <ExtensionDependencyGraph :extensions="extensionsStore.extensions" />
         </v-card-text>
@@ -658,7 +658,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
             variant="text"
             @click="graphDialogOpen = false"
           >
-            {{ $t('common.action.close', 'Close') }}
+            {{ $t('core.common.action.close', 'Close') }}
           </v-btn>
         </v-card-actions>
       </v-card>

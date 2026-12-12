@@ -6,6 +6,7 @@ import { ApiClientError } from '@shared/services/apiClient'
 import { PixelyPageHeader } from '@design-system'
 import { useNotify } from '@shared/composables/useNotify'
 import { useConfirmDialog } from '@shared/composables/useConfirmDialog'
+import { translate } from '@shared/plugins/i18n'
 
 const store = useWebsiteStore()
 const notify = useNotify()
@@ -18,13 +19,13 @@ const saving = ref(false)
 const error = ref('')
 const form = ref({ title: '', slug: '', status: 'draft' as PageStatus, template: 'default' })
 
-const headers = [
-  { title: 'Title', key: 'title' },
-  { title: 'Slug', key: 'slug' },
-  { title: 'Status', key: 'status' },
-  { title: 'Template', key: 'template' },
+const headers = computed(() => [
+  { title: translate('core.ui_website.object.form.title_2', 'Title'), key: 'title' },
+  { title: translate('core.ui_website.object.form.slug_2', 'Slug'), key: 'slug' },
+  { title: translate('core.ui_website.object.form.status_2', 'Status'), key: 'status' },
+  { title: translate('core.ui_website.object.form.template_2', 'Template'), key: 'template' },
   { title: '', key: 'actions', sortable: false, align: 'end' as const },
-]
+])
 
 const isEditing = computed(() => editing.value !== null)
 
@@ -48,14 +49,14 @@ async function save(): Promise<void> {
   try {
     if (editing.value) {
       await store.updatePage(editing.value.id, form.value)
-      notify.success('Page updated successfully.')
+      notify.success(translate('core.ui_website.msg.page_updated_successfully', 'Page updated successfully.'))
     } else {
       await store.createPage(form.value)
-      notify.success('Page created successfully.')
+      notify.success(translate('core.ui_website.msg.page_created_successfully', 'Page created successfully.'))
     }
     dialog.value = false
   } catch (cause) {
-    error.value = cause instanceof ApiClientError ? cause.message : 'Unable to save the page.'
+    error.value = cause instanceof ApiClientError ? cause.message : translate('core.ui_website.msg.unable_to_save_the_page', 'Unable to save the page.')
   } finally {
     saving.value = false
   }
@@ -63,17 +64,17 @@ async function save(): Promise<void> {
 
 async function remove(page: WebsitePage): Promise<void> {
   const confirmed = await confirm({
-    title: 'Delete page',
-    message: `Delete “${page.title}”? This action cannot be undone.`,
-    confirmText: 'Delete',
+    title: translate('core.ui_website.title.delete_page', 'Delete page'),
+    message: translate('core.ui_website.msg.delete_title_this_action_cannot_be', 'Delete “:title”? This action cannot be undone.', { title: page.title }),
+    confirmText: translate('core.ui_website.action.delete', 'Delete'),
   })
   if (!confirmed) return
 
   try {
     await store.deletePage(page.id)
-    notify.success('Page deleted.')
+    notify.success(translate('core.ui_website.msg.page_deleted', 'Page deleted.'))
   } catch (cause) {
-    error.value = cause instanceof ApiClientError ? cause.message : 'Unable to delete the page.'
+    error.value = cause instanceof ApiClientError ? cause.message : translate('core.ui_website.msg.unable_to_delete_the_page', 'Unable to delete the page.')
   }
 }
 
@@ -87,8 +88,8 @@ onMounted(reload)
 <template>
   <section class="website-pages-view">
     <PixelyPageHeader
-      title="Website pages"
-      description="Manage the pages exposed by the Website Engine (single-site installation context)."
+      :title="$t('core.ui_website.title.website_pages', 'Website pages')"
+      :description="$t('core.ui_website.msg.manage_the_pages_exposed_by_the', 'Manage the pages exposed by the Website Engine (single-site installation context).')"
     >
       <template #actions>
         <v-btn
@@ -97,7 +98,7 @@ onMounted(reload)
           variant="flat"
           @click="openCreate"
         >
-          New page
+          {{ $t('core.ui_website.action.new_page', 'New page') }}
         </v-btn>
       </template>
     </PixelyPageHeader>
@@ -118,7 +119,7 @@ onMounted(reload)
       <v-card-text class="pb-2">
         <v-text-field
           v-model="search"
-          label="Search pages"
+          :label="$t('core.ui_website.object.form.search_pages', 'Search pages')"
           prepend-inner-icon="mdi-magnify"
           clearable
           density="compact"
@@ -135,7 +136,7 @@ onMounted(reload)
       >
         <template #no-data>
           <div class="py-6 text-center text-medium-emphasis">
-            No pages found in this site installation.
+            {{ $t('core.ui_website.msg.no_pages_found_in_this_site', 'No pages found in this site installation.') }}
           </div>
         </template>
         <template #item.status="{ item }">
@@ -152,7 +153,7 @@ onMounted(reload)
             icon="mdi-pencil"
             variant="text"
             size="small"
-            aria-label="Edit page"
+            :aria-label="$t('core.ui_website.msg.edit_page', 'Edit page')"
             @click="openEdit(item)"
           />
           <v-btn
@@ -160,7 +161,7 @@ onMounted(reload)
             variant="text"
             size="small"
             color="error"
-            aria-label="Delete page"
+            :aria-label="$t('core.ui_website.msg.delete_page', 'Delete page')"
             @click="remove(item)"
           />
         </template>
@@ -176,29 +177,29 @@ onMounted(reload)
         <v-card-text class="d-flex flex-column ga-3 pt-3">
           <v-text-field
             v-model="form.title"
-            label="Title"
+            :label="$t('core.ui_website.object.form.title', 'Title')"
             autofocus
             density="compact"
             variant="outlined"
           />
           <v-text-field
             v-model="form.slug"
-            label="Slug"
-            hint="Leave empty to generate it from the title."
+            :label="$t('core.ui_website.object.form.slug', 'Slug')"
+            :hint="$t('core.ui_website.object.form.leave_empty_to_generate_it_from', 'Leave empty to generate it from the title.')"
             persistent-hint
             density="compact"
             variant="outlined"
           />
           <v-select
             v-model="form.status"
-            label="Status"
+            :label="$t('core.ui_website.object.form.status', 'Status')"
             :items="['draft', 'published', 'archived']"
             density="compact"
             variant="outlined"
           />
           <v-text-field
             v-model="form.template"
-            label="Template"
+            :label="$t('core.ui_website.object.form.template', 'Template')"
             density="compact"
             variant="outlined"
           />
@@ -210,14 +211,14 @@ onMounted(reload)
             :disabled="saving"
             @click="dialog = false"
           >
-            Cancel
+            {{ $t('core.ui_website.action.cancel', 'Cancel') }}
           </v-btn>
           <v-btn
             color="primary"
             :loading="saving"
             @click="save"
           >
-            Save
+            {{ $t('core.ui_website.action.save', 'Save') }}
           </v-btn>
         </v-card-actions>
       </v-card>

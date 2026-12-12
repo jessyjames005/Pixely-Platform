@@ -6,6 +6,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AuthCard from '@core/auth/components/AuthCard.vue'
 import { extensionAccents } from '@design-system/tokens/design-tokens'
+import { translate } from '@shared/plugins/i18n'
 
 const router = useRouter()
 const name = ref('')
@@ -17,7 +18,7 @@ const errorMessage = ref('')
 
 async function handleRegister(): Promise<void> {
   if (password.value !== passwordConfirmation.value) {
-    errorMessage.value = 'Les mots de passe ne correspondent pas.'
+    errorMessage.value = translate('cinema-movie.ui.msg.passwords_do_not_match', 'Les mots de passe ne correspondent pas.')
     return
   }
   loading.value = true
@@ -43,8 +44,8 @@ async function handleRegister(): Promise<void> {
 
 <template>
   <AuthCard
-    title="Créer un compte Pixely Movies"
-    subtitle="Rejoignez votre espace cinéma et préparez vos prochaines séances."
+    :title="$t('cinema-movie.ui.title.create_a_pixely_movies_account', 'Créer un compte Pixely Movies')"
+    :subtitle="$t('cinema-movie.ui.msg.join_your_cinema_space_and_plan', 'Rejoignez votre espace cinéma et préparez vos prochaines séances.')"
     brand-logo="/brand/extensions/movies/logo-dark.svg"
     mobile-logo="/brand/extensions/movies/logo-light.svg"
     logo-alt="Pixely Movies"
@@ -54,7 +55,7 @@ async function handleRegister(): Promise<void> {
     brand-footer="Le cinéma, à portée de découverte."
     form-eyebrow="VOTRE ESPACE CINÉMA"
     home-href="/pixely-movies"
-    home-label="Retour à Pixely Movies"
+    :home-label="$t('cinema-movie.ui.msg.back_to_pixely_movies', 'Retour à Pixely Movies')"
     :accent-color="extensionAccents.light.movies.accent"
     :accent-glow-color="extensionAccents.dark.movies.accent"
   >
@@ -71,14 +72,14 @@ async function handleRegister(): Promise<void> {
       <v-text-field
         v-model="name"
         variant="outlined"
-        label="Nom complet"
+        :label="$t('cinema-movie.ui.object.form.full_name', 'Nom complet')"
         prepend-inner-icon="mdi-account-outline"
         required
         class="mb-3"
       />
       <v-text-field
         v-model="email"
-        label="Adresse email"
+        :label="$t('cinema-movie.ui.object.form.email_address', 'Adresse email')"
         type="email"
         variant="outlined"
         prepend-inner-icon="mdi-email-outline"
@@ -87,7 +88,7 @@ async function handleRegister(): Promise<void> {
       />
       <v-text-field
         v-model="password"
-        label="Mot de passe"
+        :label="$t('cinema-movie.ui.object.form.password', 'Mot de passe')"
         type="password"
         variant="outlined"
         prepend-inner-icon="mdi-lock-outline"
@@ -96,7 +97,7 @@ async function handleRegister(): Promise<void> {
       />
       <v-text-field
         v-model="passwordConfirmation"
-        label="Confirmer le mot de passe"
+        :label="$t('cinema-movie.ui.object.form.confirm_password', 'Confirmer le mot de passe')"
         type="password"
         variant="outlined"
         prepend-inner-icon="mdi-lock-check-outline"
@@ -113,18 +114,18 @@ async function handleRegister(): Promise<void> {
         :loading="loading"
         class="font-weight-bold mb-4 text-white"
       >
-        S'inscrire
+        {{ $t('cinema-movie.ui.action.sign_up', 'S\'inscrire') }}
       </v-btn>
     </v-form>
 
     <div class="text-center mt-6">
-      <span class="text-body-2 text-medium-emphasis">Déjà un compte ? </span>
+      <span class="text-body-2 text-medium-emphasis">{{ $t('cinema-movie.ui.msg.already_have_an_account', 'Déjà un compte ?') }} </span>
       <router-link
         to="/pixely-movies/login"
         class="font-weight-bold text-decoration-none"
         :style="{ color: extensionAccents.light.movies.primary }"
       >
-        Se connecter
+        {{ $t('cinema-movie.ui.action.sign_in_2', 'Se connecter') }}
       </router-link>
     </div>
   </AuthCard>

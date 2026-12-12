@@ -56,16 +56,16 @@ function resetPassword(): void {
           />
         </div>
         <h1 class="text-h5 font-weight-bold mb-2">
-          Reset Password
+          {{ $t('core.ui_design.title.reset_password', 'Reset Password') }}
         </h1>
         <p class="text-body-2 text-medium-emphasis mb-0">
-          Enter your email and we'll send you instructions to reset your password
+          {{ $t('core.ui_design.msg.enter_your_email_and_we_ll_2', 'Enter your email and we\'ll send you instructions to reset your password') }}
         </p>
       </div>
 
       <v-text-field
         v-model="modelPassword"
-        label="New Password"
+        :label="$t('core.ui_design.object.form.new_password', 'New Password')"
         prepend-inner-icon="mdi-lock-outline"
         :append-inner-icon="showPassword ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
         :type="showPassword ? 'text' : 'password'"
@@ -75,7 +75,7 @@ function resetPassword(): void {
       />
       <v-text-field
         v-model="modelConfirmPassword"
-        label="Confirm Password"
+        :label="$t('core.ui_design.object.form.confirm_password', 'Confirm Password')"
         prepend-inner-icon="mdi-lock-outline"
         :append-inner-icon="showConfirmPassword ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
         :type="showConfirmPassword ? 'text' : 'password'"
@@ -91,7 +91,7 @@ function resetPassword(): void {
           block
           @click="resetPassword"
         >
-          {{ $t?.('common.action.set_new_password', 'Set New Password') }}
+          {{ $t?.('core.common.action.set_new_password', 'Set New Password') }}
         </v-btn>
       </div>
 

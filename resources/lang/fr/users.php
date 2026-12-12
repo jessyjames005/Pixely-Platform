@@ -16,6 +16,7 @@ return [
         'new_user' => 'Nouvel utilisateur',
         'create_user' => "Créer l'utilisateur",
         'save_changes' => 'Enregistrer les modifications',
+        'manage_users' => 'Gérer les utilisateurs',
     ],
     'msg' => [
         'no_users_yet' => "Aucun utilisateur pour l'instant. Crée-en un pour commencer.",

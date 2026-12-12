@@ -23,9 +23,11 @@ return [
         'search_group_translations' => 'Translations',
         'search_group_other' => 'Other resources',
         'admin_page' => 'Admin page',
+        'extensions' => 'Extensions',
     ],
     'action' => [
         'open_command_palette' => 'Open command palette',
+        'open_navigation' => 'Open navigation',
     ],
     'msg' => [
         'empty_search_results' => 'No visible navigation destinations match this search.',

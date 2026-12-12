@@ -3,10 +3,11 @@
 // scannable in dark mode). Renders nothing when the text cannot be encoded.
 import { computed } from 'vue'
 import { generateQrMatrix, qrToPath } from '../utils/qrcode'
+import { translate } from '@shared/plugins/i18n'
 
 const props = withDefaults(defineProps<{ value: string; size?: number; label?: string }>(), {
   size: 192,
-  label: 'QR code',
+  label: translate('core.ui_auth.msg.qr_code', 'QR code'),
 })
 
 const MARGIN = 4

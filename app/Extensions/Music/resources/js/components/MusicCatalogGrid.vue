@@ -82,7 +82,7 @@ function formatMs(ms: number | null | undefined): string {
       v-if="!loading && items.length === 0"
       class="text-center text-medium-emphasis py-8"
     >
-      {{ t('music.state.empty', 'Aucun titre disponible.') }}
+      {{ t('music.music.state.empty', 'Aucun titre disponible.') }}
     </div>
   </div>
 </template>

@@ -35,6 +35,6 @@ const renderer = computed(() =>
     role="status"
     :data-block-id="definition.qualified_id"
   >
-    This block is not available on this surface.
+    {{ $t('core.ui_extensions.msg.this_block_is_not_available_on', 'This block is not available on this surface.') }}
   </div>
 </template>

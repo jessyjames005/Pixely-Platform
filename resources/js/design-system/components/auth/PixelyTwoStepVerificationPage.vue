@@ -59,7 +59,7 @@ const code = computed(() => digits.value.join(''))
           />
         </div>
         <h1 class="text-h5 font-weight-bold mb-2">
-          Two Step Verification
+          {{ $t('core.ui_design.title.two_step_verification', 'Two Step Verification') }}
         </h1>
         <p class="text-body-2 text-medium-emphasis mb-2">
           {{ $t?.('auth.two_step_description', 'We sent a verification code to your mobile. Enter the code from the mobile in the field below.') }}
@@ -100,7 +100,7 @@ const code = computed(() => digits.value.join(''))
           block
           :disabled="code.length !== 6"
         >
-          {{ $t?.('common.action.verify_my_account', 'Verify My Account') }}
+          {{ $t?.('core.common.action.verify_my_account', 'Verify My Account') }}
         </v-btn>
       </div>
 
@@ -112,7 +112,7 @@ const code = computed(() => digits.value.join(''))
           href="#"
           class="text-primary font-weight-medium text-decoration-underline"
         >
-          {{ $t?.('common.action.resend', 'Resend') }}
+          {{ $t?.('core.common.action.resend', 'Resend') }}
         </a>
       </div>
     </v-card>

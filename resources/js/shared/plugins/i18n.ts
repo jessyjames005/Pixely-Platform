@@ -27,7 +27,9 @@ export function translate(
   let result = typeof node === 'string' ? node : (fallback ?? key)
 
   if (replacements) {
-    for (const [name, value] of Object.entries(replacements)) {
+    // Longest names first so ":count_with_capacity" is never clobbered by ":count".
+    const entries = Object.entries(replacements).sort(([a], [b]) => b.length - a.length)
+    for (const [name, value] of entries) {
       result = result.replaceAll(`:${name}`, String(value))
     }
   }

@@ -34,6 +34,8 @@ return [
         'confirm' => 'Confirm',
         'cancel' => 'Cancel',
         'open_authenticator' => 'Open in authenticator app',
+        'register' => 'Sign up',
+        'create_account' => 'Create an account',
     ],
     'msg' => [
         'invalid_credentials' => 'The provided credentials are incorrect.',
@@ -76,6 +78,9 @@ return [
         'two_factor_enable_intro' => 'Confirm your password to start setting up two-factor authentication.',
         'disable_two_factor_confirm' => 'Your account will only be protected by your password. Enter your password to continue.',
         'regenerate_codes_confirm' => 'Your current recovery codes will stop working. Enter your password to continue.',
+        'new_here' => 'New to the platform?',
+        'please_follow_link' => 'Please follow the link inside to continue.',
+        'didnt_get_mail' => 'Didn\'t get the mail?',
     ],
     'object' => [
         'session' => [

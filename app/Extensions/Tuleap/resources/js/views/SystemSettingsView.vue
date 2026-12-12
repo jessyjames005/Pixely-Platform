@@ -4,6 +4,7 @@
 // entries (project list, sprint aggregates) can be inspected or cleared.
 import { onMounted, ref } from 'vue'
 import { useTuleapStore } from '../store/tuleap.store'
+import { translate } from '@shared/plugins/i18n'
 
 const store = useTuleapStore()
 
@@ -42,7 +43,7 @@ async function saveConfig(): Promise<void> {
     })
     tokenInput.value = ''
     await store.checkTuleapStatus()
-    saveMessage.value = 'Configuration enregistrée.'
+    saveMessage.value = translate('tuleap.ui.msg.configuration_saved', 'Configuration enregistrée.')
   } finally {
     saving.value = false
   }
@@ -70,7 +71,7 @@ onMounted(async () => {
 <template>
   <div>
     <h1 class="text-h5 font-weight-bold mb-4">
-      Système
+      {{ $t('tuleap.ui.title.system', 'Système') }}
     </h1>
 
     <v-card
@@ -80,7 +81,7 @@ onMounted(async () => {
     >
       <v-card-item>
         <template #title>
-          <span class="text-subtitle-2">Connexion Tuleap</span>
+          <span class="text-subtitle-2">{{ $t('tuleap.ui.msg.tuleap_connection', 'Connexion Tuleap') }}</span>
         </template>
       </v-card-item>
       <v-card-text>
@@ -100,12 +101,12 @@ onMounted(async () => {
           >
             <v-text-field
               v-model="tokenInput"
-              label="Jeton d'accès Tuleap"
-              placeholder="tlp-k1-… (laisser vide pour ne pas changer)"
+              :label="$t('tuleap.ui.object.form.tuleap_access_token', 'Jeton d\'accès Tuleap')"
+              :placeholder="$t('tuleap.ui.object.form.tlp_k1_leave_empty_to_keep', 'tlp-k1-… (laisser vide pour ne pas changer)')"
               type="password"
               variant="outlined"
               density="compact"
-              hint="Généré depuis Tuleap → Préférences → Clés d'accès."
+              :hint="$t('tuleap.ui.object.form.generated_from_tuleap_preferences_access_keys', 'Généré depuis Tuleap → Préférences → Clés d\'accès.')"
               persistent-hint
             />
           </v-col>
@@ -115,10 +116,10 @@ onMounted(async () => {
           >
             <v-text-field
               v-model="userIdInput"
-              label="ID utilisateur Tuleap (optionnel)"
+              :label="$t('tuleap.ui.object.form.tuleap_user_id_optional', 'ID utilisateur Tuleap (optionnel)')"
               variant="outlined"
               density="compact"
-              hint="Uniquement requis pour les anciens jetons de session."
+              :hint="$t('tuleap.ui.object.form.only_required_for_legacy_session_tokens', 'Uniquement requis pour les anciens jetons de session.')"
               persistent-hint
             />
           </v-col>
@@ -140,7 +141,7 @@ onMounted(async () => {
           :loading="saving"
           @click="saveConfig"
         >
-          Enregistrer
+          {{ $t('tuleap.ui.action.save', 'Enregistrer') }}
         </v-btn>
       </v-card-actions>
     </v-card>
@@ -151,7 +152,7 @@ onMounted(async () => {
     >
       <v-card-item>
         <template #title>
-          <span class="text-subtitle-2">Cache</span>
+          <span class="text-subtitle-2">{{ $t('tuleap.ui.msg.cache', 'Cache') }}</span>
         </template>
         <template #append>
           <v-btn
@@ -161,7 +162,7 @@ onMounted(async () => {
             :loading="clearingAll"
             @click="clearAll"
           >
-            Vider tout le cache
+            {{ $t('tuleap.ui.action.clear_all_cache', 'Vider tout le cache') }}
           </v-btn>
         </template>
       </v-card-item>
@@ -172,7 +173,7 @@ onMounted(async () => {
           variant="tonal"
           density="compact"
         >
-          Aucune entrée en cache.
+          {{ $t('tuleap.ui.msg.no_cache_entries', 'Aucune entrée en cache.') }}
         </v-alert>
         <v-table
           v-else
@@ -180,10 +181,10 @@ onMounted(async () => {
         >
           <thead>
             <tr>
-              <th>Clé</th>
-              <th>Mis en cache le</th>
-              <th>Expire le</th>
-              <th>État</th>
+              <th>{{ $t('tuleap.ui.msg.key', 'Clé') }}</th>
+              <th>{{ $t('tuleap.ui.msg.cached_on', 'Mis en cache le') }}</th>
+              <th>{{ $t('tuleap.ui.msg.expires_on', 'Expire le') }}</th>
+              <th>{{ $t('tuleap.ui.msg.state', 'État') }}</th>
               <th />
             </tr>
           </thead>
@@ -212,7 +213,7 @@ onMounted(async () => {
                   variant="text"
                   @click="clearEntry(e.key)"
                 >
-                  Supprimer
+                  {{ $t('tuleap.ui.action.delete', 'Supprimer') }}
                 </v-btn>
               </td>
             </tr>
@@ -220,8 +221,7 @@ onMounted(async () => {
         </v-table>
 
         <p class="text-caption text-medium-emphasis mt-4">
-          Le cache des projets Tuleap est conservé 30 jours. La prochaine visite sur le tableau de bord
-          rechargera automatiquement les données après expiration.
+          {{ $t('tuleap.ui.msg.the_tuleap_projects_cache_is_kept', 'Le cache des projets Tuleap est conservé 30 jours. La prochaine visite sur le tableau de bord rechargera automatiquement les données après expiration.') }}
         </p>
       </v-card-text>
     </v-card>

@@ -122,8 +122,8 @@ function installExtension(ext: MarketplaceExtension): void {
 <template>
   <section class="marketplace-view">
     <PixelyPageHeader
-      title="Extension Marketplace"
-      description="Discover, browse and install official and community extensions from the Pixely Registry."
+      :title="$t('core.ui_extensions.title.extension_marketplace', 'Extension Marketplace')"
+      :description="$t('core.ui_extensions.msg.discover_browse_and_install_official_and', 'Discover, browse and install official and community extensions from the Pixely Registry.')"
     >
       <template #actions>
         <v-btn
@@ -132,7 +132,7 @@ function installExtension(ext: MarketplaceExtension): void {
           variant="flat"
           to="/admin/extensions"
         >
-          Manage Installed
+          {{ $t('core.ui_extensions.action.manage_installed', 'Manage Installed') }}
         </v-btn>
       </template>
     </PixelyPageHeader>
@@ -150,7 +150,7 @@ function installExtension(ext: MarketplaceExtension): void {
         >
           <v-text-field
             v-model="searchQuery"
-            label="Search marketplace extensions"
+            :label="$t('core.ui_extensions.object.form.search_marketplace_extensions', 'Search marketplace extensions')"
             prepend-inner-icon="mdi-magnify"
             density="compact"
             variant="outlined"
@@ -196,7 +196,7 @@ function installExtension(ext: MarketplaceExtension): void {
             <div>
               <span class="text-subtitle-1 font-weight-bold">{{ ext.name }}</span>
               <div class="text-caption text-medium-emphasis">
-                v{{ ext.version }} • By {{ ext.author }}
+                {{ $t('core.ui_extensions.msg.v_version_by_author', 'v:version • By :author', { version: ext.version, author: ext.author }) }}
               </div>
             </div>
             <v-chip
@@ -219,7 +219,7 @@ function installExtension(ext: MarketplaceExtension): void {
                 size="small"
                 start
               />
-              {{ ext.downloads }} downloads
+              {{ $t('core.ui_extensions.msg.downloads_downloads', ':downloads downloads', { downloads: ext.downloads }) }}
             </div>
             <v-btn
               v-if="!ext.installed"
@@ -229,7 +229,7 @@ function installExtension(ext: MarketplaceExtension): void {
               prepend-icon="mdi-download"
               @click="installExtension(ext)"
             >
-              Install
+              {{ $t('core.ui_extensions.action.install', 'Install') }}
             </v-btn>
             <v-btn
               v-else
@@ -237,7 +237,7 @@ function installExtension(ext: MarketplaceExtension): void {
               variant="tonal"
               disabled
             >
-              Installed
+              {{ $t('core.ui_extensions.action.installed', 'Installed') }}
             </v-btn>
           </div>
         </v-card>
