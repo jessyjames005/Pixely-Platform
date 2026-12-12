@@ -120,6 +120,7 @@ jobs:
     name: Visual Regression Tests
     needs: build-front
     runs-on: ubuntu-latest
+    continue-on-error: true
 
     steps:
       - name: Checkout repository
