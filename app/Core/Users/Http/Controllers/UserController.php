@@ -36,7 +36,7 @@ final class UserController extends JsonApiController
      * Guard: the last administrator cannot lose the admin role, otherwise
      * nobody could manage users and roles anymore.
      *
-     * @param  mixed  $request  relationship request carrying the new roles linkage
+     * @param  ResourceRequest  $request  relationship request carrying the new roles linkage
      */
     public function updatingRoles(User $user, ResourceRequest $request): void
     {
@@ -46,7 +46,7 @@ final class UserController extends JsonApiController
             return;
         }
 
-        $requestedIds = collect((array) $request->json('data', []))
+        $requestedIds = collect((array) $request->input('data', []))
             ->pluck('id')
             ->map(static fn ($id): string => (string) $id);
 

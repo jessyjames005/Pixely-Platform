@@ -17,7 +17,7 @@ final class UserRequest extends ResourceRequest
      */
     public function authorize(): bool
     {
-        $touchesRoles = $this->json('data.relationships.roles') !== null;
+        $touchesRoles = data_get($this->all(), 'data.relationships.roles') !== null;
 
         if (! $touchesRoles || ! ($this->isMethod('POST') || $this->isMethod('PATCH'))) {
             return true;

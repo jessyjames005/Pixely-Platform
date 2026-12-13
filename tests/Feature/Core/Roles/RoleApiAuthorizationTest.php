@@ -63,5 +63,5 @@ it('lets roles.manage write roles but requires roles.delete to delete them', fun
         'data' => ['type' => 'roles', 'attributes' => ['name' => 'support']],
     ], $jsonApiHeaders)->assertCreated();
 
-    $this->json('DELETE', '/api/v1/roles/'.$created->json('data.id'), [], $jsonApiHeaders)->assertForbidden();
+    $this->json('DELETE', '/api/v1/roles/' . $created->json('data.id'), [], $jsonApiHeaders)->assertForbidden();
 });
