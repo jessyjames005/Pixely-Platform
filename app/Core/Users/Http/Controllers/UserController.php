@@ -6,6 +6,7 @@ namespace App\Core\Users\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Models\Role;
 use LaravelJsonApi\Laravel\Http\Controllers\JsonApiController;
 use LaravelJsonApi\Laravel\Http\Requests\ResourceRequest;
 
@@ -31,6 +32,35 @@ final class UserController extends JsonApiController
         $user->syncRoles($roles);
     }
 
+    /**
+     * Guard: the last administrator cannot lose the admin role, otherwise
+     * nobody could manage users and roles anymore.
+     *
+     * @param  mixed  $request  relationship request carrying the new roles linkage
+     */
+    public function updatingRoles(User $user, ResourceRequest $request): void
+    {
+        $adminRole = Role::query()->where('name', 'admin')->where('guard_name', 'web')->first();
+
+        if ($adminRole === null || ! $user->hasRole('admin')) {
+            return;
+        }
+
+        $requestedIds = collect((array) $request->json('data', []))
+            ->pluck('id')
+            ->map(static fn ($id): string => (string) $id);
+
+        if ($requestedIds->contains((string) $adminRole->getKey())) {
+            return;
+        }
+
+        if ($this->isLastAdministrator($user)) {
+            throw ValidationException::withMessages([
+                'roles' => ['The last administrator cannot lose the admin role.'],
+            ]);
+        }
+    }
+
     public function deleting(User $user, ResourceRequest $request): void
     {
         if ($request->user()?->is($user)) {
@@ -38,5 +68,17 @@ final class UserController extends JsonApiController
                 'id' => ['You cannot delete your own account.'],
             ]);
         }
+
+        if ($this->isLastAdministrator($user)) {
+            throw ValidationException::withMessages([
+                'id' => ['The last administrator cannot be deleted.'],
+            ]);
+        }
+    }
+
+    private function isLastAdministrator(User $user): bool
+    {
+        return $user->hasRole('admin')
+            && User::role('admin')->count() <= 1;
     }
 }
