@@ -17,7 +17,7 @@ export default defineConfig(async () => {
     plugins: [
       laravelPlugin,
       vue(),
-      vuetify({ autoImport: true }),
+      !process.env.VITEST && vuetify({ autoImport: true }),
     ].filter(Boolean),
     resolve: {
       alias: {
@@ -97,6 +97,7 @@ export default defineConfig(async () => {
       environment: "happy-dom",
       globals: true,
       include: ["resources/js/**/*.test.ts", "app/**/resources/js/**/*.test.ts"],
+      css: false,
     },
   };
 });

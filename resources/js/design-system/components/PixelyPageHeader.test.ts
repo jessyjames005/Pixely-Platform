@@ -3,8 +3,24 @@ import { mount } from '@vue/test-utils'
 import PixelyPageHeader from './PixelyPageHeader.vue'
 
 describe('PixelyPageHeader.vue', () => {
+  const globalStubs = {
+    global: {
+      stubs: {
+        VBreadcrumbs: {
+          props: ['items'],
+          template: '<nav class="v-breadcrumbs"><span v-for="item in items">{{ item.title }}</span><slot /></nav>',
+        },
+        VBtn: { template: '<button class="v-btn"><slot /></button>' },
+        VIcon: { template: '<i class="v-icon"><slot /></i>' },
+        VSpacer: { template: '<div class="v-spacer"></div>' },
+        VAvatar: { template: '<div class="v-avatar"><slot /></div>' },
+      },
+    },
+  }
+
   it('renders title and subtitle correctly', () => {
     const wrapper = mount(PixelyPageHeader, {
+      ...globalStubs,
       props: {
         title: 'Users Administration',
         subtitle: 'Manage user accounts and roles',
@@ -17,6 +33,7 @@ describe('PixelyPageHeader.vue', () => {
 
   it('renders breadcrumbs when provided', () => {
     const wrapper = mount(PixelyPageHeader, {
+      ...globalStubs,
       props: {
         title: 'Dashboard',
         breadcrumbs: [

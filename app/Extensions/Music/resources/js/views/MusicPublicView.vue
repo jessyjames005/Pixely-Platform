@@ -5,6 +5,13 @@ import { translate as t } from '@shared/plugins/i18n'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { useEngagementStore } from '@core/users/store/engagement.store'
 import { PixelyPublicHeader } from '@design-system'
+import {
+  ConversionError,
+  sourceUrlFor,
+  useMediaConversion,
+  type ConversionFormat,
+  type ConversionIssue,
+} from '../composables/useMediaConversion'
 import { extensionAccents } from '@design-system/tokens/design-tokens'
 
 interface TrackItem {
@@ -681,9 +688,78 @@ watch(volume, (v) => {
   if (ytPlayer) { try { ytPlayer.setVolume(v * 100) } catch { /* ignore */ } }
 })
 
+// --- MP3 / MP4 conversion (Media Converter extension) -----------------------
+// Offered only to signed-in users, and only when the extension is enabled and
+// ready, exactly like the other account-bound options.
+const mediaConversion = useMediaConversion()
+const canConvert = computed(() => Boolean(authStore.user) && mediaConversion.available.value === true)
+const convertDialog = reactive<{ open: boolean; track: TrackItem | null; format: ConversionFormat; rights: boolean }>({
+  open: false,
+  track: null,
+  format: 'mp3',
+  rights: false,
+})
+const conversionNotice = reactive<{ open: boolean; color: 'success' | 'error' | 'info'; text: string }>({
+  open: false,
+  color: 'info',
+  text: '',
+})
+
+function isConvertible(track: TrackItem): boolean {
+  return sourceUrlFor(track) !== null
+}
+
+function notifyConversion(color: 'success' | 'error' | 'info', text: string): void {
+  conversionNotice.color = color
+  conversionNotice.text = text
+  conversionNotice.open = true
+}
+
+function openConvertDialog(track: TrackItem, format: ConversionFormat): void {
+  convertDialog.track = track
+  convertDialog.format = format
+  convertDialog.rights = false
+  convertDialog.open = true
+}
+
+function conversionIssueText(issue: ConversionIssue): string {
+  const texts: Record<ConversionIssue, string> = {
+    rate_limited: t('music.ui.msg.conversion_rate_limited', 'Trop de conversions. Réessayez dans une minute.'),
+    source_refused: t('music.ui.msg.conversion_source_refused', 'Cette vidéo ne peut pas être convertie.'),
+    unavailable: t('music.ui.msg.conversion_unavailable', 'Le service de conversion est indisponible.'),
+    timeout: t('music.ui.msg.conversion_timeout', 'La conversion prend trop de temps. Réessayez.'),
+    failed: t('music.ui.msg.conversion_failed', 'La conversion a échoué. Réessayez.'),
+  }
+  return texts[issue]
+}
+
+async function confirmConvert(): Promise<void> {
+  const track = convertDialog.track
+  if (!track || !convertDialog.rights) return
+
+  const format = convertDialog.format
+  convertDialog.open = false
+  notifyConversion('info', t('music.ui.msg.conversion_started', 'Conversion démarrée. Le téléchargement commence dès qu\'elle est prête.'))
+
+  try {
+    await mediaConversion.convert(track, format)
+    notifyConversion('success', t('music.ui.msg.conversion_ready', 'Votre fichier :format est prêt. Le téléchargement a démarré.', { format: format.toUpperCase() }))
+  } catch (error) {
+    notifyConversion('error', conversionIssueText(error instanceof ConversionError ? error.issue : 'failed'))
+  }
+}
+
+// The probe is cheap and cached; run it as soon as a user is known.
+watch(() => authStore.user, (user) => {
+  if (user) void mediaConversion.probe()
+})
+
 onMounted(async () => {
   if (!authStore.initialized) {
     await authStore.checkAuth()
+  }
+  if (authStore.user) {
+    void mediaConversion.probe()
   }
   await loadYouTubeAPI()
   await fetchData()
@@ -827,6 +903,21 @@ onUnmounted(() => {
                   <v-list-item @click="removeFromQueue(item)">
                     <v-list-item-title>{{ $t('music.ui.action.remove_from_list', 'Supprimer de la liste') }}</v-list-item-title>
                   </v-list-item>
+                  <template v-if="canConvert && isConvertible(item)">
+                    <v-divider />
+                    <v-list-item
+                      :disabled="mediaConversion.isBusy(item)"
+                      @click="openConvertDialog(item, 'mp3')"
+                    >
+                      <v-list-item-title>{{ $t('music.ui.action.convert_mp3', 'Convertir en MP3') }}</v-list-item-title>
+                    </v-list-item>
+                    <v-list-item
+                      :disabled="mediaConversion.isBusy(item)"
+                      @click="openConvertDialog(item, 'mp4')"
+                    >
+                      <v-list-item-title>{{ $t('music.ui.action.convert_mp4', 'Convertir en MP4') }}</v-list-item-title>
+                    </v-list-item>
+                  </template>
                 </v-list>
               </v-menu>
             </div>
@@ -975,6 +1066,21 @@ onUnmounted(() => {
                     <v-list-item @click="addToQueue(track)">
                       <v-list-item-title>{{ $t('music.ui.action.add_to_playlist', 'Ajouter à la liste de lecture') }}</v-list-item-title>
                     </v-list-item>
+                    <template v-if="canConvert && isConvertible(track)">
+                      <v-divider />
+                      <v-list-item
+                        :disabled="mediaConversion.isBusy(track)"
+                        @click="openConvertDialog(track, 'mp3')"
+                      >
+                        <v-list-item-title>{{ $t('music.ui.action.convert_mp3', 'Convertir en MP3') }}</v-list-item-title>
+                      </v-list-item>
+                      <v-list-item
+                        :disabled="mediaConversion.isBusy(track)"
+                        @click="openConvertDialog(track, 'mp4')"
+                      >
+                        <v-list-item-title>{{ $t('music.ui.action.convert_mp4', 'Convertir en MP4') }}</v-list-item-title>
+                      </v-list-item>
+                    </template>
                   </v-list>
                 </v-menu>
               </span>
@@ -1098,6 +1204,56 @@ onUnmounted(() => {
         </div>
       </main>
     </div>
+
+    <!-- MP3 / MP4 conversion: the user must confirm they hold the rights -->
+    <v-dialog
+      v-model="convertDialog.open"
+      max-width="480"
+      :theme="ytmTheme.dialogTheme"
+    >
+      <v-card class="pa-4">
+        <v-card-title>
+          {{ $t('music.ui.msg.convert_dialog_title', 'Convertir en :format', { format: convertDialog.format.toUpperCase() }) }}
+        </v-card-title>
+        <v-card-text>
+          <p class="mb-3 font-weight-medium">
+            {{ convertDialog.track?.title }}
+          </p>
+          <v-checkbox
+            v-model="convertDialog.rights"
+            density="compact"
+            hide-details
+            :label="$t('music.ui.msg.convert_rights', 'Je confirme avoir le droit de convertir et télécharger ce contenu.')"
+          />
+        </v-card-text>
+        <v-card-actions class="justify-end">
+          <v-btn
+            variant="text"
+            @click="convertDialog.open = false"
+          >
+            {{ $t('music.ui.action.cancel', 'Annuler') }}
+          </v-btn>
+          <v-btn
+            variant="flat"
+            color="#ffffff"
+            class="text-black"
+            :disabled="!convertDialog.rights"
+            @click="confirmConvert"
+          >
+            {{ $t('music.ui.action.convert', 'Convertir') }}
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-snackbar
+      v-model="conversionNotice.open"
+      :color="conversionNotice.color"
+      :timeout="6000"
+      :theme="ytmTheme.dialogTheme"
+    >
+      {{ conversionNotice.text }}
+    </v-snackbar>
 
     <!-- Lyrics Modal -->
     <v-dialog
