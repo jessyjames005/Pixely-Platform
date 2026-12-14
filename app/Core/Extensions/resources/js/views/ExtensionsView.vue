@@ -5,6 +5,7 @@
 // Extensions are discovered from the application and grouped by their
 // operational state: enabled or disabled.
 import { computed, onMounted, reactive, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useApi } from "@shared/composables/useApi";
 import { useConfirmDialog } from "@shared/composables/useConfirmDialog";
 import { useNotify } from "@shared/composables/useNotify";
@@ -148,11 +149,37 @@ const { loading: loadingDetails, execute: fetchDetail } = useApi(
 
 const { execute: submitUninstall } = useApi(extensionsStore.uninstall);
 
-onMounted(() => {
-  if (authStore.can('system.extensions.view')) {
-    fetchExtensions();
-    extensionsStore.fetchNavigation(true);
+const route = useRoute();
+const router = useRouter();
+
+// The Marketplace links here with ?install=1 or ?update=<extensionId> so the
+// matching upload dialog opens directly. The query is cleared once handled.
+function applyRouteIntent(): void {
+  const { install, update } = route.query;
+  if (install === undefined && update === undefined) return;
+
+  if (authStore.can('system.extensions.install')) {
+    const target = typeof update === 'string'
+      ? extensionsStore.extensions.find((extension) => extension.id === update)
+      : undefined;
+
+    if (target) {
+      openUpdateDialog(target);
+    } else if (install !== undefined) {
+      openInstallDialog();
+    }
   }
+
+  void router.replace({ query: {} });
+}
+
+onMounted(async () => {
+  if (authStore.can('system.extensions.view')) {
+    const loaded = fetchExtensions();
+    extensionsStore.fetchNavigation(true);
+    await loaded;
+  }
+  applyRouteIntent();
 });
 
 function getSelectedFile(fileRef: File | File[] | null): File | undefined {
@@ -385,7 +412,6 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
         <template #item.actions="{ item }">
           <v-btn
             icon="mdi-eye"
-            :aria-label="$t('core.common.action.view', 'View')"
             size="small"
             variant="text"
             @click="openDetailsDialog(item)"
@@ -393,7 +419,6 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
           <v-btn
             v-if="authStore.can('system.extensions.manage')"
             icon="mdi-cog"
-            :aria-label="$t('core.common.action.manage', 'Manage')"
             size="small"
             variant="text"
             @click="openConfigDialog(item)"
@@ -401,7 +426,6 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
           <v-btn
             v-if="authStore.can('system.extensions.install')"
             icon="mdi-upload"
-            :aria-label="$t('core.extensions.action.update_confirm', 'Update')"
             size="small"
             variant="text"
             @click="openUpdateDialog(item)"
@@ -409,7 +433,6 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
           <v-btn
             v-if="authStore.can('system.extensions.install')"
             icon="mdi-delete"
-            :aria-label="$t('core.extensions.action.uninstall', 'Uninstall')"
             size="small"
             variant="text"
             color="error"
