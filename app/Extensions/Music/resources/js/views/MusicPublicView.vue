@@ -39,6 +39,14 @@ interface SectionItem {
 type ProviderNotice = 'lyrics_not_approved' | 'lyrics_unavailable' | 'youtube_unavailable'
 type LyricsProviderNotice = Exclude<ProviderNotice, 'youtube_unavailable'>
 
+// Public site palette, aligned with music.youtube.com (near-black surfaces).
+// `accent` drives the progress bar, play badges and active states.
+const ytmTheme = {
+  header: '#030303',
+  accent: '#ff0033',
+  dialogTheme: 'pixelyDark',
+} as const
+
 const router = useRouter()
 const authStore = useAuthStore()
 const engagementStore = useEngagementStore()
@@ -690,7 +698,7 @@ onUnmounted(() => {
 <template>
   <div
     class="zm-app"
-    :style="{ '--music-accent': extensionAccents.light.music.primary }"
+    :style="{ '--music-accent': ytmTheme.accent }"
   >
     <h1 class="sr-only">
       Pixely Music
@@ -699,7 +707,7 @@ onUnmounted(() => {
       v-model:search-query="searchQuery"
       home-to="/pixely-music"
       extension-name="Music"
-      :extension-accent="extensionAccents.light.music.primary"
+      :extension-accent="ytmTheme.header"
       :search-placeholder="t('music.music.public.search_placeholder', 'Rechercher un artiste, un titre, un album…')"
       :is-authenticated="Boolean(authStore.user)"
       :user-name="authStore.user?.name"
@@ -794,7 +802,7 @@ onUnmounted(() => {
                   {{ decodeHtml(item.artist?.name ?? 'Inconnu') }}
                 </div>
               </div>
-              <v-menu>
+              <v-menu :theme="ytmTheme.dialogTheme">
                 <template #activator="{ props }">
                   <v-btn
                     v-bind="props"
@@ -829,6 +837,7 @@ onUnmounted(() => {
       <main class="zm-content">
         <v-alert
           v-if="providerNotice"
+          :theme="ytmTheme.dialogTheme"
           type="warning"
           variant="tonal"
           class="mb-4"
@@ -867,8 +876,8 @@ onUnmounted(() => {
               </div>
               <div class="zm-playlist-actions">
                 <v-btn
-                  :color="extensionAccents.light.music.primary"
-                  class="zm-play-all-btn text-white"
+                  color="#ffffff"
+                  class="zm-play-all-btn text-black"
                   @click="selectedCategory.tracks?.length && selectTrack(selectedCategory.tracks[0])"
                 >
                   <v-icon left>
@@ -942,7 +951,7 @@ onUnmounted(() => {
                 class="col-action"
                 @click.stop
               >
-                <v-menu>
+                <v-menu :theme="ytmTheme.dialogTheme">
                   <template #activator="{ props }">
                     <v-btn
                       v-bind="props"
@@ -1094,6 +1103,7 @@ onUnmounted(() => {
     <v-dialog
       v-model="lyricsModalOpen"
       max-width="650"
+      :theme="ytmTheme.dialogTheme"
     >
       <v-card class="pa-4">
         <v-card-title class="d-flex align-center justify-space-between">
@@ -2163,5 +2173,329 @@ onUnmounted(() => {
   text-align: center;
   color: #9ca3af;
   font-size: 0.875rem;
+}
+/* ==========================================================================
+   YouTube Music theme (music.youtube.com look & feel)
+   Override layer: keep it LAST so it wins over the base rules above.
+   Palette: near-black surfaces, white text, grey secondary text, pill chips,
+   square rounded covers with the title below, accent only on playback state.
+   ========================================================================== */
+.zm-app {
+  --ytm-bg: #030303;
+  --ytm-surface: #212121;
+  --ytm-hover: rgba(255, 255, 255, 0.1);
+  --ytm-selected: rgba(255, 255, 255, 0.14);
+  --ytm-border: rgba(255, 255, 255, 0.12);
+  --ytm-text: #ffffff;
+  --ytm-muted: #aaaaaa;
+  --ytm-tint: rgba(20, 88, 100, 0.85);
+
+  background: var(--ytm-bg);
+  color: var(--ytm-text);
+  color-scheme: dark;
+}
+
+/* Header (shared component: only restyled here, never edited) */
+.zm-app :deep(.pixely-public-header) {
+  box-shadow: none;
+}
+
+.zm-app :deep(.pixely-public-header__center) {
+  max-width: 600px;
+}
+
+.zm-app :deep(.pixely-public-search) {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  padding: 8px 14px;
+}
+
+.zm-app :deep(.pixely-public-search:focus-within) {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: #ffffff;
+}
+
+.zm-app :deep(.pixely-search-input::placeholder) {
+  color: var(--ytm-muted);
+}
+
+/* Tabs look like YouTube Music mood chips; the active one is white */
+.zm-nav-tabs {
+  margin-left: 1rem;
+  gap: 8px;
+}
+
+.zm-nav-tab {
+  padding: 6px 16px;
+  border-radius: 8px;
+  background: var(--ytm-hover);
+  color: var(--ytm-text);
+  font-weight: 500;
+}
+
+.zm-nav-tab:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.zm-nav-tab.active {
+  background: #ffffff;
+  color: var(--ytm-bg);
+}
+
+/* Layout surfaces */
+.zm-shell {
+  background: var(--ytm-bg);
+}
+
+.zm-sidebar {
+  background: var(--ytm-bg);
+  border-right: 1px solid var(--ytm-border);
+}
+
+.zm-content {
+  padding: 1.5rem 2rem 2rem;
+  background:
+    linear-gradient(180deg, var(--ytm-tint) 0, rgba(3, 3, 3, 0) 340px),
+    var(--ytm-bg);
+  scrollbar-color: #555555 transparent;
+}
+
+/* Now playing / queue */
+.zm-now-playing-card {
+  border-color: var(--ytm-border);
+}
+
+.zm-queue {
+  border-top-color: var(--ytm-border);
+}
+
+.zm-sidebar-title,
+.zm-queue-header {
+  color: var(--ytm-muted);
+}
+
+.zm-now-playing-art,
+.zm-queue-thumb {
+  background: var(--ytm-surface);
+}
+
+.zm-queue-item:hover,
+.zm-queue-item-active {
+  background: var(--ytm-hover);
+}
+
+.zm-queue-item-active {
+  background: var(--ytm-selected);
+}
+
+.zm-queue-title {
+  color: var(--ytm-text);
+}
+
+.zm-queue-artist {
+  color: var(--ytm-muted);
+}
+
+/* Section headings: large and bold like "Albums pour vous" */
+.zm-section-header {
+  margin-bottom: 1.25rem;
+}
+
+.zm-section-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ytm-text);
+}
+
+.zm-section-cards {
+  gap: 24px;
+  scrollbar-color: #555555 transparent;
+}
+
+.zm-section-cards::-webkit-scrollbar-thumb {
+  background: #555555;
+}
+
+/* Playlist cards: square rounded cover, title and subtitle below */
+.decade-card {
+  display: flex;
+  flex-direction: column;
+  width: 200px;
+  height: auto;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+}
+
+.decade-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.decade-card .zm-category-art {
+  position: relative;
+  inset: auto;
+  width: 200px;
+  height: 200px;
+  border-radius: 8px;
+  opacity: 1;
+}
+
+.decade-card .zm-category-overlay {
+  display: none;
+}
+
+.decade-card .zm-category-content {
+  position: static;
+  margin-top: 10px;
+  color: var(--ytm-text);
+}
+
+.decade-card .zm-category-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.decade-card .zm-category-subtitle {
+  color: var(--ytm-muted);
+  opacity: 1;
+}
+
+.decade-card .zm-category-play {
+  top: 150px;
+  right: 10px;
+  bottom: auto;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.decade-card:hover .zm-category-play {
+  opacity: 1;
+}
+
+.zm-card-see-more {
+  background: var(--ytm-surface);
+  border-radius: 8px;
+  min-height: 200px;
+  justify-content: center;
+}
+
+.zm-card-see-more:hover {
+  background: var(--ytm-selected);
+}
+
+.zm-card-see-more .zm-see-more-inner {
+  color: var(--ytm-text);
+}
+
+/* Default hitlist grid ("Top Charts") */
+.album-card {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.album-card:hover {
+  transform: none;
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.zm-small-card-art {
+  background: var(--ytm-surface);
+}
+
+.zm-small-card-title {
+  color: var(--ytm-text);
+}
+
+.zm-small-card-artist {
+  color: var(--ytm-muted);
+}
+
+/* Playlist detail: transparent header on the tinted background, flat table */
+.zm-playlist-header {
+  background: transparent;
+  border: 0;
+  padding: 1rem 0 2rem;
+}
+
+.zm-playlist-cover {
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.zm-playlist-title {
+  color: var(--ytm-text);
+}
+
+.zm-playlist-desc,
+.zm-playlist-stats {
+  color: var(--ytm-muted);
+}
+
+.zm-back-btn {
+  color: var(--ytm-text);
+}
+
+.zm-play-all-btn {
+  border-radius: 9999px;
+}
+
+.zm-tracks-table {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.zm-table-header {
+  background: transparent;
+  color: var(--ytm-muted);
+  border-bottom: 1px solid var(--ytm-border);
+}
+
+.zm-table-row {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+}
+
+.zm-table-row:hover,
+.zm-table-row.active {
+  background: var(--ytm-hover);
+}
+
+.zm-table-row .col-num,
+.zm-table-row .col-artist,
+.zm-table-row .col-duration {
+  color: var(--ytm-muted);
+}
+
+.zm-table-row .col-title {
+  color: var(--ytm-text);
+}
+
+.zm-row-thumb {
+  border-radius: 4px;
+}
+
+.zm-empty {
+  color: var(--ytm-muted);
+}
+
+/* Player bar: dark surface, white play button, accent only on progress */
+.zm-player-bar {
+  background: var(--ytm-surface);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.zm-play-btn {
+  background: #ffffff;
+  color: var(--ytm-bg);
+}
+
+.zm-progress-track {
+  background: #5a5a5a;
 }
 </style>
