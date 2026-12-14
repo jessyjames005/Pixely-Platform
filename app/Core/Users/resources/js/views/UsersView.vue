@@ -12,6 +12,7 @@ import type { User } from "../models/User";
 import { useAuthStore } from "@core/auth/store/auth.store";
 import { translate as t } from "@shared/plugins/i18n";
 import { PixelyPageHeader } from "@design-system";
+import { fieldErrorsFrom, hasGlobalError } from "@shared/utils/apiFieldErrors";
 
 const headers = computed(() => [
   { title: t("core.users.msg.id_column", "ID"), key: "id", align: "center" as const, sortable: false },
@@ -50,12 +51,29 @@ const {
   error: updateError,
   execute: submitUpdate,
 } = useApi(usersStore.updateUser);
-const { loading: deleting, execute: removeUser } = useApi(
-  usersStore.deleteUser,
-);
-const { loading: assigning, execute: submitAssign } = useApi(
-  rolesStore.assignRole,
-);
+const {
+  loading: deleting,
+  error: deleteError,
+  execute: removeUser,
+} = useApi(usersStore.deleteUser);
+const {
+  loading: assigning,
+  error: assignError,
+  execute: submitAssign,
+} = useApi(rolesStore.assignRole);
+
+// Form state: the template ref lets us run the Vuetify validation rules
+// before sending anything, and server-side validation errors are shown
+// on the matching field.
+const formRef = ref<{ validate: () => Promise<{ valid: boolean }> } | null>(null);
+const activeError = computed(() => (isEditing.value ? updateError.value : saveError.value));
+const fieldErrors = computed(() => fieldErrorsFrom(activeError.value));
+const showGlobalFormError = computed(() => hasGlobalError(activeError.value));
+const emailRules = [
+  (v: string) => !!v || t("core.users.msg.email_required", "Email is required"),
+  (v: string) =>
+    !v || /^\S+@\S+\.\S+$/.test(v) || t("core.users.msg.email_invalid", "Enter a valid email address"),
+];
 
 onMounted(() => {
   fetchUsers(currentPage.value, perPage);
@@ -72,6 +90,8 @@ function resetForm(): void {
   formName.value = "";
   formEmail.value = "";
   formPassword.value = "";
+  saveError.value = null;
+  updateError.value = null;
 }
 
 function openCreateDialog(): void {
@@ -84,6 +104,8 @@ function openEditDialog(user: User): void {
   formName.value = user.name;
   formEmail.value = user.email;
   formPassword.value = "";
+  saveError.value = null;
+  updateError.value = null;
   dialogOpen.value = true;
 }
 
@@ -93,6 +115,11 @@ function closeDialog(): void {
 }
 
 async function handleSubmit(): Promise<void> {
+  const validation = await formRef.value?.validate();
+  if (validation && !validation.valid) {
+    return;
+  }
+
   if (isEditing.value && editingUser.value) {
     const payload: Record<string, string> = {
       name: formName.value,
@@ -137,6 +164,11 @@ async function handleDelete(user: User): Promise<void> {
   }
 
   await removeUser(user.id);
+  if (deleteError.value) {
+    notify.error(deleteError.value.message);
+    return;
+  }
+
   notify.success(t("core.users.msg.user_deleted", "User deleted."));
   await fetchUsers(currentPage.value, perPage);
 }
@@ -146,7 +178,13 @@ async function handleAssignRole(
   roleName: string | null,
 ): Promise<void> {
   await submitAssign(userId, roleName);
-  notify.success(t("core.users.msg.role_assigned", roleName ? "Role assigned." : "Role removed."));
+  if (assignError.value) {
+    notify.error(assignError.value.message);
+  } else {
+    notify.success(t("core.users.msg.role_assigned", roleName ? "Role assigned." : "Role removed."));
+  }
+
+  // Always reload so the select reflects what the server actually stored.
   await fetchUsers(currentPage.value, perPage);
 }
 </script>
@@ -230,6 +268,7 @@ async function handleAssignRole(
           <v-btn
             v-if="authStore.can('users.manage')"
             icon="mdi-pencil"
+            :aria-label="$t('core.common.action.edit', 'Edit')"
             size="small"
             variant="text"
             @click="openEditDialog(item)"
@@ -237,9 +276,11 @@ async function handleAssignRole(
           <v-btn
             v-if="authStore.can('users.delete')"
             icon="mdi-delete"
+            :aria-label="$t('core.common.action.delete', 'Delete')"
             size="small"
             variant="text"
             color="error"
+            :disabled="deleting"
             @click="handleDelete(item)"
           />
         </template>
@@ -266,18 +307,23 @@ async function handleAssignRole(
     >
       <v-card :title="isEditing ? $t('core.users.title.edit_user', 'Edit user') : $t('core.users.title.create_user', 'Create a user')">
         <v-card-text>
-          <v-form @submit.prevent="handleSubmit">
+          <v-form
+            ref="formRef"
+            @submit.prevent="handleSubmit"
+          >
             <v-text-field
               v-model="formName"
               :label="$t('core.entities.object.user.name.label', 'Name')"
               :rules="[(v) => !!v || $t('core.users.msg.name_required', 'Name is required')]"
+              :error-messages="fieldErrors.name"
               required
             />
             <v-text-field
               v-model="formEmail"
               :label="$t('core.entities.object.user.email.label', 'Email')"
               type="email"
-              :rules="[(v) => !!v || $t('core.users.msg.email_required', 'Email is required')]"
+              :rules="emailRules"
+              :error-messages="fieldErrors.email"
               required
             />
             <v-text-field
@@ -285,24 +331,17 @@ async function handleAssignRole(
               :label="isEditing ? $t('core.users.msg.new_password_label', 'New password (optional)') : $t('core.entities.object.user.password.label', 'Password')"
               type="password"
               :rules="isEditing ? [] : [(v) => !!v || $t('core.users.msg.password_required', 'Password is required')]"
+              :error-messages="fieldErrors.password"
               :required="!isEditing"
             />
 
             <v-alert
-              v-if="saveError"
+              v-if="activeError && showGlobalFormError"
               type="error"
               density="compact"
               class="mt-2"
             >
-              {{ saveError.message }}
-            </v-alert>
-            <v-alert
-              v-if="updateError"
-              type="error"
-              density="compact"
-              class="mt-2"
-            >
-              {{ updateError.message }}
+              {{ activeError.message }}
             </v-alert>
           </v-form>
         </v-card-text>

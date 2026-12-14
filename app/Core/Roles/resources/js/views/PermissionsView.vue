@@ -231,6 +231,7 @@ async function handleDelete(permission: Permission): Promise<void> {
             <v-btn
               v-if="authStore.can('roles.manage')"
               icon="mdi-pencil"
+              :aria-label="$t('core.common.action.edit', 'Edit')"
               size="small"
               variant="text"
               @click="openEditDialog(item)"

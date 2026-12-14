@@ -316,6 +316,7 @@ onMounted(() => {
             </div>
             <v-btn
               icon="mdi-close"
+              :aria-label="t('core.common.action.close', 'Close')"
               variant="text"
               size="small"
               @click="detailsDialog = false"

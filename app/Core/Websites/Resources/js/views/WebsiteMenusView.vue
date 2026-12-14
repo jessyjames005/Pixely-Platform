@@ -162,6 +162,7 @@ onMounted(() => store.fetchMenus())
             <v-spacer />
             <v-btn
               icon="mdi-delete"
+              :aria-label="$t('core.common.action.delete', 'Delete')"
               variant="text"
               size="small"
               color="error"
@@ -273,6 +274,7 @@ onMounted(() => store.fetchMenus())
                 />
                 <v-btn
                   icon="mdi-delete"
+                  :aria-label="$t('core.common.action.delete', 'Delete')"
                   variant="text"
                   size="small"
                   color="error"

@@ -385,6 +385,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
         <template #item.actions="{ item }">
           <v-btn
             icon="mdi-eye"
+            :aria-label="$t('core.common.action.view', 'View')"
             size="small"
             variant="text"
             @click="openDetailsDialog(item)"
@@ -392,6 +393,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
           <v-btn
             v-if="authStore.can('system.extensions.manage')"
             icon="mdi-cog"
+            :aria-label="$t('core.common.action.manage', 'Manage')"
             size="small"
             variant="text"
             @click="openConfigDialog(item)"
@@ -399,6 +401,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
           <v-btn
             v-if="authStore.can('system.extensions.install')"
             icon="mdi-upload"
+            :aria-label="$t('core.extensions.action.update_confirm', 'Update')"
             size="small"
             variant="text"
             @click="openUpdateDialog(item)"
@@ -406,6 +409,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
           <v-btn
             v-if="authStore.can('system.extensions.install')"
             icon="mdi-delete"
+            :aria-label="$t('core.extensions.action.uninstall', 'Uninstall')"
             size="small"
             variant="text"
             color="error"
