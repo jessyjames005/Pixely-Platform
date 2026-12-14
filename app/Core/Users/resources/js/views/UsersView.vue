@@ -11,7 +11,7 @@ import { useRolesStore } from "@core/roles/store/roles.store";
 import type { User } from "../models/User";
 import { useAuthStore } from "@core/auth/store/auth.store";
 import { translate as t } from "@shared/plugins/i18n";
-import { PixelyPageHeader } from "@design-system";
+import { PixelyPageHeader, PixelyCard } from "@design-system";
 import { fieldErrorsFrom, hasGlobalError } from "@shared/utils/apiFieldErrors";
 
 const headers = computed(() => [
@@ -208,11 +208,8 @@ async function handleAssignRole(
       </template>
     </PixelyPageHeader>
 
-    <v-card
-      elevation="0"
-      border
-    >
-      <v-card-title class="d-flex align-center justify-space-between py-3">
+    <PixelyCard accent="core">
+      <div class="d-flex align-center justify-space-between py-3 mb-2">
         <span class="text-subtitle-1 font-weight-bold">{{ $t('core.ui_users.msg.user_directory', 'User Directory') }}</span>
         <v-btn
           size="small"
@@ -222,13 +219,13 @@ async function handleAssignRole(
         >
           {{ $t('core.common.action.refresh', 'Refresh') }}
         </v-btn>
-      </v-card-title>
+      </div>
 
       <v-alert
         v-if="error"
         type="error"
         density="compact"
-        class="mx-4"
+        class="mb-4"
       >
         {{
           error.message
@@ -244,7 +241,7 @@ async function handleAssignRole(
         hide-default-footer
       >
         <template #no-data>
-          <p class="text-medium-emphasis py-6">
+          <p class="text-medium-emphasis py-6 text-center">
             {{ $t('core.users.msg.no_users_yet', 'No users yet. Create one to get started.') }}
           </p>
         </template>
@@ -265,30 +262,32 @@ async function handleAssignRole(
         </template>
 
         <template #item.actions="{ item }">
-          <v-btn
-            v-if="authStore.can('users.manage')"
-            icon="mdi-pencil"
-            :aria-label="$t('core.common.action.edit', 'Edit')"
-            size="small"
-            variant="text"
-            @click="openEditDialog(item)"
-          />
-          <v-btn
-            v-if="authStore.can('users.delete')"
-            icon="mdi-delete"
-            :aria-label="$t('core.common.action.delete', 'Delete')"
-            size="small"
-            variant="text"
-            color="error"
-            :disabled="deleting"
-            @click="handleDelete(item)"
-          />
+          <div class="d-flex justify-end ga-1">
+            <v-btn
+              v-if="authStore.can('users.manage')"
+              icon="mdi-pencil"
+              :aria-label="$t('core.common.action.edit', 'Edit')"
+              size="small"
+              variant="text"
+              @click="openEditDialog(item)"
+            />
+            <v-btn
+              v-if="authStore.can('users.delete')"
+              icon="mdi-delete"
+              :aria-label="$t('core.common.action.delete', 'Delete')"
+              size="small"
+              variant="text"
+              color="error"
+              :disabled="deleting"
+              @click="handleDelete(item)"
+            />
+          </div>
         </template>
       </v-data-table>
 
-      <v-card-actions
-        v-if="usersStore.meta"
-        class="justify-center"
+      <div
+        v-if="usersStore.meta && usersStore.meta.last_page > 1"
+        class="d-flex justify-center mt-4"
       >
         <v-pagination
           :model-value="usersStore.meta.current_page"
@@ -296,8 +295,8 @@ async function handleAssignRole(
           :disabled="loading"
           @update:model-value="handlePageChange"
         />
-      </v-card-actions>
-    </v-card>
+      </div>
+    </PixelyCard>
 
     <!-- Create / edit dialog -->
     <v-dialog

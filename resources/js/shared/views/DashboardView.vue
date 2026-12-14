@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useApi } from '../composables/useApi'
 import { useSettingsStore } from '@core/settings/store/settings.store'
 import { useAuthStore } from '@core/auth/store/auth.store'
-import { PixelyPageHeader, PixelyStatCard } from '@design-system'
+import { PixelyPageHeader, PixelyStatCard, PixelyCard } from '@design-system'
 import { extensionAccents } from '@design-system/tokens/design-tokens'
 import { translate as t } from '@shared/plugins/i18n'
 import { RouterLink } from 'vue-router'
@@ -184,12 +184,7 @@ onMounted(() => {
         cols="12"
         md="8"
       >
-        <v-card
-          class="pa-6"
-          elevation="0"
-          border
-          rounded="lg"
-        >
+        <PixelyCard accent="core">
           <div class="d-flex align-center justify-space-between mb-3">
             <div>
               <span class="text-caption text-uppercase text-primary font-weight-bold tracking-wider">{{ t('core.dashboard.label.welcome', 'Welcome') }}</span>
@@ -206,7 +201,7 @@ onMounted(() => {
               {{ t('core.dashboard.status.operational', 'Operational') }}
             </v-chip>
           </div>
-          <v-card-text class="px-0 py-1 text-body-2 text-medium-emphasis">
+          <div class="px-0 py-1 text-body-2 text-medium-emphasis">
             <p class="mb-3">
               {{ t('core.dashboard.msg.intro', 'Pixely Platform provides a modular enterprise architecture combining a robust Laravel 13 backend with a modern Vue 3 / Vuetify administration interface. Use the sidebar navigation or command palette (Ctrl+K) to access administration modules. Click any stat card above to inspect live system diagnostics.') }}
             </p>
@@ -252,24 +247,19 @@ onMounted(() => {
                 {{ t('core.gallery.action.gallery_manager', 'Gallery Manager') }}
               </v-btn>
             </div>
-          </v-card-text>
-        </v-card>
+          </div>
+        </PixelyCard>
       </v-col>
 
       <v-col
         cols="12"
         md="4"
       >
-        <v-card
-          class="pa-6"
-          elevation="0"
-          border
-          rounded="lg"
-        >
+        <PixelyCard accent="core">
           <div class="text-caption text-uppercase text-medium-emphasis font-weight-bold mb-3">
             {{ t('core.dashboard.title.system_info', 'System Information') }}
           </div>
-          <v-card-text class="px-0 py-0">
+          <div class="px-0 py-0">
             <div class="d-flex justify-space-between align-center py-2.5 border-b">
               <span class="text-medium-emphasis text-body-2">{{ t('core.dashboard.label.architecture', 'Architecture') }}</span>
               <span class="font-weight-medium text-body-2">{{ t('core.dashboard.value.modular_core', 'Modular Core + Extensions') }}</span>
@@ -291,8 +281,8 @@ onMounted(() => {
                 >RBAC + Guards</abbr>
               </span>
             </div>
-          </v-card-text>
-        </v-card>
+          </div>
+        </PixelyCard>
       </v-col>
     </v-row>
 
