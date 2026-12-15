@@ -196,7 +196,7 @@ Harmonize CMS pages, menus, files media view, and installed extension administra
 
 ### Tasks & Subtasks
 
-#### `ADMIN-S5-001`: Harmonize Website Pages and Menus (`WebsitePagesView.vue`, `WebsiteMenusView.vue`)
+#### `ADMIN-S5-001`: Harmonize Website Pages and Menus (`WebsitePagesView.vue`, `WebsiteMenusView.vue`) — Completed (P5-A)
 - **Subtasks:**
   1. Refactor CMS page list and menu builder to use `PixelyDataTable` and `PixelyPageHeader`.
   2. Standardize block composition toolbars.

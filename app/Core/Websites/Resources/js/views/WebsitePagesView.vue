@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useWebsiteStore } from '../store/website.store'
 import type { PageStatus, WebsitePage } from '../models/website'
 import { ApiClientError } from '@shared/services/apiClient'
-import { PixelyPageHeader } from '@design-system'
+import { PixelyPageHeader, PixelyCard, PixelyEmptyState } from '@design-system'
 import { useNotify } from '@shared/composables/useNotify'
 import { useConfirmDialog } from '@shared/composables/useConfirmDialog'
 import { translate } from '@shared/plugins/i18n'
@@ -112,10 +112,7 @@ onMounted(reload)
       {{ error }}
     </v-alert>
 
-    <v-card
-      elevation="0"
-      border
-    >
+    <PixelyCard accent="core">
       <v-card-text class="pb-2">
         <v-text-field
           v-model="search"
@@ -135,9 +132,10 @@ onMounted(reload)
         item-value="id"
       >
         <template #no-data>
-          <div class="py-6 text-center text-medium-emphasis">
-            {{ $t('core.ui_website.msg.no_pages_found_in_this_site', 'No pages found in this site installation.') }}
-          </div>
+          <PixelyEmptyState
+            icon="mdi-file-document-outline"
+            :title="$t('core.ui_website.msg.no_pages_found_in_this_site', 'No pages found in this site installation.')"
+          />
         </template>
         <template #item.status="{ item }">
           <v-chip
@@ -166,7 +164,7 @@ onMounted(reload)
           />
         </template>
       </v-data-table>
-    </v-card>
+    </PixelyCard>
 
     <v-dialog
       v-model="dialog"
