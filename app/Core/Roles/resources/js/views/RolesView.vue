@@ -19,6 +19,7 @@ import { useUsersStore } from '@core/users/store/users.store'
 import { useRolesStore } from '../store/roles.store'
 import { translate as t } from '@shared/plugins/i18n'
 import type { Permission, Role, RoleUser } from '../models/Role'
+import { PixelyPageHeader, PixelyCard } from '@design-system'
 
 const authStore = useAuthStore()
 const rolesStore = useRolesStore()
@@ -317,15 +318,22 @@ const filteredUsers = computed(() => {
 </script>
 
 <template>
-  <div>
-    <div class="mb-6">
-      <h1 class="text-h5 font-weight-bold">
-        {{ $t('core.roles.title.roles_list', 'Roles List') }}
-      </h1>
-      <p class="text-body-2 text-medium-emphasis mt-1">
-        {{ $t('core.roles.msg.roles_list_description', 'A role gives access to a predefined set of permissions. Depending on the role assigned, an administrator can access what they need.') }}
-      </p>
-    </div>
+  <div class="roles-view">
+    <PixelyPageHeader
+      :title="$t('core.roles.title.roles_list', 'Roles List')"
+      :description="$t('core.roles.msg.roles_list_description', 'A role gives access to a predefined set of permissions. Depending on the role assigned, an administrator can access what they need.')"
+    >
+      <template #actions>
+        <v-btn
+          v-if="authStore.can('roles.manage')"
+          color="primary"
+          prepend-icon="mdi-plus"
+          @click="openCreateDialog"
+        >
+          {{ $t('core.roles.action.add_new_role', 'Add New Role') }}
+        </v-btn>
+      </template>
+    </PixelyPageHeader>
 
     <v-alert
       v-if="error"
@@ -344,9 +352,9 @@ const filteredUsers = computed(() => {
         sm="6"
         md="4"
       >
-        <v-card
-          variant="outlined"
-          rounded="lg"
+        <PixelyCard
+          accent="core"
+          class="h-100"
         >
           <v-card-text>
             <div class="d-flex align-start justify-space-between mb-6">
@@ -416,7 +424,7 @@ const filteredUsers = computed(() => {
               </div>
             </div>
           </v-card-text>
-        </v-card>
+        </PixelyCard>
       </v-col>
 
       <v-col
@@ -425,9 +433,8 @@ const filteredUsers = computed(() => {
         sm="6"
         md="4"
       >
-        <v-card
-          variant="outlined"
-          rounded="lg"
+        <PixelyCard
+          accent="core"
           class="h-100 d-flex align-center"
           style="cursor: pointer"
           @click="openCreateDialog"
@@ -452,7 +459,7 @@ const filteredUsers = computed(() => {
               class="opacity-30"
             />
           </v-card-text>
-        </v-card>
+        </PixelyCard>
       </v-col>
     </v-row>
 
@@ -467,10 +474,7 @@ const filteredUsers = computed(() => {
       </p>
     </div>
 
-    <v-card
-      variant="outlined"
-      rounded="lg"
-    >
+    <PixelyCard accent="core">
       <v-card-text>
         <v-text-field
           v-model="userSearch"
@@ -536,7 +540,7 @@ const filteredUsers = computed(() => {
           {{ $t('core.roles.msg.no_users_found', 'No users found.') }}
         </div>
       </v-card-text>
-    </v-card>
+    </PixelyCard>
 
     <v-divider class="my-8" />
 
@@ -558,10 +562,9 @@ const filteredUsers = computed(() => {
       </v-btn>
     </div>
 
-    <v-card
+    <PixelyCard
       v-if="showRightsOverview"
-      variant="outlined"
-      rounded="lg"
+      accent="core"
     >
       <v-card-text style="overflow-x: auto">
         <v-table density="compact">
@@ -616,7 +619,7 @@ const filteredUsers = computed(() => {
           </tbody>
         </v-table>
       </v-card-text>
-    </v-card>
+    </PixelyCard>
 
     <!-- Edit / Add Role dialog -->
     <v-dialog
