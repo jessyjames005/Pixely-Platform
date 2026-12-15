@@ -5,7 +5,7 @@ import { useNotify } from "@shared/composables/useNotify";
 import { useSettingsStore } from "../store/settings.store";
 import { useAuthStore } from "@core/auth/store/auth.store";
 import { translate as t } from "@shared/plugins/i18n";
-import { PixelyPageHeader } from "@design-system";
+import { PixelyPageHeader, PixelyCard } from "@design-system";
 
 const settingsStore = useSettingsStore();
 const authStore = useAuthStore();
@@ -78,10 +78,9 @@ async function handleSaveUserSettings(): Promise<void> {
       :subtitle="$t('core.settings.subtitle.settings', 'Configure global platform parameters, site name, default locale and user preferences.')"
     />
 
-    <v-card
+    <PixelyCard
       v-if="authStore.can('settings.platform.view')"
-      elevation="0"
-      border
+      accent="core"
       class="mb-6"
     >
       <v-card-title class="text-subtitle-1 font-weight-bold py-3">
@@ -142,12 +141,9 @@ async function handleSaveUserSettings(): Promise<void> {
           {{ platformError.message }}
         </v-alert>
       </v-card-text>
-    </v-card>
+    </PixelyCard>
 
-    <v-card
-      elevation="0"
-      border
-    >
+    <PixelyCard accent="core">
       <v-card-title class="text-subtitle-1 font-weight-bold py-3">
         {{ $t('core.settings.title.my_preferences', 'My preferences') }}
       </v-card-title>
@@ -201,6 +197,6 @@ async function handleSaveUserSettings(): Promise<void> {
           {{ userSettingsError.message }}
         </v-alert>
       </v-card-text>
-    </v-card>
+    </PixelyCard>
   </div>
 </template>

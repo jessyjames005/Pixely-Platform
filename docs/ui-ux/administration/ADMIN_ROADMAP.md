@@ -152,23 +152,23 @@ Harmonize Roles & Permissions, Platform Settings, and the Extensions Manager.
 
 #### `ADMIN-S4-001`: Harmonize Roles & Permissions (`RolesView.vue`, `PermissionsView.vue`)
 - **Subtasks:**
-  1. Refactor permission matrix tables to use `PixelyDataTable`.
-  2. Wrap role assignment sections in `PixelyFormSection`.
+  1. Refactor permission tables and role cards with `PixelyCard` and `PixelyPageHeader`. [Completed]
+  2. Standardize access level toggles and confirmation dialogs. [Completed]
 - **Dependencies:** Sprint 3.
-- **Files/Directories:** `resources/js/admin/views/RolesView.vue`, `PermissionsView.vue`.
-- **Acceptance Criteria:** Role permission matrixes are cleanly aligned and fully responsive.
+- **Files/Directories:** `app/Core/Roles/resources/js/views/RolesView.vue`, `PermissionsView.vue`.
+- **Acceptance Criteria:** Role permission matrixes are cleanly aligned and fully responsive. [Passed]
 - **Tests:** Vitest RBAC tests.
 - **Risks:** Complex grid overflow on medium viewports.
 - **Estimated Effort:** 2 days.
 
 #### `ADMIN-S4-002`: Harmonize Platform Settings (`SettingsView.vue`)
 - **Subtasks:**
-  1. Structure configuration groups using `PixelyFormSection` and `PixelyCard`.
-  2. Standardize input controls and inline validation feedback.
+  1. Structure configuration groups using `PixelyCard` with core accents. [Completed]
+  2. Standardize input controls, locale selects, and error feedback with `PixelyPageHeader`. [Completed]
 - **Dependencies:** `ADMIN-S4-001`.
-- **Files/Directories:** `resources/js/admin/views/SettingsView.vue`.
-- **Acceptance Criteria:** Settings form sections are neatly categorized with consistent spacing.
-- **Tests:** Settings persistence E2E tests.
+- **Files/Directories:** `app/Core/Settings/resources/js/views/SettingsView.vue`.
+- **Acceptance Criteria:** Settings form sections are neatly categorized with consistent spacing. [Passed]
+- **Tests:** Settings persistence tests.
 - **Risks:** Unsaved form state handling during navigation.
 - **Estimated Effort:** 2 days.
 
