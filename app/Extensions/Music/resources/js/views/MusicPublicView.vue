@@ -6,6 +6,12 @@ import { useAuthStore } from '@core/auth/store/auth.store'
 import { useEngagementStore } from '@core/users/store/engagement.store'
 import { PixelyPublicHeader } from '@design-system'
 import {
+  isPlaylistable,
+  usePersonalPlaylists,
+  type PlaylistItem,
+  type PlaylistSummary,
+} from '../composables/usePersonalPlaylists'
+import {
   ConversionError,
   sourceUrlFor,
   useMediaConversion,
@@ -23,6 +29,8 @@ interface TrackItem {
   source_type: string
   youtube_video_id?: string | null
   duration_ms?: number | null
+  // Set on tracks listed from a personal playlist (needed to remove them).
+  playlist_item_id?: number
 }
 
 interface CategoryItem {
@@ -35,6 +43,8 @@ interface CategoryItem {
   playlistId?: string
   searchQuery?: string
   tracks?: TrackItem[]
+  // Set on cards that stand for one of the listener's own playlists.
+  personalPlaylistId?: number
 }
 
 interface SectionItem {
@@ -627,6 +637,10 @@ function decodeHtml(text: string | null | undefined): string {
 }
 
 async function openCategory(cat: CategoryItem): Promise<void> {
+  if (cat.personalPlaylistId !== undefined) {
+    await openPersonalPlaylist(cat)
+    return
+  }
   selectedCategory.value = cat
   const requestId = ++categoryRequestId
   categoryLoading.value = true
@@ -699,7 +713,7 @@ const convertDialog = reactive<{ open: boolean; track: TrackItem | null; format:
   format: 'mp3',
   rights: false,
 })
-const conversionNotice = reactive<{ open: boolean; color: 'success' | 'error' | 'info'; text: string }>({
+const notice = reactive<{ open: boolean; color: 'success' | 'error' | 'info'; text: string }>({
   open: false,
   color: 'info',
   text: '',
@@ -709,10 +723,10 @@ function isConvertible(track: TrackItem): boolean {
   return sourceUrlFor(track) !== null
 }
 
-function notifyConversion(color: 'success' | 'error' | 'info', text: string): void {
-  conversionNotice.color = color
-  conversionNotice.text = text
-  conversionNotice.open = true
+function notify(color: 'success' | 'error' | 'info', text: string): void {
+  notice.color = color
+  notice.text = text
+  notice.open = true
 }
 
 function openConvertDialog(track: TrackItem, format: ConversionFormat): void {
@@ -739,15 +753,172 @@ async function confirmConvert(): Promise<void> {
 
   const format = convertDialog.format
   convertDialog.open = false
-  notifyConversion('info', t('music.ui.msg.conversion_started', 'Conversion démarrée. Le téléchargement commence dès qu\'elle est prête.'))
+  notify('info', t('music.ui.msg.conversion_started', 'Conversion démarrée. Le téléchargement commence dès qu\'elle est prête.'))
 
   try {
     await mediaConversion.convert(track, format)
-    notifyConversion('success', t('music.ui.msg.conversion_ready', 'Votre fichier :format est prêt. Le téléchargement a démarré.', { format: format.toUpperCase() }))
+    notify('success', t('music.ui.msg.conversion_ready', 'Votre fichier :format est prêt. Le téléchargement a démarré.', { format: format.toUpperCase() }))
   } catch (error) {
-    notifyConversion('error', conversionIssueText(error instanceof ConversionError ? error.issue : 'failed'))
+    notify('error', conversionIssueText(error instanceof ConversionError ? error.issue : 'failed'))
   }
 }
+
+// --- Favorites & personal playlists (signed-in listeners) -------------------
+// Same rule as the other account-bound options: only for a signed-in user.
+const personalPlaylists = usePersonalPlaylists()
+const playlistDialog = reactive<{ open: boolean; track: TrackItem | null; newName: string; saving: boolean }>({
+  open: false,
+  track: null,
+  newName: '',
+  saving: false,
+})
+const deletePlaylistDialog = reactive<{ open: boolean; saving: boolean }>({ open: false, saving: false })
+
+const PLAYLIST_COVER_PLACEHOLDER = `data:image/svg+xml;utf8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="#212121"/><text x="200" y="240" font-size="140" text-anchor="middle" fill="#6b7280">♪</text></svg>',
+)}`
+
+function personalCategory(playlist: PlaylistSummary): CategoryItem {
+  return {
+    id: `user-${playlist.id}`,
+    title: playlist.name,
+    subtitle: t('music.ui.msg.count_tracks', ':count titres', { count: playlist.items_count }),
+    description: '',
+    color: '#212121',
+    image: playlist.cover_url ?? PLAYLIST_COVER_PLACEHOLDER,
+    personalPlaylistId: playlist.id,
+  }
+}
+
+// "Mes playlists" is shown first, above the YouTube sections, once the listener has one.
+const displaySections = computed<SectionItem[]>(() => {
+  const mine = personalPlaylists.playlists.value
+  if (!authStore.user || mine.length === 0) return sections.value
+  return [
+    { id: 'mine', title: t('music.ui.title.my_playlists', 'Mes playlists'), playlists: mine.map(personalCategory) },
+    ...sections.value,
+  ]
+})
+
+function itemToTrack(item: PlaylistItem): TrackItem {
+  return {
+    id: item.youtube_video_id,
+    title: item.title,
+    artist: { name: item.artist ?? '' },
+    artwork_url: item.artwork_url,
+    source_type: 'youtube',
+    youtube_video_id: item.youtube_video_id,
+    duration_ms: item.duration_ms,
+    playlist_item_id: item.id,
+  }
+}
+
+async function openPersonalPlaylist(cat: CategoryItem): Promise<void> {
+  if (cat.personalPlaylistId === undefined) return
+  selectedCategory.value = cat
+  const requestId = ++categoryRequestId
+  categoryLoading.value = true
+  categoryLoadFailed.value = false
+  cat.tracks = []
+
+  try {
+    const detail = await personalPlaylists.open(cat.personalPlaylistId)
+    if (requestId !== categoryRequestId) return
+    cat.tracks = detail.items.map(itemToTrack)
+  } catch {
+    if (requestId === categoryRequestId) categoryLoadFailed.value = true
+  } finally {
+    if (requestId === categoryRequestId) categoryLoading.value = false
+  }
+}
+
+async function toggleFavoriteFromMenu(track: TrackItem): Promise<void> {
+  const wasFavorite = isFavorited(track)
+  try {
+    await toggleFavorite(track)
+    notify('success', wasFavorite
+      ? t('music.ui.msg.favorite_removed', 'Retiré des favoris.')
+      : t('music.ui.msg.favorite_added', 'Ajouté aux favoris.'))
+  } catch {
+    notify('error', t('music.ui.msg.action_failed', 'Action impossible pour le moment. Réessayez.'))
+  }
+}
+
+function openPlaylistDialog(track: TrackItem): void {
+  playlistDialog.track = track
+  playlistDialog.newName = ''
+  playlistDialog.open = true
+  personalPlaylists.load().catch(() => notify('error', t('music.ui.msg.action_failed', 'Action impossible pour le moment. Réessayez.')))
+}
+
+async function addTrackToPlaylist(playlist: PlaylistSummary): Promise<void> {
+  const track = playlistDialog.track
+  if (!track || playlistDialog.saving) return
+  playlistDialog.saving = true
+  try {
+    const result = await personalPlaylists.addTrack(playlist.id, track)
+    playlistDialog.open = false
+    notify('success', result === 'exists'
+      ? t('music.ui.msg.already_in_playlist', 'Déjà dans « :name ».', { name: playlist.name })
+      : t('music.ui.msg.added_to_playlist', 'Ajouté à « :name ».', { name: playlist.name }))
+  } catch {
+    notify('error', t('music.ui.msg.action_failed', 'Action impossible pour le moment. Réessayez.'))
+  } finally {
+    playlistDialog.saving = false
+  }
+}
+
+async function createPlaylistAndAdd(): Promise<void> {
+  const name = playlistDialog.newName.trim()
+  if (!name || playlistDialog.saving) return
+  playlistDialog.saving = true
+  try {
+    const playlist = await personalPlaylists.create(name)
+    playlistDialog.saving = false
+    await addTrackToPlaylist(playlist)
+  } catch {
+    notify('error', t('music.ui.msg.action_failed', 'Action impossible pour le moment. Réessayez.'))
+  } finally {
+    playlistDialog.saving = false
+  }
+}
+
+async function removeFromPersonalPlaylist(track: TrackItem): Promise<void> {
+  const cat = selectedCategory.value
+  if (!cat || cat.personalPlaylistId === undefined || track.playlist_item_id === undefined) return
+  try {
+    await personalPlaylists.removeItem(cat.personalPlaylistId, track.playlist_item_id)
+    cat.tracks = (cat.tracks ?? []).filter((item) => item.playlist_item_id !== track.playlist_item_id)
+    notify('success', t('music.ui.msg.removed_from_playlist', 'Retiré de la playlist.'))
+  } catch {
+    notify('error', t('music.ui.msg.action_failed', 'Action impossible pour le moment. Réessayez.'))
+  }
+}
+
+async function confirmDeletePlaylist(): Promise<void> {
+  const cat = selectedCategory.value
+  if (!cat || cat.personalPlaylistId === undefined || deletePlaylistDialog.saving) return
+  deletePlaylistDialog.saving = true
+  try {
+    await personalPlaylists.remove(cat.personalPlaylistId)
+    deletePlaylistDialog.open = false
+    closeCategory()
+    notify('success', t('music.ui.msg.playlist_deleted', 'Playlist supprimée.'))
+  } catch {
+    notify('error', t('music.ui.msg.action_failed', 'Action impossible pour le moment. Réessayez.'))
+  } finally {
+    deletePlaylistDialog.saving = false
+  }
+}
+
+// Load the listener's playlists as soon as a user is known; forget them on sign-out.
+watch(() => authStore.user, (user) => {
+  if (user) {
+    void personalPlaylists.load().catch(() => { /* the section simply stays hidden */ })
+  } else {
+    personalPlaylists.reset()
+  }
+})
 
 // The probe is cheap and cached; run it as soon as a user is known.
 watch(() => authStore.user, (user) => {
@@ -760,6 +931,7 @@ onMounted(async () => {
   }
   if (authStore.user) {
     void mediaConversion.probe()
+    void personalPlaylists.load().catch(() => { /* the section simply stays hidden */ })
   }
   await loadYouTubeAPI()
   await fetchData()
@@ -903,6 +1075,22 @@ onUnmounted(() => {
                   <v-list-item @click="removeFromQueue(item)">
                     <v-list-item-title>{{ $t('music.ui.action.remove_from_list', 'Supprimer de la liste') }}</v-list-item-title>
                   </v-list-item>
+                  <template v-if="authStore.user">
+                    <v-divider />
+                    <v-list-item @click="toggleFavoriteFromMenu(item)">
+                      <v-list-item-title>
+                        {{ isFavorited(item)
+                          ? $t('music.ui.action.remove_favorite', 'Retirer des favoris')
+                          : $t('music.ui.action.add_favorite', 'Ajouter aux favoris') }}
+                      </v-list-item-title>
+                    </v-list-item>
+                    <v-list-item
+                      v-if="isPlaylistable(item)"
+                      @click="openPlaylistDialog(item)"
+                    >
+                      <v-list-item-title>{{ $t('music.ui.action.add_to_my_playlist', 'Ajouter à une playlist…') }}</v-list-item-title>
+                    </v-list-item>
+                  </template>
                   <template v-if="canConvert && isConvertible(item)">
                     <v-divider />
                     <v-list-item
@@ -985,6 +1173,16 @@ onUnmounted(() => {
                     mdi-plus
                   </v-icon> {{ $t('music.ui.action.add_to_list', 'Ajouter à la liste') }}
                 </v-btn>
+                <v-btn
+                  v-if="selectedCategory.personalPlaylistId !== undefined"
+                  variant="outlined"
+                  class="zm-action-btn"
+                  @click="deletePlaylistDialog.open = true"
+                >
+                  <v-icon left>
+                    mdi-delete-outline
+                  </v-icon> {{ $t('music.ui.action.delete_playlist', 'Supprimer la playlist') }}
+                </v-btn>
               </div>
             </div>
           </div>
@@ -1066,6 +1264,28 @@ onUnmounted(() => {
                     <v-list-item @click="addToQueue(track)">
                       <v-list-item-title>{{ $t('music.ui.action.add_to_playlist', 'Ajouter à la liste de lecture') }}</v-list-item-title>
                     </v-list-item>
+                    <template v-if="authStore.user">
+                      <v-divider />
+                      <v-list-item @click="toggleFavoriteFromMenu(track)">
+                        <v-list-item-title>
+                          {{ isFavorited(track)
+                            ? $t('music.ui.action.remove_favorite', 'Retirer des favoris')
+                            : $t('music.ui.action.add_favorite', 'Ajouter aux favoris') }}
+                        </v-list-item-title>
+                      </v-list-item>
+                      <v-list-item
+                        v-if="isPlaylistable(track)"
+                        @click="openPlaylistDialog(track)"
+                      >
+                        <v-list-item-title>{{ $t('music.ui.action.add_to_my_playlist', 'Ajouter à une playlist…') }}</v-list-item-title>
+                      </v-list-item>
+                      <v-list-item
+                        v-if="selectedCategory?.personalPlaylistId !== undefined && track.playlist_item_id !== undefined"
+                        @click="removeFromPersonalPlaylist(track)"
+                      >
+                        <v-list-item-title>{{ $t('music.ui.action.remove_from_my_playlist', 'Retirer de la playlist') }}</v-list-item-title>
+                      </v-list-item>
+                    </template>
                     <template v-if="canConvert && isConvertible(track)">
                       <v-divider />
                       <v-list-item
@@ -1092,7 +1312,7 @@ onUnmounted(() => {
         <div v-else>
           <template v-if="activeTab === 'videos'">
             <section
-              v-for="section in sections"
+              v-for="section in displaySections"
               :key="section.id"
               class="zm-category-section"
             >
@@ -1205,6 +1425,102 @@ onUnmounted(() => {
       </main>
     </div>
 
+    <!-- Add a track to one of the listener's own playlists -->
+    <v-dialog
+      v-model="playlistDialog.open"
+      max-width="420"
+      :theme="ytmTheme.dialogTheme"
+    >
+      <v-card class="pa-4">
+        <v-card-title>{{ $t('music.ui.msg.playlist_dialog_title', 'Ajouter à une playlist') }}</v-card-title>
+        <v-card-text>
+          <p class="mb-3 font-weight-medium">
+            {{ playlistDialog.track?.title }}
+          </p>
+          <v-list
+            v-if="personalPlaylists.playlists.value.length > 0"
+            density="compact"
+            class="mb-3"
+            max-height="220"
+            style="overflow-y: auto"
+          >
+            <v-list-item
+              v-for="playlist in personalPlaylists.playlists.value"
+              :key="playlist.id"
+              :disabled="playlistDialog.saving"
+              @click="addTrackToPlaylist(playlist)"
+            >
+              <v-list-item-title>{{ playlist.name }}</v-list-item-title>
+              <v-list-item-subtitle>
+                {{ $t('music.ui.msg.count_tracks', ':count titres', { count: playlist.items_count }) }}
+              </v-list-item-subtitle>
+            </v-list-item>
+          </v-list>
+          <p
+            v-else
+            class="text-medium-emphasis mb-3"
+          >
+            {{ $t('music.ui.msg.no_playlists_yet', 'Vous n\'avez pas encore de playlist.') }}
+          </p>
+          <v-text-field
+            v-model="playlistDialog.newName"
+            :label="$t('music.ui.msg.new_playlist_name', 'Nouvelle playlist')"
+            maxlength="100"
+            density="compact"
+            variant="outlined"
+            hide-details
+            @keyup.enter="createPlaylistAndAdd"
+          />
+        </v-card-text>
+        <v-card-actions class="justify-end">
+          <v-btn
+            variant="text"
+            @click="playlistDialog.open = false"
+          >
+            {{ $t('music.ui.action.cancel', 'Annuler') }}
+          </v-btn>
+          <v-btn
+            variant="flat"
+            color="#ffffff"
+            class="text-black"
+            :disabled="!playlistDialog.newName.trim() || playlistDialog.saving"
+            @click="createPlaylistAndAdd"
+          >
+            {{ $t('music.ui.action.create_and_add', 'Créer et ajouter') }}
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog
+      v-model="deletePlaylistDialog.open"
+      max-width="420"
+      :theme="ytmTheme.dialogTheme"
+    >
+      <v-card class="pa-4">
+        <v-card-title>{{ $t('music.ui.action.delete_playlist', 'Supprimer la playlist') }}</v-card-title>
+        <v-card-text>
+          {{ $t('music.ui.msg.delete_playlist_confirm', 'Cette playlist et son contenu seront supprimés. Cette action est définitive.') }}
+        </v-card-text>
+        <v-card-actions class="justify-end">
+          <v-btn
+            variant="text"
+            @click="deletePlaylistDialog.open = false"
+          >
+            {{ $t('music.ui.action.cancel', 'Annuler') }}
+          </v-btn>
+          <v-btn
+            variant="flat"
+            color="error"
+            :loading="deletePlaylistDialog.saving"
+            @click="confirmDeletePlaylist"
+          >
+            {{ $t('music.ui.action.delete_playlist', 'Supprimer la playlist') }}
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
     <!-- MP3 / MP4 conversion: the user must confirm they hold the rights -->
     <v-dialog
       v-model="convertDialog.open"
@@ -1247,12 +1563,12 @@ onUnmounted(() => {
     </v-dialog>
 
     <v-snackbar
-      v-model="conversionNotice.open"
-      :color="conversionNotice.color"
+      v-model="notice.open"
+      :color="notice.color"
       :timeout="6000"
       :theme="ytmTheme.dialogTheme"
     >
-      {{ conversionNotice.text }}
+      {{ notice.text }}
     </v-snackbar>
 
     <!-- Lyrics Modal -->

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'my_playlists' => 'My playlists',
         'sign_in_to_pixely_music' => 'Sign in to Pixely Music',
         'now_playing' => 'Now playing',
         'top_charts' => 'Top Charts',
@@ -15,6 +16,19 @@ return [
         'delete_user' => 'Delete user',
     ],
     'msg' => [
+        'favorite_added' => 'Added to favorites.',
+        'favorite_removed' => 'Removed from favorites.',
+        'action_failed' => 'Action unavailable right now. Please try again.',
+        'playlist_dialog_title' => 'Add to a playlist',
+        'no_playlists_yet' => 'You do not have a playlist yet.',
+        'new_playlist_name' => 'New playlist',
+        'added_to_playlist' => 'Added to “:name”.',
+        'already_in_playlist' => 'Already in “:name”.',
+        'removed_from_playlist' => 'Removed from the playlist.',
+        'playlist_deleted' => 'Playlist deleted.',
+        'delete_playlist_confirm' => 'This playlist and its content will be deleted. This cannot be undone.',
+        'registration_failed' => 'Registration failed. Please try again in a moment.',
+        'registration_too_many' => 'Too many attempts. Try again in a minute.',
         'convert_dialog_title' => 'Convert to :format',
         'convert_rights' => 'I confirm that I have the right to convert and download this content.',
         'conversion_started' => 'Conversion started. The download begins when it is ready.',
@@ -88,6 +102,12 @@ return [
         ],
     ],
     'action' => [
+        'add_favorite' => 'Add to favorites',
+        'remove_favorite' => 'Remove from favorites',
+        'add_to_my_playlist' => 'Add to a playlist…',
+        'remove_from_my_playlist' => 'Remove from playlist',
+        'create_and_add' => 'Create and add',
+        'delete_playlist' => 'Delete playlist',
         'forgot_password' => 'Forgot password?',
         'sign_up' => 'Sign up',
         'videos' => 'Videos',

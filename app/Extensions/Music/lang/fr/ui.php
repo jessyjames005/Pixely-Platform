@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'my_playlists' => 'Mes playlists',
         'sign_in_to_pixely_music' => 'Connexion à Pixely Music',
         'now_playing' => 'En lecture',
         'top_charts' => 'Top Charts',
@@ -15,6 +16,19 @@ return [
         'delete_user' => 'Supprimer l\'utilisateur',
     ],
     'msg' => [
+        'favorite_added' => 'Ajouté aux favoris.',
+        'favorite_removed' => 'Retiré des favoris.',
+        'action_failed' => 'Action impossible pour le moment. Réessayez.',
+        'playlist_dialog_title' => 'Ajouter à une playlist',
+        'no_playlists_yet' => 'Vous n\'avez pas encore de playlist.',
+        'new_playlist_name' => 'Nouvelle playlist',
+        'added_to_playlist' => 'Ajouté à « :name ».',
+        'already_in_playlist' => 'Déjà dans « :name ».',
+        'removed_from_playlist' => 'Retiré de la playlist.',
+        'playlist_deleted' => 'Playlist supprimée.',
+        'delete_playlist_confirm' => 'Cette playlist et son contenu seront supprimés. Cette action est définitive.',
+        'registration_failed' => 'Erreur lors de l\'inscription. Réessayez dans un instant.',
+        'registration_too_many' => 'Trop de tentatives. Réessayez dans une minute.',
         'convert_dialog_title' => 'Convertir en :format',
         'convert_rights' => 'Je confirme avoir le droit de convertir et télécharger ce contenu.',
         'conversion_started' => 'Conversion démarrée. Le téléchargement commence dès qu\'elle est prête.',
@@ -88,6 +102,12 @@ return [
         ],
     ],
     'action' => [
+        'add_favorite' => 'Ajouter aux favoris',
+        'remove_favorite' => 'Retirer des favoris',
+        'add_to_my_playlist' => 'Ajouter à une playlist…',
+        'remove_from_my_playlist' => 'Retirer de la playlist',
+        'create_and_add' => 'Créer et ajouter',
+        'delete_playlist' => 'Supprimer la playlist',
         'forgot_password' => 'Mot de passe oublié ?',
         'sign_up' => 'S\'inscrire',
         'videos' => 'Vidéos',
