@@ -207,7 +207,7 @@ Harmonize CMS pages, menus, files media view, and installed extension administra
 - **Risks:** Tree-view menu drag-and-drop styling regressions.
 - **Estimated Effort:** 3 days.
 
-#### `ADMIN-S5-002`: Harmonize Files Media Registry (`FilesView.vue`)
+#### `ADMIN-S5-002`: Harmonize Files Media Registry (`FilesView.vue`) — Completed (P5-B)
 - **Subtasks:**
   1. Align media grid and upload dropzone with design system tokens and empty states (`PixelyEmptyState`).
 - **Dependencies:** `ADMIN-S5-001`.
