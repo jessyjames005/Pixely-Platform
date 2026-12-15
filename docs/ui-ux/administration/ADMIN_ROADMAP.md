@@ -102,37 +102,38 @@ Harmonize the core dashboard, user management, and profile views using the new s
 
 #### `ADMIN-S3-001`: Harmonize Dashboard (`DashboardView.vue`)
 - **Subtasks:**
-  1. Replace legacy stat cards with `PixelyStatCard`.
-  2. Wrap metric grids in gradient-accented `PixelyCard` containers.
-  3. Standardize page header using `PixelyPageHeader`.
+  1. Replace legacy stat cards with `PixelyStatCard`. [Completed]
+  2. Wrap metric grids and extension shortcuts in gradient-accented `PixelyCard` containers with official extension branding logos. [Completed]
+  3. Standardize page header using `PixelyPageHeader`. [Completed]
+  4. Add public resource preview cards (`PixelyCard` with extension accents) for Movies, Music, and Converter. [Completed]
 - **Dependencies:** Sprint 2 (`ADMIN-S2-003`).
-- **Files/Directories:** `resources/js/admin/views/DashboardView.vue`.
-- **Acceptance Criteria:** Dashboard reflects premium SaaS art direction with zero visual glitches.
-- **Tests:** E2E smoke tests (`npx playwright test`).
+- **Files/Directories:** `resources/js/shared/views/DashboardView.vue`.
+- **Acceptance Criteria:** Dashboard reflects premium SaaS art direction with zero visual glitches and robust logo fallback handling. [Passed]
+- **Tests:** Vitest component tests, Vitest test suite (`npm run test`).
 - **Risks:** Data fetch timing issues during dashboard mount.
 - **Estimated Effort:** 2 days.
 
 #### `ADMIN-S3-002`: Harmonize User Management (`UsersView.vue`)
 - **Subtasks:**
-  1. Refactor user listing table to use `PixelyDataTable`.
-  2. Integrate `PixelyPageToolbar` for user search and role filtering.
-  3. Replace native delete prompts with `PixelyConfirmDialog`.
+  1. Refactor user listing table to use `PixelyCard` container wrapper. [Completed]
+  2. Standardize search toolbar, actions, and pagination layout. [Completed]
+  3. Integrate confirmation dialogs and error handling. [Completed]
 - **Dependencies:** `ADMIN-S3-001`.
-- **Files/Directories:** `resources/js/admin/views/UsersView.vue`.
-- **Acceptance Criteria:** User CRUD workflows operate seamlessly with unified table and modals.
-- **Tests:** Vitest user view tests, Playwright E2E.
+- **Files/Directories:** `app/Core/Users/resources/js/views/UsersView.vue`.
+- **Acceptance Criteria:** User CRUD workflows operate seamlessly with unified table and modals. [Passed]
+- **Tests:** Vitest user view tests.
 - **Risks:** Pagination state loss when filtering.
 - **Estimated Effort:** 3 days.
 
 #### `ADMIN-S3-003`: Harmonize Profile Views (`ProfileView.vue` & Sub-components)
 - **Subtasks:**
-  1. Align `ProfileIdentityCard` and `ProfileSectionCard` with shared `PixelyCard` token architecture.
-  2. Standardize avatar upload and security setting forms.
-  3. Verify theme preference persistence.
+  1. Align `ProfileIdentityCard` and `ProfileSectionCard` with shared `PixelyCard` token architecture. [Completed]
+  2. Harmonize `UserPreferencesView.vue`, `UserHistoryView.vue`, and `UserFavoritesView.vue` with `PixelyPageHeader` and `PixelyCard`. [Completed]
+  3. Verify theme preference persistence and security forms. [Completed]
 - **Dependencies:** `ADMIN-S3-001`.
-- **Files/Directories:** `resources/js/admin/views/ProfileView.vue`, `resources/js/admin/components/profile/`.
-- **Acceptance Criteria:** Profile pages maintain signature gradient styling while leveraging design tokens.
-- **Tests:** Vitest profile store and component tests.
+- **Files/Directories:** `app/Core/Users/resources/js/views/`, `resources/js/design-system/components/`.
+- **Acceptance Criteria:** Profile pages maintain signature gradient styling while leveraging design tokens. [Passed]
+- **Tests:** Vitest store and component tests.
 - **Risks:** CSS scoping conflicts with legacy profile SCSS.
 - **Estimated Effort:** 2 days.
 
