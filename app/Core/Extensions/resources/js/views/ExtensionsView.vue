@@ -14,7 +14,7 @@ import type { ExtensionSummary, ExtensionDetail } from "../models/Extension";
 import ExtensionDependencyGraph from "../components/ExtensionDependencyGraph.vue";
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { translate as t } from '@shared/plugins/i18n'
-import { PixelyPageHeader } from '@design-system'
+import { PixelyPageHeader, PixelyCard } from '@design-system'
 
 const headers = computed(() => [
   { title: t("core.extensions.msg.name_column", "Name"), key: "name" },
@@ -312,10 +312,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
       </template>
     </PixelyPageHeader>
 
-    <v-card
-      elevation="0"
-      border
-    >
+    <PixelyCard accent="core">
       <v-card-title class="d-flex align-center justify-space-between py-3">
         <span class="text-subtitle-1 font-weight-bold">{{ $t('core.ui_extensions.msg.installed_extensions', 'Installed Extensions') }}</span>
         <div class="d-flex align-center ga-4">
@@ -441,7 +438,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
           />
         </template>
       </v-data-table>
-    </v-card>
+    </PixelyCard>
 
     <!-- Install dialog -->
     <v-dialog

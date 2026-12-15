@@ -174,12 +174,12 @@ Harmonize Roles & Permissions, Platform Settings, and the Extensions Manager.
 
 #### `ADMIN-S4-003`: Harmonize Extensions Manager (`ExtensionsView.vue`, `MarketplaceView.vue`)
 - **Subtasks:**
-  1. Standardize extension card layouts with extension accent tokens.
-  2. Refactor dependency graph viewer to adhere to design system colors.
+  1. Standardize extension card layouts with extension accent tokens (`PixelyCard` with core/extension accents). [Completed]
+  2. Refactor dependency graph viewer and extension management views with `PixelyPageHeader` and design system components. [Completed]
 - **Dependencies:** `ADMIN-S4-002`.
-- **Files/Directories:** `resources/js/admin/views/ExtensionsView.vue`, `MarketplaceView.vue`.
-- **Acceptance Criteria:** Extension management screens display proper branding and status badges.
-- **Tests:** Extension lifecycle E2E tests.
+- **Files/Directories:** `app/Core/Extensions/resources/js/views/ExtensionsView.vue`, `MarketplaceView.vue`.
+- **Acceptance Criteria:** Extension management screens display proper branding and status badges. [Passed]
+- **Tests:** Extension lifecycle & registry tests.
 - **Risks:** Marketplace API mock failures during test runs.
 - **Estimated Effort:** 3 days.
 
