@@ -217,7 +217,7 @@ Harmonize CMS pages, menus, files media view, and installed extension administra
 - **Risks:** Large file handling memory overhead in tests.
 - **Estimated Effort:** 2 days.
 
-#### `ADMIN-S5-003`: Harmonize Extension Admin Modules (Tuleap, Translations, MediaConverter, Cinema)
+#### `ADMIN-S5-003`: Harmonize Extension Admin Modules (Tuleap, Translations, MediaConverter, Cinema) — Completed (P5-C)
 - **Subtasks:**
   1. Audit extension administration views (`app/Extensions/Tuleap/resources/js/views/`, etc.).
   2. Apply extension accent tokens and standard `PixelyCard` wrappers.
