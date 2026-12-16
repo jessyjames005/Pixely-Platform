@@ -17,7 +17,7 @@ export default defineConfig(async () => {
     plugins: [
       laravelPlugin,
       vue(),
-      !process.env.VITEST && vuetify({ autoImport: true }),
+      vuetify({ autoImport: true }),
     ].filter(Boolean),
     resolve: {
       alias: {
@@ -97,7 +97,9 @@ export default defineConfig(async () => {
       environment: "happy-dom",
       globals: true,
       include: ["resources/js/**/*.test.ts", "app/**/resources/js/**/*.test.ts"],
-      css: false,
+      // Vuetify ships CSS imports that Node cannot load: let Vite process the package
+      // so component tests can mount real Vuetify components.
+      server: { deps: { inline: ["vuetify"] } },
     },
   };
 });
