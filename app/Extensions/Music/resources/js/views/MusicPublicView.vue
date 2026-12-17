@@ -5,6 +5,8 @@ import { translate as t } from '@shared/plugins/i18n'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { useEngagementStore } from '@core/users/store/engagement.store'
 import { PixelyPublicHeader } from '@design-system'
+import { fetchTrackMeta, type TrackMeta } from '../composables/useTrackMeta'
+import { buildFavoriteMetadata } from '../utils/favoriteMetadata'
 import {
   isPlaylistable,
   usePersonalPlaylists,
@@ -79,7 +81,8 @@ const isPlaying = ref(false)
 const isShuffled = ref(false)
 const isRepeating = ref(false)
 const currentTime = ref(0)
-const duration = ref(180)
+// 0 means "not known yet": the player reports the real length once the video loads.
+const duration = ref(0)
 const searchQuery = ref('')
 const sections = ref<SectionItem[]>([])
 const expandedSectionId = ref<string | null>(null)
@@ -489,17 +492,34 @@ function isFavorited(track: TrackItem | null | undefined): boolean {
   return favoritedTrackIds.value.has(String(track.id))
 }
 
+// Best-effort lookup of the clean metadata of a YouTube track (never throws).
+async function resolveMeta(track: TrackItem): Promise<TrackMeta | undefined> {
+  if (!track.youtube_video_id) return undefined
+  return (await fetchTrackMeta([track.youtube_video_id]))[track.youtube_video_id]
+}
+
+// The same track with its clean title/artist and a duration, for stored playlists.
+async function withResolvedMeta(track: TrackItem): Promise<TrackItem> {
+  const meta = await resolveMeta(track)
+  if (!meta) return track
+  return {
+    ...track,
+    title: meta.title,
+    artist: meta.artist ? { name: meta.artist } : track.artist,
+    duration_ms: track.duration_ms && track.duration_ms > 0 ? track.duration_ms : meta.duration_ms,
+    artwork_url: track.artwork_url ?? meta.artwork_url,
+  }
+}
+
 async function toggleFavorite(track: TrackItem | null | undefined): Promise<void> {
   if (!track || !authStore.user) return
   if (isFavorited(track)) {
     await engagementStore.removeFavorite('music.track', String(track.id))
   } else {
-    await engagementStore.addFavorite('music.track', String(track.id), {
-      title: track.title,
-      artist: track.artist?.name ?? null,
-      album: track.album?.title ?? null,
-      source_type: track.source_type,
-    })
+    // Keep what the account space needs to show the favorite on its own:
+    // artist, clean title, duration, year and cover.
+    const meta = await resolveMeta(track)
+    await engagementStore.addFavorite('music.track', String(track.id), buildFavoriteMetadata(track, meta))
   }
 }
 
@@ -507,7 +527,7 @@ function selectTrack(track: TrackItem, autoplay = true): void {
   currentTrack.value = track
   isPlaying.value = autoplay
   currentTime.value = 0
-  duration.value = track.duration_ms ? track.duration_ms / 1000 : 224
+  duration.value = track.duration_ms ? track.duration_ms / 1000 : 0
   checkLyricsAvailability(track)
   nextTick(() => {
     const videoId = track.youtube_video_id ?? ''
@@ -536,6 +556,7 @@ function seekTo(event: MouseEvent): void {
   const target = event.currentTarget as HTMLElement
   const rect = target.getBoundingClientRect()
   const ratio = Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1)
+  if (duration.value <= 0) return
   const seconds = ratio * duration.value
   currentTime.value = seconds
   try { ytPlayer?.seekTo(seconds, true) } catch { /* ignore */ }
@@ -543,6 +564,7 @@ function seekTo(event: MouseEvent): void {
 
 // Let keyboard users nudge the fixed player timeline in five-second increments.
 function seekBy(offsetSeconds: number): void {
+  if (duration.value <= 0) return
   currentTime.value = Math.min(Math.max(currentTime.value + offsetSeconds, 0), duration.value)
   try { ytPlayer?.seekTo(currentTime.value, true) } catch { /* ignore */ }
 }
@@ -613,6 +635,11 @@ function playNext(track: TrackItem): void {
 function removeFromQueue(track: TrackItem): void {
   const list = queue.value.length ? queue.value : baseList.value
   queue.value = list.filter(t => String(t.id) !== String(track.id))
+}
+
+// Total length: "--:--" until it is really known (never a made-up value).
+function formatDuration(seconds: number): string {
+  return seconds > 0 ? formatTime(seconds) : '--:--'
 }
 
 function formatTime(seconds: number): string {
@@ -856,7 +883,7 @@ async function addTrackToPlaylist(playlist: PlaylistSummary): Promise<void> {
   if (!track || playlistDialog.saving) return
   playlistDialog.saving = true
   try {
-    const result = await personalPlaylists.addTrack(playlist.id, track)
+    const result = await personalPlaylists.addTrack(playlist.id, await withResolvedMeta(track))
     playlistDialog.open = false
     notify('success', result === 'exists'
       ? t('music.ui.msg.already_in_playlist', 'Déjà dans « :name ».', { name: playlist.name })
@@ -1732,10 +1759,10 @@ onUnmounted(() => {
           >
             <div
               class="zm-progress-fill"
-              :style="{ width: (currentTime / Math.max(duration, 1) * 100) + '%' }"
+              :style="{ width: Math.min(currentTime / Math.max(duration, 1) * 100, 100) + '%' }"
             />
           </div>
-          <span class="zm-player-time">{{ formatTime(duration) }}</span>
+          <span class="zm-player-time">{{ formatDuration(duration) }}</span>
         </div>
       </div>
 

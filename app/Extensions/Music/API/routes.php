@@ -12,6 +12,7 @@ declare(strict_types=1);
 use App\Extensions\Music\Http\Controllers\Api\MusicController;
 use App\Extensions\Music\Http\Controllers\Api\MusicUserController;
 use App\Extensions\Music\Http\Controllers\Api\MusicAuthController;
+use App\Extensions\Music\Http\Controllers\Api\TrackMetaController;
 use App\Extensions\Music\Http\Controllers\Api\UserPlaylistController;
 use App\Extensions\Music\Http\Controllers\PublicMusicController;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +39,10 @@ Route::prefix('public/music')->middleware('throttle:120,1')->group(function (): 
 /**
  * JSON:API administration routes.
  */
+// Display metadata of videos (clean title/artist, duration, year), signed-in listeners only.
+Route::get('me/music/track-meta', [TrackMetaController::class, 'index'])
+    ->middleware(['auth:sanctum', 'surface:user', 'throttle:30,1']);
+
 // Personal playlists: reserved to the signed-in listener who owns them.
 Route::middleware(['auth:sanctum', 'surface:user', 'throttle:60,1'])
     ->prefix('me/music/playlists')
