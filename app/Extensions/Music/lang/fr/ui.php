@@ -16,6 +16,11 @@ return [
         'delete_user' => 'Supprimer l\'utilisateur',
     ],
     'msg' => [
+        'conversion_done_short' => 'Prête — le téléchargement a démarré.',
+        'conversion_phase_download' => 'Téléchargement de la vidéo…',
+        'conversion_phase_convert' => 'Conversion en :format…',
+        'conversion_phase_queued' => 'En attente…',
+        'conversion_in_progress' => 'Conversion en cours : :percent %',
         'favorite_added' => 'Ajouté aux favoris.',
         'favorite_removed' => 'Retiré des favoris.',
         'action_failed' => 'Action impossible pour le moment. Réessayez.',
@@ -102,6 +107,7 @@ return [
         ],
     ],
     'action' => [
+        'convert_current_song' => 'Convertir la chanson en cours',
         'add_favorite' => 'Ajouter aux favoris',
         'remove_favorite' => 'Retirer des favoris',
         'add_to_my_playlist' => 'Ajouter à une playlist…',

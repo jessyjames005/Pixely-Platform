@@ -10,6 +10,20 @@ export type ConversionJobStatus = 'queued' | 'processing' | 'completed' | 'faile
 export interface ConversionJob {
   status: ConversionJobStatus
   format: ConversionFormat
+  // Real progress reported by the server (0-100); null when it is not known.
+  progress: number | null
+  phase: string | null
+}
+
+// What the conversion tray shows for one conversion (running, just finished or failed).
+export interface ConversionTrayItem {
+  key: string
+  title: string
+  format: ConversionFormat
+  status: ConversionJobStatus
+  progress: number | null
+  phase: string | null
+  issue: ConversionIssue | null
 }
 
 // Message codes the UI maps to translated texts.
@@ -17,6 +31,7 @@ export type ConversionIssue = 'rate_limited' | 'source_refused' | 'unavailable' 
 
 export interface ConvertibleTrack {
   id: number | string
+  title?: string
   source_type: string
   youtube_video_id?: string | null
 }
@@ -25,6 +40,8 @@ interface ConversionPayload {
   data: {
     id: string
     status: string
+    progress?: number | null
+    phase?: string | null
     download_url: string | null
   }
 }
@@ -35,13 +52,30 @@ interface StatusPayload {
 
 const PROBE_PATH = '/public/media-converter/status'
 const CONVERSIONS_PATH = '/public/media-converter/conversions'
-const POLL_INTERVAL_MS = 2000
+const POLL_INTERVAL_MS = 1500
+const DONE_VISIBLE_MS = 4000 // a finished conversion stays visible briefly, then leaves the tray
+const FAILED_VISIBLE_MS = 12000
 const MAX_POLLS = 150 // 5 minutes
 
 // null = not probed yet. Shared by every consumer of the composable.
 const available = ref<boolean | null>(null)
 let probing: Promise<void> | null = null
 const jobs = reactive<Record<string, ConversionJob>>({})
+const tray = ref<ConversionTrayItem[]>([])
+
+function upsertTray(item: ConversionTrayItem): void {
+  const index = tray.value.findIndex((entry) => entry.key === item.key)
+  if (index === -1) tray.value = [...tray.value, item]
+  else tray.value = tray.value.map((entry, i) => (i === index ? item : entry))
+}
+
+function dismiss(key: string): void {
+  tray.value = tray.value.filter((entry) => entry.key !== key)
+}
+
+function normalizeProgress(value: number | null | undefined): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.min(Math.max(Math.round(value), 0), 100) : null
+}
 
 // Only YouTube videos can be converted: they are what the Music site plays.
 export function sourceUrlFor(track: ConvertibleTrack): string | null {
@@ -103,15 +137,22 @@ export function useMediaConversion() {
     return job !== undefined && (job.status === 'queued' || job.status === 'processing')
   }
 
-  // Creates the conversion, waits for it and starts the download. The caller
-  // is responsible for having collected the user's rights confirmation.
+  // Creates the conversion, follows its real progress and starts the download.
+  // The caller is responsible for having collected the user's rights confirmation.
   async function convert(track: ConvertibleTrack, format: ConversionFormat): Promise<void> {
     const sourceUrl = sourceUrlFor(track)
     if (sourceUrl === null) throw new ConversionError('source_refused')
 
     const key = String(track.id)
     if (isBusy(track)) return
-    jobs[key] = { status: 'queued', format }
+
+    const title = track.title ?? key
+    const show = (status: ConversionJobStatus, progress: number | null, phase: string | null, issue: ConversionIssue | null = null): void => {
+      jobs[key] = { status, format, progress, phase }
+      upsertTray({ key, title, format, status, progress, phase, issue })
+    }
+
+    show('queued', 0, 'queued')
 
     try {
       const created = await apiClient.post<ConversionPayload>(CONVERSIONS_PATH, {
@@ -124,20 +165,23 @@ export function useMediaConversion() {
       let current = created.data
       for (let attempt = 0; attempt < MAX_POLLS && current.status !== 'completed'; attempt += 1) {
         if (current.status === 'failed' || current.status === 'expired') throw new ConversionError('failed')
-        jobs[key] = { status: 'processing', format }
+        show(current.status === 'queued' ? 'queued' : 'processing', normalizeProgress(current.progress), current.phase ?? null)
         await wait(POLL_INTERVAL_MS)
         current = (await apiClient.get<ConversionPayload>(`${CONVERSIONS_PATH}/${created.data.id}`)).data
       }
 
       if (current.status !== 'completed' || !current.download_url) throw new ConversionError('timeout')
 
-      jobs[key] = { status: 'completed', format }
+      show('completed', 100, 'done')
+      setTimeout(() => dismiss(key), DONE_VISIBLE_MS)
       triggerDownload(current.download_url, `${created.data.id}.${format}`)
     } catch (error) {
-      jobs[key] = { status: 'failed', format }
-      throw error instanceof ConversionError ? error : new ConversionError(issueFor(error))
+      const issue = error instanceof ConversionError ? error.issue : issueFor(error)
+      show('failed', null, null, issue)
+      setTimeout(() => dismiss(key), FAILED_VISIBLE_MS)
+      throw error instanceof ConversionError ? error : new ConversionError(issue)
     }
   }
 
-  return { available, jobs, probe, isBusy, convert }
+  return { available, jobs, tray, probe, isBusy, convert, dismiss }
 }

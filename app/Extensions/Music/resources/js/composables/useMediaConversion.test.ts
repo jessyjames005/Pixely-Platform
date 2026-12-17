@@ -130,3 +130,87 @@ describe('convert', () => {
     expect(conversion.isBusy(track)).toBe(true)
   })
 })
+
+describe('conversion progress and tray', () => {
+  const payload = (status: string, progress: number | null, phase: string | null, downloadUrl: string | null = null) => ({
+    data: { id: 'u-1', status, progress, phase, download_url: downloadUrl },
+  })
+
+  beforeEach(() => {
+    get.mockReset()
+    post.mockReset()
+    vi.useFakeTimers()
+  })
+
+  it('follows the real progress reported by the server and clears the tray after success', async () => {
+    post.mockResolvedValue(payload('queued', 0, 'queued'))
+    get
+      .mockResolvedValueOnce(payload('processing', 34, 'download'))
+      .mockResolvedValueOnce(payload('processing', 82.6, 'convert'))
+      .mockResolvedValueOnce(payload('completed', 100, 'done', 'https://x.test/dl'))
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const { useMediaConversion } = await freshComposable()
+    const conversion = useMediaConversion()
+
+    const done = conversion.convert({ ...track, title: 'Levitating' }, 'mp3')
+    await vi.advanceTimersByTimeAsync(1)
+    expect(conversion.tray.value).toMatchObject([{ key: '7', title: 'Levitating', format: 'mp3', status: 'queued', progress: 0 }])
+
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(conversion.tray.value[0]).toMatchObject({ status: 'processing', progress: 34, phase: 'download' })
+
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(conversion.tray.value[0]).toMatchObject({ progress: 83, phase: 'convert' })
+
+    await vi.advanceTimersByTimeAsync(1500)
+    await done
+    expect(conversion.tray.value[0]).toMatchObject({ status: 'completed', progress: 100 })
+    expect(click).toHaveBeenCalledTimes(1)
+
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(conversion.tray.value).toEqual([])
+    click.mockRestore()
+  })
+
+  it('keeps a failed conversion in the tray until dismissed or timed out', async () => {
+    post.mockRejectedValue(new ApiClientError(429, 'UNKNOWN_ERROR', 'Too many'))
+    const { useMediaConversion } = await freshComposable()
+    const conversion = useMediaConversion()
+
+    await expect(conversion.convert(track, 'mp4')).rejects.toMatchObject({ issue: 'rate_limited' })
+    expect(conversion.tray.value[0]).toMatchObject({ status: 'failed', issue: 'rate_limited', progress: null })
+
+    conversion.dismiss('7')
+    expect(conversion.tray.value).toEqual([])
+  })
+
+  it('removes a failed conversion on its own after a while', async () => {
+    post.mockRejectedValue(new Error('network'))
+    const { useMediaConversion } = await freshComposable()
+    const conversion = useMediaConversion()
+
+    await expect(conversion.convert(track, 'mp3')).rejects.toMatchObject({ issue: 'failed' })
+    await vi.advanceTimersByTimeAsync(12000)
+
+    expect(conversion.tray.value).toEqual([])
+  })
+
+  it('shows an unknown progress as null and clamps odd values', async () => {
+    post.mockResolvedValue(payload('processing', null, null))
+    get
+      .mockResolvedValueOnce(payload('processing', 140, 'convert'))
+      .mockResolvedValueOnce(payload('failed', null, null))
+    const { useMediaConversion } = await freshComposable()
+    const conversion = useMediaConversion()
+
+    const done = conversion.convert(track, 'mp3').catch(() => {})
+    await vi.advanceTimersByTimeAsync(1)
+    expect(conversion.tray.value[0].progress).toBeNull()
+
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(conversion.tray.value[0].progress).toBe(100)
+
+    await vi.advanceTimersByTimeAsync(1500)
+    await done
+  })
+})

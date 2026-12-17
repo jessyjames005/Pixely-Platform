@@ -13,12 +13,11 @@ import {
   type PlaylistItem,
   type PlaylistSummary,
 } from '../composables/usePersonalPlaylists'
+import ConversionTray from '../components/ConversionTray.vue'
 import {
-  ConversionError,
   sourceUrlFor,
   useMediaConversion,
   type ConversionFormat,
-  type ConversionIssue,
 } from '../composables/useMediaConversion'
 import { extensionAccents } from '@design-system/tokens/design-tokens'
 
@@ -763,32 +762,24 @@ function openConvertDialog(track: TrackItem, format: ConversionFormat): void {
   convertDialog.open = true
 }
 
-function conversionIssueText(issue: ConversionIssue): string {
-  const texts: Record<ConversionIssue, string> = {
-    rate_limited: t('music.ui.msg.conversion_rate_limited', 'Trop de conversions. Réessayez dans une minute.'),
-    source_refused: t('music.ui.msg.conversion_source_refused', 'Cette vidéo ne peut pas être convertie.'),
-    unavailable: t('music.ui.msg.conversion_unavailable', 'Le service de conversion est indisponible.'),
-    timeout: t('music.ui.msg.conversion_timeout', 'La conversion prend trop de temps. Réessayez.'),
-    failed: t('music.ui.msg.conversion_failed', 'La conversion a échoué. Réessayez.'),
-  }
-  return texts[issue]
-}
-
 async function confirmConvert(): Promise<void> {
   const track = convertDialog.track
   if (!track || !convertDialog.rights) return
 
-  const format = convertDialog.format
   convertDialog.open = false
-  notify('info', t('music.ui.msg.conversion_started', 'Conversion démarrée. Le téléchargement commence dès qu\'elle est prête.'))
 
-  try {
-    await mediaConversion.convert(track, format)
-    notify('success', t('music.ui.msg.conversion_ready', 'Votre fichier :format est prêt. Le téléchargement a démarré.', { format: format.toUpperCase() }))
-  } catch (error) {
-    notify('error', conversionIssueText(error instanceof ConversionError ? error.issue : 'failed'))
-  }
+  // The tray shows the whole lifecycle (progress, success, failure): nothing to add here.
+  await mediaConversion.convert(track, convertDialog.format).catch(() => undefined)
 }
+
+// Running conversion of the song that is playing (drives the ring in the footer).
+const currentConversion = computed(() => {
+  const track = currentTrack.value
+  if (!track) return null
+  return mediaConversion.tray.value.find(
+    (item) => item.key === String(track.id) && (item.status === 'queued' || item.status === 'processing'),
+  ) ?? null
+})
 
 // --- Favorites & personal playlists (signed-in listeners) -------------------
 // Same rule as the other account-bound options: only for a signed-in user.
@@ -1589,6 +1580,11 @@ onUnmounted(() => {
       </v-card>
     </v-dialog>
 
+    <ConversionTray
+      :items="mediaConversion.tray.value"
+      @dismiss="mediaConversion.dismiss"
+    />
+
     <v-snackbar
       v-model="notice.open"
       :color="notice.color"
@@ -1835,6 +1831,57 @@ onUnmounted(() => {
           step="0.01"
           :aria-label="$t('music.ui.msg.volume', 'Volume')"
         >
+        <v-menu
+          v-if="canConvert && currentTrack && isConvertible(currentTrack)"
+          location="top end"
+          :theme="ytmTheme.dialogTheme"
+        >
+          <template #activator="{ props: menuProps }">
+            <v-btn
+              v-bind="menuProps"
+              variant="text"
+              icon
+              size="small"
+              class="zm-icon-btn zm-convert-btn"
+              data-testid="footer-convert"
+              :aria-label="$t('music.ui.action.convert_current_song', 'Convertir la chanson en cours')"
+              :title="currentConversion
+                ? $t('music.ui.msg.conversion_in_progress', 'Conversion en cours : :percent %', { percent: currentConversion.progress ?? 0 })
+                : $t('music.ui.action.convert_current_song', 'Convertir la chanson en cours')"
+            >
+              <v-progress-circular
+                v-if="currentConversion"
+                :model-value="currentConversion.progress ?? 0"
+                :indeterminate="currentConversion.progress === null"
+                size="28"
+                width="3"
+                color="var(--music-accent, #ff0033)"
+              >
+                <span class="zm-convert-percent">{{ currentConversion.progress ?? '' }}</span>
+              </v-progress-circular>
+              <v-icon
+                v-else
+                size="20"
+              >
+                mdi-download-circle-outline
+              </v-icon>
+            </v-btn>
+          </template>
+          <v-list density="compact">
+            <v-list-item
+              :disabled="mediaConversion.isBusy(currentTrack)"
+              @click="openConvertDialog(currentTrack, 'mp3')"
+            >
+              <v-list-item-title>{{ $t('music.ui.action.convert_mp3', 'Convertir en MP3') }}</v-list-item-title>
+            </v-list-item>
+            <v-list-item
+              :disabled="mediaConversion.isBusy(currentTrack)"
+              @click="openConvertDialog(currentTrack, 'mp4')"
+            >
+              <v-list-item-title>{{ $t('music.ui.action.convert_mp4', 'Convertir en MP4') }}</v-list-item-title>
+            </v-list-item>
+          </v-list>
+        </v-menu>
         <v-btn
           variant="text"
           icon
@@ -2981,6 +3028,14 @@ onUnmounted(() => {
 
 .zm-empty {
   color: var(--ytm-muted);
+}
+
+/* Footer convert button: tiny percentage inside the ring */
+.zm-convert-percent {
+  color: #ffffff;
+  font-size: 0.55rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Player bar: dark surface, white play button, accent only on progress */

@@ -53,8 +53,17 @@ final class ConversionProcessor
     /**
      * Inject the same URL policy used at request time for worker-side rechecks.
      */
+    /** Share of the overall progress spent downloading, per kind of source. */
+    private const DOWNLOAD_SPAN_PLATFORM = 70;
+
+    private const DOWNLOAD_SPAN_DIRECT_URL = 25;
+
+    /** Where the convert phase starts, so it continues the bar after the download. */
+    private int $convertStart = 0;
+
     public function __construct(
         private readonly SourceUrlPolicy $sourceUrlPolicy,
+        private readonly ConversionProgress $progress,
     ) {
     }
 
@@ -66,6 +75,9 @@ final class ConversionProcessor
         $sourcePath = null;
         $outputPath = null;
 
+        $this->convertStart = 0;
+        $this->progress->report($conversion->uuid, 0, ConversionProgress::PHASE_DOWNLOAD);
+
         try {
             $sourcePath = $this->resolveSource($conversion);
             $outputPath = $this->outputPath($conversion);
@@ -76,6 +88,7 @@ final class ConversionProcessor
             }
             @chmod($outputPath, 0664);
 
+            $this->progress->complete($conversion->uuid);
             $conversion->update([
                 'status' => 'completed',
                 'output_disk' => 'local',
@@ -147,7 +160,8 @@ final class ConversionProcessor
             $this->fetchMetadata($conversion);
 
             $outputTemplate = dirname($path) . '/' . $conversion->uuid . '.%(ext)s';
-            $command = array_merge($this->ytDlpBaseCommand(), [
+            $this->convertStart = self::DOWNLOAD_SPAN_PLATFORM;
+            $command = array_merge(YtDlpCommand::base(true, true), [
                 '--max-filesize', (string) $maxBytes,
                 // Prefer a merged MP4 (up to 1080p); fall back to the best single file.
                 '-f', 'bv*[height<=1080]+ba/b[height<=1080]/b',
@@ -163,7 +177,28 @@ final class ConversionProcessor
             $process->setTimeout((float) config('media-converter.max_conversion_seconds', 900));
 
             try {
-                $process->mustRun();
+                $pending = '';
+                $process->mustRun(function (string $type, string $buffer) use (&$pending, $conversion): void {
+                    if ($type !== Process::OUT) {
+                        return;
+                    }
+
+                    // Output arrives in arbitrary chunks: only whole lines are parsed.
+                    $pending .= $buffer;
+                    while (($newline = strpos($pending, "\n")) !== false) {
+                        $line = substr($pending, 0, $newline);
+                        $pending = substr($pending, $newline + 1);
+                        $fraction = ProgressParser::ytDlpFraction($line);
+
+                        if ($fraction !== null) {
+                            $this->progress->report(
+                                $conversion->uuid,
+                                $fraction * self::DOWNLOAD_SPAN_PLATFORM,
+                                ConversionProgress::PHASE_DOWNLOAD,
+                            );
+                        }
+                    }
+                });
             } catch (Throwable $exception) {
                 // Keep the real yt-dlp reason in the logs only; clients get a safe code.
                 Log::warning('media-converter: yt-dlp failed', [
@@ -196,6 +231,8 @@ final class ConversionProcessor
                 throw new ConversionException('source_storage_unavailable');
             }
         } else {
+            $this->convertStart = self::DOWNLOAD_SPAN_DIRECT_URL;
+
             try {
                 $response = Http::timeout(30)
                     ->withOptions([
@@ -204,9 +241,17 @@ final class ConversionProcessor
                         // Pin the reviewed public address while preserving the original HTTPS host.
                         'curl' => [CURLOPT_RESOLVE => [$sourceHost . ':443:' . $sourceIp]],
                         'sink' => $path,
-                        'progress' => static function (int|float|null $downloadTotal, int|float $downloaded) use ($maxBytes): void {
+                        'progress' => function (int|float|null $downloadTotal, int|float $downloaded) use ($maxBytes, $conversion): void {
                             if ($downloaded > $maxBytes) {
                                 throw new ConversionException('source_too_large');
+                            }
+
+                            if ($downloadTotal !== null && $downloadTotal > 0) {
+                                $this->progress->report(
+                                    $conversion->uuid,
+                                    ($downloaded / $downloadTotal) * self::DOWNLOAD_SPAN_DIRECT_URL,
+                                    ConversionProgress::PHASE_DOWNLOAD,
+                                );
                             }
                         },
                     ])
@@ -323,6 +368,31 @@ final class ConversionProcessor
     /**
      * Convert with an argument-array process to avoid shell interpolation.
      */
+    /**
+     * Length of the source in seconds, read from the `ffmpeg -i` banner (no ffprobe needed).
+     * Null when unknown: the progress then stays at the start of the convert phase.
+     */
+    private function probeDurationSeconds(string $sourcePath): ?float
+    {
+        $probe = new Process([
+            (string) config('media-converter.ffmpeg_binary', 'ffmpeg'),
+            '-nostdin',
+            '-hide_banner',
+            '-i',
+            $sourcePath,
+        ]);
+        $probe->setTimeout(30);
+
+        try {
+            // ffmpeg exits with an error when no output file is given: only the banner matters.
+            $probe->run();
+        } catch (Throwable) {
+            return null;
+        }
+
+        return ProgressParser::durationSeconds($probe->getErrorOutput());
+    }
+
     private function runFfmpeg(Conversion $conversion, string $sourcePath, string $outputPath): void
     {
         $command = [
@@ -331,6 +401,10 @@ final class ConversionProcessor
             '-hide_banner',
             '-loglevel',
             'error',
+            // Machine-readable progress on stdout ("out_time_us=...").
+            '-progress',
+            'pipe:1',
+            '-nostats',
             '-y',
             '-i',
             $sourcePath,
@@ -380,8 +454,32 @@ final class ConversionProcessor
         $process = new Process($command);
         $process->setTimeout((float) config('media-converter.max_conversion_seconds', 900));
 
+        $totalSeconds = $this->probeDurationSeconds($sourcePath);
+        $this->progress->report($conversion->uuid, $this->convertStart, ConversionProgress::PHASE_CONVERT);
+
         try {
-            $process->mustRun();
+            $pending = '';
+            $process->mustRun(function (string $type, string $buffer) use (&$pending, $conversion, $totalSeconds): void {
+                if ($type !== Process::OUT || $totalSeconds === null) {
+                    return;
+                }
+
+                $pending .= $buffer;
+                while (($newline = strpos($pending, "\n")) !== false) {
+                    $line = substr($pending, 0, $newline);
+                    $pending = substr($pending, $newline + 1);
+                    $microseconds = ProgressParser::ffmpegMicroseconds($line);
+
+                    if ($microseconds !== null) {
+                        $fraction = min($microseconds / 1_000_000 / $totalSeconds, 1.0);
+                        $this->progress->report(
+                            $conversion->uuid,
+                            $this->convertStart + $fraction * (100 - $this->convertStart),
+                            ConversionProgress::PHASE_CONVERT,
+                        );
+                    }
+                }
+            });
         } catch (Throwable $exception) {
             Log::warning('media-converter: ffmpeg failed', [
                 'conversion' => $conversion->uuid,

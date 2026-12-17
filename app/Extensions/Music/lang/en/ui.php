@@ -16,6 +16,11 @@ return [
         'delete_user' => 'Delete user',
     ],
     'msg' => [
+        'conversion_done_short' => 'Ready — the download has started.',
+        'conversion_phase_download' => 'Downloading the video…',
+        'conversion_phase_convert' => 'Converting to :format…',
+        'conversion_phase_queued' => 'Waiting…',
+        'conversion_in_progress' => 'Converting: :percent %',
         'favorite_added' => 'Added to favorites.',
         'favorite_removed' => 'Removed from favorites.',
         'action_failed' => 'Action unavailable right now. Please try again.',
@@ -102,6 +107,7 @@ return [
         ],
     ],
     'action' => [
+        'convert_current_song' => 'Convert the current song',
         'add_favorite' => 'Add to favorites',
         'remove_favorite' => 'Remove from favorites',
         'add_to_my_playlist' => 'Add to a playlist…',

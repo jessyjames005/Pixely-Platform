@@ -14,9 +14,12 @@ final class YtDlpCommand
     /**
      * Options shared by every yt-dlp call (metadata, download and search).
      *
+     * With `$withProgress`, yt-dlp prints one machine-readable line per update
+     * ("PXPROG:downloaded:total:estimate") that ProgressParser understands.
+     *
      * @return list<string>
      */
-    public static function base(bool $noPlaylist = true): array
+    public static function base(bool $noPlaylist = true, bool $withProgress = false): array
     {
         $command = [(string) config('media-converter.yt_dlp_binary', 'yt-dlp')];
 
@@ -24,10 +27,21 @@ final class YtDlpCommand
             $command[] = '--no-playlist';
         }
 
+        $command[] = '--no-warnings';
+
+        if ($withProgress) {
+            array_push(
+                $command,
+                '--newline',
+                '--progress-template',
+                'download:' . ProgressParser::YT_DLP_PREFIX . '%(progress.downloaded_bytes)s:%(progress.total_bytes)s:%(progress.total_bytes_estimate)s',
+            );
+        } else {
+            $command[] = '--no-progress';
+        }
+
         array_push(
             $command,
-            '--no-warnings',
-            '--no-progress',
             '--cache-dir',
             Storage::disk('local')->path('media-converter/.yt-dlp-cache'),
         );
