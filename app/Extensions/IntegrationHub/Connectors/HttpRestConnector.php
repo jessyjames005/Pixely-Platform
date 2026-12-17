@@ -22,17 +22,21 @@ class HttpRestConnector
     public function dispatch(IntegrationRequest $request, array $connection): IntegrationDispatchResult
     {
         $baseUrl = rtrim($connection['base_url'] ?? '', '/');
-        $actionName = $request->action->name ?? '';
+        $actionName = $request->action->actionName;
         $actionPath = ltrim($actionName, '/');
         $url = $baseUrl !== '' ? "{$baseUrl}/{$actionPath}" : $actionPath;
 
         try {
-            $validatedUrl = $this->ssrfProtector->validateUrl($url);
+            $resolution = $this->ssrfProtector->validateAndResolve($url);
+            $validatedUrl = $resolution['url'];
+            $host = $resolution['host'];
+            $port = $resolution['port'];
+            $pinnedIp = $resolution['ip'];
         } catch (Throwable $e) {
             return IntegrationDispatchResult::refused(
                 new IntegrationError(
                     code: 'SSRF_VALIDATION_FAILED',
-                    message: $e->getMessage()
+                    message: $this->sanitizeErrorMessage($e->getMessage())
                 )
             );
         }
@@ -70,6 +74,10 @@ class HttpRestConnector
                 ->connectTimeout(10)
                 ->withOptions([
                     'follow_location' => false, // Disable automatic redirects for SSRF safety
+                    'resolve' => [
+                        $host => $pinnedIp,
+                        "{$host}:{$port}" => $pinnedIp,
+                    ],
                 ]);
 
             if (!empty($queryParams)) {
@@ -119,9 +127,14 @@ class HttpRestConnector
             return IntegrationDispatchResult::refused(
                 new IntegrationError(
                     code: 'NETWORK_EXCEPTION',
-                    message: 'HTTP request failed: ' . $e->getMessage()
+                    message: 'HTTP request failed: ' . $this->sanitizeErrorMessage($e->getMessage())
                 )
             );
         }
+    }
+
+    private function sanitizeErrorMessage(string $message): string
+    {
+        return preg_replace('/(\?|&)(api_key|token|password|secret|key)=[^&\s]+/i', '$1$2=[REDACTED]', $message) ?? $message;
     }
 }

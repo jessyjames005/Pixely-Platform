@@ -10,7 +10,8 @@ readonly class IntegrationAction
 {
     public function __construct(
         public string $actionName,
-        public string $version = '1.0'
+        public string $version = '1.0',
+        public array $parameters = []
     ) {
         if (trim($this->actionName) === '') {
             throw new InvalidArgumentException('Action name cannot be empty.');

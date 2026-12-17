@@ -18,6 +18,18 @@ class SsrfProtector
      */
     public function validateUrl(string $url): string
     {
+        $result = $this->validateAndResolve($url);
+        return $result['url'];
+    }
+
+    /**
+     * Validate a target URL against SSRF threats and resolve host for DNS pinning.
+     *
+     * @return array{url: string, host: string, port: int, ip: string}
+     * @throws InvalidArgumentException if the URL is invalid or unsafe.
+     */
+    public function validateAndResolve(string $url): array
+    {
         $parsed = parse_url($url);
         if ($parsed === false || !isset($parsed['scheme'], $parsed['host'])) {
             throw new InvalidArgumentException('Invalid or malformed URL.');
@@ -41,13 +53,22 @@ class SsrfProtector
             throw new InvalidArgumentException(sprintf('Could not resolve host [%s].', $host));
         }
 
+        // Reject if any resolved address violates SSRF policy (DNS rebinding / split-horizon defense)
         foreach ($resolvedIps as $ip) {
             if ($this->isPrivateOrReservedIp($ip)) {
-                throw new InvalidArgumentException(sprintf('Resolved IP [%s] for host [%s] is private or reserved.', $ip, $host));
+                throw new InvalidArgumentException(sprintf('Resolved IP [%s] for host [%s] is private or reserved (DNS rebinding protection).', $ip, $host));
             }
         }
 
-        return $url;
+        // Select the first approved resolved IP for transport connection pinning
+        $selectedIp = $resolvedIps[0];
+
+        return [
+            'url' => $url,
+            'host' => $host,
+            'port' => $port,
+            'ip' => $selectedIp,
+        ];
     }
 
     /**

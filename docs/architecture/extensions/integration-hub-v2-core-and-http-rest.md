@@ -21,15 +21,16 @@ The `HttpRestConnector` provides a robust transport layer supporting:
 
 Connections are persisted via the `IntegrationConnection` Eloquent model (`integration_connections` table):
 - **Stable Identifiers**: UUID v4 identifiers.
-- **Encrypted Credentials**: Sensitive credentials (`credentials` JSON attribute) are encrypted at rest using Laravel's built-in `'encrypted:array'` Eloquent cast.
+- **Encrypted Credentials**: Sensitive credentials (`credentials` JSON attribute) are encrypted at rest using Laravel's built-in `'encrypted:array'` Eloquent cast (AES-256-CBC via `APP_KEY`). Note: This is an explicit temporary storage mechanism pending a dedicated Credential Vault module with RBAC and rotation. Credentials are strictly excluded from all API responses, logs, exception messages, and execution metadata.
 - **State Control**: Active/inactive flags allowing graceful disconnection or maintenance.
 
-## 4. SSRF Security Model
+## 4. SSRF Security Model & DNS Pinning
 
-To prevent Server-Side Request Forgery (SSRF) and related vulnerabilities, every outgoing HTTP request undergoes strict pre-dispatch validation via `SsrfProtector`:
+To prevent Server-Side Request Forgery (SSRF) and DNS rebinding vulnerabilities, every outgoing HTTP request undergoes strict pre-dispatch validation via `SsrfProtector` and transport-level pinning:
 - **Scheme Validation**: Only `http` and `https` protocols are permitted.
-- **IP & Range Blocking**: Resolves hostnames (IPv4 and IPv6) and blocks loopback, private networks (RFC 1918), link-local, cloud metadata services (e.g. `169.254.169.254`), CGNAT, test ranges, multicast, and broadcast addresses.
+- **IP & Range Blocking**: Resolves all A and AAAA records for hostnames. Rejects the request if *any* resolved address falls within loopback, private networks (RFC 1918), link-local, cloud metadata services (e.g. `169.254.169.254`), CGNAT, test ranges, multicast, or broadcast addresses (defense against DNS rebinding and split-horizon attacks).
 - **Port Blocking**: Prohibits sensitive and infrastructure ports (SSH, SMTP, database ports).
+- **DNS Pinning**: Enforces connection pinning using Guzzle's `resolve` option (`CURLOPT_RESOLVE`), mapping the target hostname and port to the pre-validated IP address. This prevents independent transport DNS lookups while preserving the original `Host` header, TLS SNI, and strict SSL certificate verification (`verify => true`).
 - **Redirect Disabling**: Automatic HTTP redirects are disabled (`follow_location => false`) to prevent redirect-based SSRF bypasses.
 
 ## 5. Error Handling & Results

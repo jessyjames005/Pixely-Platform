@@ -25,6 +25,13 @@ class IntegrationConnection extends Model
 {
     use HasFactory;
 
+    /**
+     * Storage limitations note:
+     * Credentials are currently stored using Laravel's native 'encrypted:array' Eloquent cast
+     * (AES-256-CBC via APP_KEY). This is an explicit temporary mechanism for IH2.
+     * Future iterations will integrate a dedicated Credential Vault with granular RBAC,
+     * audit logging, and automated secret rotation. Secrets are never exposed in API responses.
+     */
     protected $table = 'integration_connections';
 
     protected $fillable = [
