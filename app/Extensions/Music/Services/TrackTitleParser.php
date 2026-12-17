@@ -97,8 +97,8 @@ final class TrackTitleParser
             return false;
         }
 
-        return preg_match('/\b(?:'.self::NOISE.')\b/iu', $segment) === 1
-            && preg_match('/\b(?:'.self::KEEP.')\b/iu', $segment) !== 1;
+        return preg_match('/\b(?:' . self::NOISE . ')\b/iu', $segment) === 1
+            && preg_match('/\b(?:' . self::KEEP . ')\b/iu', $segment) !== 1;
     }
 
     private function trimQuotes(string $value): string

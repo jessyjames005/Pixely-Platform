@@ -13,6 +13,12 @@ use Pixely\SDK\IntegrationHub\Contracts\IntegrationDispatchResult;
 use Pixely\SDK\IntegrationHub\Contracts\IntegrationHubClientInterface;
 use Pixely\SDK\IntegrationHub\Contracts\IntegrationRequest;
 
+beforeEach(function (): void {
+    if (app()->bound(IntegrationHubLifecycleManager::class)) {
+        app(IntegrationHubLifecycleManager::class)->deactivate();
+    }
+});
+
 test('singleton proxy registration and null object by default', function () {
     $client = app(IntegrationHubClientInterface::class);
     expect($client)->toBeInstanceOf(DelegatingIntegrationHubClient::class);

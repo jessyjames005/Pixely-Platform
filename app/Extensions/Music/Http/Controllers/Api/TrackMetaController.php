@@ -25,7 +25,7 @@ final class TrackMetaController
         $ids = array_values(array_unique(array_filter(array_map('trim', explode(',', $data['ids'])))));
 
         if ($ids === [] || count($ids) > TrackMetaService::MAX_IDS) {
-            throw ValidationException::withMessages(['ids' => ['Provide between 1 and '.TrackMetaService::MAX_IDS.' video ids.']]);
+            throw ValidationException::withMessages(['ids' => ['Provide between 1 and ' . TrackMetaService::MAX_IDS . ' video ids.']]);
         }
 
         foreach ($ids as $id) {

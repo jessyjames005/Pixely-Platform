@@ -44,7 +44,8 @@ final class BackfillFavoriteMetaCommand extends Command
 
                     $metadata = is_array($favorite->metadata) ? $favorite->metadata : [];
 
-                    foreach ([
+                    foreach (
+                        [
                         'title' => $found->title,
                         'artist' => $found->artist,
                         'duration_ms' => $found->duration_ms,
@@ -52,7 +53,8 @@ final class BackfillFavoriteMetaCommand extends Command
                         'year_source' => $found->year_source,
                         'artwork_url' => $found->artwork_url,
                         'youtube_video_id' => $found->youtube_video_id,
-                    ] as $key => $value) {
+                        ] as $key => $value
+                    ) {
                         if (($metadata[$key] ?? null) === null && $value !== null) {
                             $metadata[$key] = $value;
                         }

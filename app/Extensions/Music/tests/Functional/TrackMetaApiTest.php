@@ -58,7 +58,7 @@ function fake_youtube(array $items, int $status = 200): void
 }
 
 it('requires authentication', function (): void {
-    $this->getJson(TRACK_META_URL.'?ids=dQw4w9WgXcQ')->assertUnauthorized();
+    $this->getJson(TRACK_META_URL . '?ids=dQw4w9WgXcQ')->assertUnauthorized();
 });
 
 it('returns clean title, artist, duration and year, then serves them from the cache', function (): void {
@@ -68,7 +68,7 @@ it('returns clean title, artist, duration and year, then serves them from the ca
     ]);
     $this->actingAs(User::factory()->create());
 
-    $first = $this->getJson(TRACK_META_URL.'?ids=dQw4w9WgXcQ,abcdefghijk')->assertOk();
+    $first = $this->getJson(TRACK_META_URL . '?ids=dQw4w9WgXcQ,abcdefghijk')->assertOk();
 
     $first->assertJsonPath('data.dQw4w9WgXcQ.title', 'Never Gonna Give You Up')
         ->assertJsonPath('data.dQw4w9WgXcQ.artist', 'Rick Astley')
@@ -80,7 +80,7 @@ it('returns clean title, artist, duration and year, then serves them from the ca
         ->assertJsonPath('data.abcdefghijk.duration_ms', 3723000);
 
     // Second call: everything is cached, YouTube is not asked again.
-    $this->getJson(TRACK_META_URL.'?ids=dQw4w9WgXcQ,abcdefghijk')->assertOk();
+    $this->getJson(TRACK_META_URL . '?ids=dQw4w9WgXcQ,abcdefghijk')->assertOk();
     Http::assertSentCount(1);
     expect(TrackMeta::query()->count())->toBe(2);
 });
@@ -90,7 +90,7 @@ it('only asks YouTube for the videos it does not know yet', function (): void {
     fake_youtube([youtube_video_item('newvideo001', 'New Song', 'New Artist')]);
     $this->actingAs(User::factory()->create());
 
-    $this->getJson(TRACK_META_URL.'?ids=knownvideo1,newvideo001')
+    $this->getJson(TRACK_META_URL . '?ids=knownvideo1,newvideo001')
         ->assertOk()
         ->assertJsonPath('data.knownvideo1.title', 'Known')
         ->assertJsonPath('data.newvideo001.title', 'New Song');
@@ -103,7 +103,7 @@ it('answers with an empty result, and stores nothing, when YouTube fails', funct
     fake_youtube([], 500);
     $this->actingAs(User::factory()->create());
 
-    $this->getJson(TRACK_META_URL.'?ids=dQw4w9WgXcQ')->assertOk()->assertExactJson(['data' => []]);
+    $this->getJson(TRACK_META_URL . '?ids=dQw4w9WgXcQ')->assertOk()->assertExactJson(['data' => []]);
 
     expect(TrackMeta::query()->count())->toBe(0);
 });
@@ -112,15 +112,15 @@ it('skips videos YouTube does not return', function (): void {
     fake_youtube([]);
     $this->actingAs(User::factory()->create());
 
-    $this->getJson(TRACK_META_URL.'?ids=removedvid1')->assertOk()->assertExactJson(['data' => []]);
+    $this->getJson(TRACK_META_URL . '?ids=removedvid1')->assertOk()->assertExactJson(['data' => []]);
 });
 
 it('validates the ids parameter', function (): void {
     $this->actingAs(User::factory()->create());
 
     $this->getJson(TRACK_META_URL)->assertUnprocessable();
-    $this->getJson(TRACK_META_URL.'?ids=bad%20id!')->assertUnprocessable();
-    $this->getJson(TRACK_META_URL.'?ids='.implode(',', array_map(fn (int $i): string => 'video'.str_pad((string) $i, 6, '0', STR_PAD_LEFT), range(1, TrackMetaService::MAX_IDS + 1))))
+    $this->getJson(TRACK_META_URL . '?ids=bad%20id!')->assertUnprocessable();
+    $this->getJson(TRACK_META_URL . '?ids=' . implode(',', array_map(fn (int $i): string => 'video' . str_pad((string) $i, 6, '0', STR_PAD_LEFT), range(1, TrackMetaService::MAX_IDS + 1))))
         ->assertUnprocessable();
 });
 

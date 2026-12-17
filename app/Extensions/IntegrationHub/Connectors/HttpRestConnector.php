@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Extensions\IntegrationHub\Connectors;
+
+use App\Extensions\IntegrationHub\Security\SsrfProtector;
+use Illuminate\Support\Facades\Http;
+use Pixely\SDK\IntegrationHub\Contracts\ExecutionReference;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationDispatchResult;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationError;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationRequest;
+use Throwable;
+
+class HttpRestConnector
+{
+    public function __construct(
+        private readonly SsrfProtector $ssrfProtector
+    ) {
+    }
+
+    public function dispatch(IntegrationRequest $request, array $connection): IntegrationDispatchResult
+    {
+        $baseUrl = rtrim($connection['base_url'] ?? '', '/');
+        $actionName = $request->action->name ?? '';
+        $actionPath = ltrim($actionName, '/');
+        $url = $baseUrl !== '' ? "{$baseUrl}/{$actionPath}" : $actionPath;
+
+        try {
+            $validatedUrl = $this->ssrfProtector->validateUrl($url);
+        } catch (Throwable $e) {
+            return IntegrationDispatchResult::refused(
+                new IntegrationError(
+                    code: 'SSRF_VALIDATION_FAILED',
+                    message: $e->getMessage()
+                )
+            );
+        }
+
+        $method = strtoupper($request->action->parameters['method'] ?? 'GET');
+        $headers = $request->action->parameters['headers'] ?? [];
+        $payload = $request->action->parameters['payload'] ?? [];
+        $queryParams = $request->action->parameters['query'] ?? [];
+
+        // Apply Authentication from connection credentials
+        $credentials = $connection['credentials'] ?? [];
+        $authType = $credentials['type'] ?? null;
+
+        if ($authType === 'api_key') {
+            $headerName = $credentials['header_name'] ?? 'X-API-Key';
+            $apiKey = $credentials['api_key'] ?? '';
+            $headers[$headerName] = $apiKey;
+        } elseif ($authType === 'bearer') {
+            $token = $credentials['token'] ?? '';
+            $headers['Authorization'] = "Bearer {$token}";
+        } elseif ($authType === 'basic') {
+            $username = $credentials['username'] ?? '';
+            $password = $credentials['password'] ?? '';
+            $headers['Authorization'] = 'Basic ' . base64_encode("{$username}:{$password}");
+        }
+
+        $timeout = (int)($connection['config']['timeout'] ?? 30);
+        $timeout = max(1, min($timeout, 60)); // capped between 1 and 60 seconds
+
+        $maxResponseSize = (int)($connection['config']['max_response_size'] ?? 5242880); // 5MB default
+
+        try {
+            $pendingRequest = Http::withHeaders($headers)
+                ->timeout($timeout)
+                ->connectTimeout(10)
+                ->withOptions([
+                    'follow_location' => false, // Disable automatic redirects for SSRF safety
+                ]);
+
+            if (!empty($queryParams)) {
+                $pendingRequest->withQueryParameters($queryParams);
+            }
+
+            $response = match ($method) {
+                'POST' => $pendingRequest->post($validatedUrl, $payload),
+                'PUT' => $pendingRequest->put($validatedUrl, $payload),
+                'PATCH' => $pendingRequest->patch($validatedUrl, $payload),
+                'DELETE' => $pendingRequest->delete($validatedUrl, $payload),
+                default => $pendingRequest->get($validatedUrl),
+            };
+
+            $bodySize = strlen($response->body());
+            if ($bodySize > $maxResponseSize) {
+                return IntegrationDispatchResult::refused(
+                    new IntegrationError(
+                        code: 'RESPONSE_TOO_LARGE',
+                        message: sprintf('Response size [%d bytes] exceeds maximum allowed size [%d bytes].', $bodySize, $maxResponseSize)
+                    )
+                );
+            }
+
+            if ($response->successful()) {
+                $executionId = 'exec-' . uniqid();
+                return IntegrationDispatchResult::accepted(
+                    new ExecutionReference(
+                        executionId: $executionId,
+                        correlationId: $request->correlationId,
+                        metadata: [
+                            'status' => $response->status(),
+                            'headers' => $response->headers(),
+                            'body' => $response->json() ?? $response->body(),
+                        ]
+                    )
+                );
+            }
+
+            return IntegrationDispatchResult::refused(
+                new IntegrationError(
+                    code: 'HTTP_ERROR_' . $response->status(),
+                    message: sprintf('Remote API returned HTTP status [%d]: %s', $response->status(), $response->body())
+                )
+            );
+        } catch (Throwable $e) {
+            return IntegrationDispatchResult::refused(
+                new IntegrationError(
+                    code: 'NETWORK_EXCEPTION',
+                    message: 'HTTP request failed: ' . $e->getMessage()
+                )
+            );
+        }
+    }
+}

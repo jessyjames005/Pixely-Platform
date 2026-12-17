@@ -20,4 +20,16 @@ readonly class IntegrationError
             throw new InvalidArgumentException('Error message cannot be empty.');
         }
     }
+
+    /**
+     * @return array{code: string, message: string, details: array}
+     */
+    public function toArray(): array
+    {
+        return [
+            'code' => $this->code,
+            'message' => $this->message,
+            'details' => $this->details,
+        ];
+    }
 }

@@ -43,6 +43,11 @@ class DelegatingIntegrationHubClient implements IntegrationHubClientInterface
         $this->draining = true;
     }
 
+    public function isDraining(): bool
+    {
+        return $this->draining;
+    }
+
     public function getActiveCallsCount(): int
     {
         return $this->activeCalls;

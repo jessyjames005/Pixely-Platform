@@ -44,11 +44,11 @@ function music_video(array $overrides = []): array
 it('requires authentication for every playlist endpoint', function (): void {
     $this->getJson(PLAYLISTS_URL)->assertUnauthorized();
     $this->postJson(PLAYLISTS_URL, ['name' => 'Mix'])->assertUnauthorized();
-    $this->getJson(PLAYLISTS_URL.'/1')->assertUnauthorized();
-    $this->patchJson(PLAYLISTS_URL.'/1', ['name' => 'Mix'])->assertUnauthorized();
-    $this->deleteJson(PLAYLISTS_URL.'/1')->assertUnauthorized();
-    $this->postJson(PLAYLISTS_URL.'/1/items', music_video())->assertUnauthorized();
-    $this->deleteJson(PLAYLISTS_URL.'/1/items/1')->assertUnauthorized();
+    $this->getJson(PLAYLISTS_URL . '/1')->assertUnauthorized();
+    $this->patchJson(PLAYLISTS_URL . '/1', ['name' => 'Mix'])->assertUnauthorized();
+    $this->deleteJson(PLAYLISTS_URL . '/1')->assertUnauthorized();
+    $this->postJson(PLAYLISTS_URL . '/1/items', music_video())->assertUnauthorized();
+    $this->deleteJson(PLAYLISTS_URL . '/1/items/1')->assertUnauthorized();
 });
 
 it('creates, lists, renames and deletes the own playlists', function (): void {
@@ -62,11 +62,11 @@ it('creates, lists, renames and deletes the own playlists', function (): void {
 
     $this->getJson(PLAYLISTS_URL)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.cover_url', null);
 
-    $this->patchJson(PLAYLISTS_URL.'/'.$id, ['name' => 'Summer'])
+    $this->patchJson(PLAYLISTS_URL . '/' . $id, ['name' => 'Summer'])
         ->assertOk()
         ->assertJsonPath('data.name', 'Summer');
 
-    $this->deleteJson(PLAYLISTS_URL.'/'.$id)->assertNoContent();
+    $this->deleteJson(PLAYLISTS_URL . '/' . $id)->assertNoContent();
     $this->getJson(PLAYLISTS_URL)->assertOk()->assertJsonCount(0, 'data');
 });
 
@@ -92,39 +92,39 @@ it('adds videos, ignores duplicates and removes them', function (): void {
     $this->actingAs(User::factory()->create());
     $id = $this->postJson(PLAYLISTS_URL, ['name' => 'Mix'])->json('data.id');
 
-    $first = $this->postJson(PLAYLISTS_URL."/{$id}/items", music_video())
+    $first = $this->postJson(PLAYLISTS_URL . "/{$id}/items", music_video())
         ->assertCreated()
         ->assertJsonPath('meta.already_in_playlist', false);
-    $this->postJson(PLAYLISTS_URL."/{$id}/items", music_video(['youtube_video_id' => 'abcdefghijk', 'title' => 'Second']))
+    $this->postJson(PLAYLISTS_URL . "/{$id}/items", music_video(['youtube_video_id' => 'abcdefghijk', 'title' => 'Second']))
         ->assertCreated()
         ->assertJsonPath('data.position', 2);
 
     // Same video again: no duplicate, same item returned.
-    $this->postJson(PLAYLISTS_URL."/{$id}/items", music_video())
+    $this->postJson(PLAYLISTS_URL . "/{$id}/items", music_video())
         ->assertOk()
         ->assertJsonPath('meta.already_in_playlist', true)
         ->assertJsonPath('data.id', $first->json('data.id'));
 
     $this->getJson(PLAYLISTS_URL)->assertJsonPath('data.0.cover_url', 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
 
-    $this->getJson(PLAYLISTS_URL."/{$id}")
+    $this->getJson(PLAYLISTS_URL . "/{$id}")
         ->assertOk()
         ->assertJsonPath('data.items_count', 2)
         ->assertJsonPath('data.items.0.title', 'Never Gonna Give You Up')
         ->assertJsonPath('data.items.1.title', 'Second');
 
-    $this->deleteJson(PLAYLISTS_URL."/{$id}/items/".$first->json('data.id'))->assertNoContent();
-    $this->deleteJson(PLAYLISTS_URL."/{$id}/items/".$first->json('data.id'))->assertNotFound();
-    $this->getJson(PLAYLISTS_URL."/{$id}")->assertJsonPath('data.items_count', 1);
+    $this->deleteJson(PLAYLISTS_URL . "/{$id}/items/" . $first->json('data.id'))->assertNoContent();
+    $this->deleteJson(PLAYLISTS_URL . "/{$id}/items/" . $first->json('data.id'))->assertNotFound();
+    $this->getJson(PLAYLISTS_URL . "/{$id}")->assertJsonPath('data.items_count', 1);
 });
 
 it('validates the video payload', function (): void {
     $this->actingAs(User::factory()->create());
     $id = $this->postJson(PLAYLISTS_URL, ['name' => 'Mix'])->json('data.id');
 
-    $this->postJson(PLAYLISTS_URL."/{$id}/items", music_video(['youtube_video_id' => 'bad id!']))->assertUnprocessable();
-    $this->postJson(PLAYLISTS_URL."/{$id}/items", music_video(['title' => '']))->assertUnprocessable();
-    $this->postJson(PLAYLISTS_URL."/{$id}/items", music_video(['artwork_url' => 'javascript:alert(1)']))->assertUnprocessable();
+    $this->postJson(PLAYLISTS_URL . "/{$id}/items", music_video(['youtube_video_id' => 'bad id!']))->assertUnprocessable();
+    $this->postJson(PLAYLISTS_URL . "/{$id}/items", music_video(['title' => '']))->assertUnprocessable();
+    $this->postJson(PLAYLISTS_URL . "/{$id}/items", music_video(['artwork_url' => 'javascript:alert(1)']))->assertUnprocessable();
 });
 
 it('hides the playlists of other users', function (): void {
@@ -135,11 +135,11 @@ it('hides the playlists of other users', function (): void {
     $this->actingAs(User::factory()->create());
 
     $this->getJson(PLAYLISTS_URL)->assertOk()->assertJsonCount(0, 'data');
-    $this->getJson(PLAYLISTS_URL."/{$playlist->id}")->assertNotFound();
-    $this->patchJson(PLAYLISTS_URL."/{$playlist->id}", ['name' => 'Hijacked'])->assertNotFound();
-    $this->postJson(PLAYLISTS_URL."/{$playlist->id}/items", music_video(['youtube_video_id' => 'zzzzzzzzzzz']))->assertNotFound();
-    $this->deleteJson(PLAYLISTS_URL."/{$playlist->id}/items/{$item->id}")->assertNotFound();
-    $this->deleteJson(PLAYLISTS_URL."/{$playlist->id}")->assertNotFound();
+    $this->getJson(PLAYLISTS_URL . "/{$playlist->id}")->assertNotFound();
+    $this->patchJson(PLAYLISTS_URL . "/{$playlist->id}", ['name' => 'Hijacked'])->assertNotFound();
+    $this->postJson(PLAYLISTS_URL . "/{$playlist->id}/items", music_video(['youtube_video_id' => 'zzzzzzzzzzz']))->assertNotFound();
+    $this->deleteJson(PLAYLISTS_URL . "/{$playlist->id}/items/{$item->id}")->assertNotFound();
+    $this->deleteJson(PLAYLISTS_URL . "/{$playlist->id}")->assertNotFound();
 
     expect($playlist->fresh()->name)->toBe('Private')
         ->and($playlist->items()->count())->toBe(1);
