@@ -7,6 +7,7 @@ import { useDisplay } from 'vuetify'
 import { useRoute, useRouter } from 'vue-router'
 import '../styles/admin-shell.scss'
 import AdminNav from '../components/AdminNav.vue'
+import { PixelyLanguageSwitcher } from '@design-system'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { useProfileStore } from '@core/users/store/profile.store'
 import { useSettingsStore } from '@core/settings/store/settings.store'
@@ -263,21 +264,9 @@ async function toggleTheme(): Promise<void> {
   }
 }
 
-const LOCALES = [
-  { code: 'en', flag: '🇬🇧', name: 'English', native: 'UK' },
-  { code: 'fr', flag: '🇫🇷', name: 'français', native: 'French' },
-]
-
-function currentLocaleFlag(): string {
-  return LOCALES.find((l) => l.code === i18nStore.locale)?.flag ?? '🌐'
-}
-
-async function switchLocale(locale: string): Promise<void> {
-  if (i18nStore.locale === locale) return
-  await i18nStore.setLocale(locale)
-  // Persist as the user's own preference, same field the full
-  // Preferences form on My Profile edits — best-effort, the quick
-  // switch above already applied regardless of whether this succeeds.
+// Remember the quick switch as the user's own preference (same field as the
+// Preferences form) — best effort, the language is already applied app-wide.
+function persistLocale(locale: string): void {
   settingsStore.updateUserSettings({ locale }).catch(() => undefined)
 }
 </script>
@@ -384,35 +373,10 @@ async function switchLocale(locale: string): Promise<void> {
         <v-icon :icon="isDark ? 'mdi-white-balance-sunny' : 'mdi-weather-night'" />
       </v-btn>
 
-      <v-menu>
-        <template #activator="{ props }">
-          <v-btn
-            v-bind="props"
-            icon
-            :title="t('core.profile.preference.locale', 'Language')"
-          >
-            <span class="admin-shell__locale-flag">{{ currentLocaleFlag() }}</span>
-          </v-btn>
-        </template>
-        <v-list
-          density="compact"
-          min-width="200"
-        >
-          <v-list-item
-            v-for="locale in LOCALES"
-            :key="locale.code"
-            :active="i18nStore.locale === locale.code"
-            @click="switchLocale(locale.code)"
-          >
-            <template #prepend>
-              <span
-                class="admin-shell__locale-flag mr-3"
-              >{{ locale.flag }}</span>
-            </template>
-            <v-list-item-title>{{ locale.name }} <span class="text-medium-emphasis">({{ locale.native }})</span></v-list-item-title>
-          </v-list-item>
-        </v-list>
-      </v-menu>
+      <PixelyLanguageSwitcher
+        class="mx-1"
+        @change="persistLocale"
+      />
 
       <v-menu>
         <template #activator="{ props }">

@@ -106,8 +106,9 @@ const RESOURCE_MEMBERS = ['id', 'type', 'attributes', 'relationships', 'meta', '
  * fallback every flat field is lost and the UI shows empty or disabled data.
  */
 function resourceAttributes<TAttributes extends object>(
-  resource: JsonApiResource<TAttributes>,
+  resource: JsonApiResource<TAttributes> | null | undefined,
 ): Partial<TAttributes> {
+  if (!resource) return {}
   if (resource.attributes !== undefined && resource.attributes !== null) return resource.attributes
 
   return Object.fromEntries(
@@ -116,8 +117,10 @@ function resourceAttributes<TAttributes extends object>(
 }
 
 export function deserializeResource<TAttributes extends object>(
-  resource: JsonApiResource<TAttributes>,
-): JsonApiModel<TAttributes> {
+  resource: JsonApiResource<TAttributes> | null | undefined,
+): JsonApiModel<TAttributes> | null {
+  if (!resource) return null
+
   return {
     ...resourceAttributes(resource),
     id: resource.id,
@@ -129,9 +132,9 @@ export function deserializeResource<TAttributes extends object>(
 }
 
 export function deserializeDocument<TAttributes extends object>(
-  document: JsonApiDocument<JsonApiResource<TAttributes> | null>,
+  document: JsonApiDocument<JsonApiResource<TAttributes> | null> | null | undefined,
 ): JsonApiModel<TAttributes> | null {
-  if (document.data === null) return null
+  if (!document || document.data === null || document.data === undefined) return null
 
   return {
     ...deserializeResource(document.data),
@@ -142,10 +145,19 @@ export function deserializeDocument<TAttributes extends object>(
 }
 
 export function deserializeCollection<TAttributes extends object>(
-  document: JsonApiDocument<JsonApiResource<TAttributes>[]>,
+  document: JsonApiDocument<JsonApiResource<TAttributes>[]> | null | undefined,
 ): JsonApiCollectionResult<JsonApiModel<TAttributes>> {
+  if (!document || !Array.isArray(document.data)) {
+    return {
+      resources: [],
+      ...(document?.meta ? { meta: document.meta } : {}),
+      ...(document?.links ? { links: document.links } : {}),
+      ...(document?.included ? { included: document.included } : {}),
+    }
+  }
+
   return {
-    resources: document.data.map(deserializeResource),
+    resources: document.data.map(deserializeResource).filter(Boolean) as JsonApiModel<TAttributes>[],
     ...(document.meta ? { meta: document.meta } : {}),
     ...(document.links ? { links: document.links } : {}),
     ...(document.included ? { included: document.included } : {}),

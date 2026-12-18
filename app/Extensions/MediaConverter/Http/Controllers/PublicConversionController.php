@@ -8,6 +8,7 @@ use App\Extensions\MediaConverter\Exceptions\ConversionException;
 use App\Extensions\MediaConverter\Jobs\ConvertMedia;
 use App\Extensions\MediaConverter\Models\Conversion;
 use App\Extensions\MediaConverter\Services\ConversionProcessor;
+use App\Extensions\MediaConverter\Services\ConversionProgress;
 use App\Extensions\MediaConverter\Services\MediaMetadata;
 use App\Extensions\MediaConverter\Services\SourceUrlPolicy;
 use App\Extensions\MediaConverter\Services\YtDlpCommand;
@@ -399,10 +400,15 @@ final class PublicConversionController
      */
     private function conversionPayload(Conversion $conversion): array
     {
+        $status = $conversion->expires_at->isPast() && $conversion->status !== 'failed' ? 'expired' : $conversion->status;
+        [$progress, $phase] = $this->progressFor($conversion, $status);
+
         return [
             'id' => $conversion->uuid,
             'batch_id' => $conversion->batch_id,
-            'status' => $conversion->expires_at->isPast() && $conversion->status !== 'failed' ? 'expired' : $conversion->status,
+            'status' => $status,
+            'progress' => $progress,
+            'phase' => $phase,
             'format' => $conversion->format,
             'quality' => $conversion->quality,
             'error_code' => $conversion->error_code,
@@ -416,6 +422,24 @@ final class PublicConversionController
                 ? url('/api/v1/public/media-converter/conversions/' . $conversion->uuid . '/download')
                 : null,
         ];
+    }
+
+    /**
+     * Live progress for a running conversion: 0 % while queued, 100 % when done,
+     * the worker's last report in between (null when nothing was reported yet).
+     *
+     * @return array{0: int|null, 1: string|null}
+     */
+    private function progressFor(Conversion $conversion, string $status): array
+    {
+        return match ($status) {
+            'queued' => [0, 'queued'],
+            'completed' => [100, 'done'],
+            'processing' => ($snapshot = app(ConversionProgress::class)->snapshot($conversion->uuid)) !== null
+                ? [$snapshot['percent'], $snapshot['phase']]
+                : [0, 'download'],
+            default => [null, null],
+        };
     }
 
     /**

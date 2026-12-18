@@ -1,10 +1,19 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@core/auth/store/auth.store'
+import { useSettingsStore } from '@core/settings/store/settings.store'
+import { PixelyLanguageSwitcher } from '@design-system'
 import UserSpaceNavigation from './UserSpaceNavigation.vue'
 
 const authStore = useAuthStore()
 const router = useRouter()
+const settingsStore = useSettingsStore()
+
+// Remember the quick switch as the user's own preference (best effort: the
+// language is already applied app-wide).
+function persistLocale(locale: string): void {
+  settingsStore.updateUserSettings({ locale }).catch(() => undefined)
+}
 
 async function logout(): Promise<void> {
   await authStore.logout()
@@ -38,6 +47,10 @@ async function logout(): Promise<void> {
     <v-app-bar>
       <v-app-bar-title>{{ $t('core.ui_users.title.user_space', 'User Space') }}</v-app-bar-title>
       <v-spacer />
+      <PixelyLanguageSwitcher
+        class="mr-3"
+        @change="persistLocale"
+      />
       <span class="text-body-2 mr-4">{{ authStore.user?.email }}</span>
     </v-app-bar>
 

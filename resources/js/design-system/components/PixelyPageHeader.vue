@@ -1,12 +1,8 @@
 <script setup lang="ts">
+import type { PixelyPageHeaderProps } from './props'
+
 withDefaults(
-  defineProps<{
-    title?: string
-    subtitle?: string
-    icon?: string
-    actionLabel?: string
-    showAction?: boolean
-  }>(),
+  defineProps<PixelyPageHeaderProps>(),
   {
     title: 'Page title',
     subtitle: 'Manage your platform resources',
@@ -20,41 +16,51 @@ const emit = defineEmits<{ action: [] }>()
 </script>
 
 <template>
-  <div class="pixely-page-header d-flex align-center justify-space-between flex-wrap ga-3 mb-6">
-    <div class="d-flex align-center ga-3">
-      <v-avatar
-        rounded="lg"
-        size="48"
-        :style="{ backgroundColor: 'rgb(var(--v-theme-primary-light))' }"
-      >
-        <v-icon
-          :icon="icon"
-          color="primary"
-        />
-      </v-avatar>
-      <div>
-        <h1 class="text-h5 font-weight-bold mb-1">
-          {{ title }}
-        </h1>
-        <p class="text-body-2 text-medium-emphasis mb-0">
-          {{ subtitle }}
-        </p>
-      </div>
-    </div>
+  <div class="pixely-page-header mb-6">
+    <nav v-if="breadcrumbs && breadcrumbs.length > 0" aria-label="breadcrumb" class="mb-2">
+      <v-breadcrumbs :items="breadcrumbs" class="pa-0 text-caption">
+        <template #divider>
+          <v-icon icon="mdi-chevron-right" size="small" />
+        </template>
+      </v-breadcrumbs>
+    </nav>
 
-    <div
-      v-if="showAction"
-      class="d-flex ga-2"
-    >
-      <slot name="actions">
-        <v-btn
-          color="primary"
-          prepend-icon="mdi-plus"
-          @click="emit('action')"
+    <div class="d-flex align-center justify-space-between flex-wrap ga-3">
+      <div class="d-flex align-center ga-3">
+        <v-avatar
+          rounded="lg"
+          size="48"
+          :style="{ backgroundColor: 'rgb(var(--v-theme-primary-light))' }"
         >
-          {{ actionLabel }}
-        </v-btn>
-      </slot>
+          <v-icon
+            :icon="icon"
+            color="primary"
+          />
+        </v-avatar>
+        <div>
+          <h1 class="text-h5 font-weight-bold mb-1">
+            {{ title }}
+          </h1>
+          <p class="text-body-2 text-medium-emphasis mb-0">
+            {{ subtitle }}
+          </p>
+        </div>
+      </div>
+
+      <div
+        v-if="showAction || $slots.actions"
+        class="d-flex ga-2"
+      >
+        <slot name="actions">
+          <v-btn
+            color="primary"
+            prepend-icon="mdi-plus"
+            @click="emit('action')"
+          >
+            {{ actionLabel }}
+          </v-btn>
+        </slot>
+      </div>
     </div>
   </div>
 </template>

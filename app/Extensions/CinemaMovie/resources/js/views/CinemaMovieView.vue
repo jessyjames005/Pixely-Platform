@@ -11,6 +11,7 @@ import { useAuthStore } from '@core/auth/store/auth.store'
 import { useCinemaMovieStore } from '../store/cinema-movie.store'
 import CinemaCatalogGrid from '../components/CinemaCatalogGrid.vue'
 import type { CinemaMovieItem, MovieStatus, PublicationStatus } from '../models/CinemaMovie'
+import { PixelyPageHeader, PixelyCard, PixelyEmptyState } from '@design-system'
 
 interface MovieForm {
   originalTitle: string
@@ -317,19 +318,22 @@ async function deleteCinemaUser(user: any): Promise<void> {
 
 <template>
   <section>
-    <div class="d-flex align-center justify-space-between flex-wrap ga-3 mb-4">
-      <h1 class="text-h5">
-        {{ t('cinema-movie.cinema-movie.title.admin', 'Cinema movies') }}
-      </h1>
-      <v-btn
-        v-if="authStore.can('cinema-movie.movies.manage') && activeTab === 'movies'"
-        color="primary"
-        prepend-icon="mdi-plus"
-        @click="openCreateDialog"
-      >
-        {{ t('cinema-movie.cinema-movie.action.add_movie', 'Add movie') }}
-      </v-btn>
-    </div>
+    <PixelyPageHeader
+      :title="t('cinema-movie.cinema-movie.title.admin', 'Cinema movies')"
+      description="Manage movie catalogue, genres and cinema users."
+    >
+      <template #actions>
+        <v-btn
+          v-if="authStore.can('cinema-movie.movies.manage') && activeTab === 'movies'"
+          color="primary"
+          prepend-icon="mdi-plus"
+          variant="flat"
+          @click="openCreateDialog"
+        >
+          {{ t('cinema-movie.cinema-movie.action.add_movie', 'Add movie') }}
+        </v-btn>
+      </template>
+    </PixelyPageHeader>
 
     <v-tabs
       v-model="activeTab"
@@ -349,9 +353,9 @@ async function deleteCinemaUser(user: any): Promise<void> {
 
     <!-- Movies Tab -->
     <div v-if="activeTab === 'movies'">
-      <v-card>
-        <v-card-title class="d-flex align-center justify-space-between">
-          {{ t('cinema-movie.cinema-movie.title.movie_catalogue', 'Movie catalogue') }}
+      <PixelyCard accent="extension" extension="movies">
+        <div class="d-flex align-center justify-space-between mb-3">
+          <span class="text-subtitle-1 font-weight-bold">{{ t('cinema-movie.cinema-movie.title.movie_catalogue', 'Movie catalogue') }}</span>
           <v-btn
             size="small"
             variant="tonal"
@@ -360,13 +364,13 @@ async function deleteCinemaUser(user: any): Promise<void> {
           >
             {{ t('core.common.action.refresh', 'Refresh') }}
           </v-btn>
-        </v-card-title>
+        </div>
 
         <v-alert
           v-if="error"
           type="error"
           density="compact"
-          class="mx-4"
+          class="mb-4"
         >
           {{ error.message }}
         </v-alert>
@@ -380,9 +384,10 @@ async function deleteCinemaUser(user: any): Promise<void> {
           hide-default-footer
         >
           <template #no-data>
-            <div class="py-8 text-center text-medium-emphasis">
-              {{ loading ? t('cinema-movie.cinema-movie.state.loading', 'Loading movies…') : t('cinema-movie.cinema-movie.state.empty', 'No movies yet.') }}
-            </div>
+            <PixelyEmptyState
+              icon="mdi-movie-outline"
+              :title="loading ? t('cinema-movie.cinema-movie.state.loading', 'Loading movies…') : t('cinema-movie.cinema-movie.state.empty', 'No movies yet.')"
+            />
           </template>
           <template #item.title="{ item }">
             {{ displayTitle(item) }}
@@ -425,7 +430,7 @@ async function deleteCinemaUser(user: any): Promise<void> {
 
         <v-card-actions
           v-if="store.meta && store.meta.last_page && store.meta.last_page > 1"
-          class="justify-center"
+          class="justify-center mt-4"
         >
           <v-pagination
             :model-value="store.meta.current_page ?? currentPage"
@@ -434,27 +439,28 @@ async function deleteCinemaUser(user: any): Promise<void> {
             @update:model-value="changePage"
           />
         </v-card-actions>
-      </v-card>
+      </PixelyCard>
     </div>
 
     <!-- Genres Tab -->
     <div v-if="activeTab === 'genres'">
-      <v-card>
-        <v-card-title
+      <PixelyCard accent="extension" extension="movies">
+        <div
           data-testid="cinema-movie-genres-heading"
-          class="d-flex align-center justify-space-between flex-wrap ga-3"
+          class="d-flex align-center justify-space-between flex-wrap ga-3 mb-3"
         >
-          {{ t('cinema-movie.cinema-movie.title.genres', 'Genres') }}
+          <span class="text-subtitle-1 font-weight-bold">{{ t('cinema-movie.cinema-movie.title.genres', 'Genres') }}</span>
           <v-btn
             v-if="authStore.can('cinema-movie.movies.manage')"
             size="small"
             color="primary"
             prepend-icon="mdi-plus"
+            variant="flat"
             @click="openCreateGenreDialog"
           >
             {{ t('cinema-movie.cinema-movie.action.add_genre', 'Add genre') }}
           </v-btn>
-        </v-card-title>
+        </div>
         <v-data-table
           :headers="genreHeaders"
           :items="store.genres"
@@ -464,9 +470,10 @@ async function deleteCinemaUser(user: any): Promise<void> {
           hide-default-footer
         >
           <template #no-data>
-            <div class="py-6 text-center text-medium-emphasis">
-              {{ genresLoading ? t('cinema-movie.cinema-movie.state.loading_genres', 'Loading genres…') : t('cinema-movie.cinema-movie.state.empty_genres', 'No genres yet.') }}
-            </div>
+            <PixelyEmptyState
+              icon="mdi-tag-multiple-outline"
+              :title="genresLoading ? t('cinema-movie.cinema-movie.state.loading_genres', 'Loading genres…') : t('cinema-movie.cinema-movie.state.empty_genres', 'No genres yet.')"
+            />
           </template>
           <template #item.name="{ item }">
             {{ displayGenre(item) }}
@@ -491,14 +498,14 @@ async function deleteCinemaUser(user: any): Promise<void> {
             />
           </template>
         </v-data-table>
-      </v-card>
+      </PixelyCard>
     </div>
 
     <!-- Users Tab (Cinema Users) -->
     <div v-if="activeTab === 'users'">
-      <v-card>
-        <v-card-title class="d-flex align-center justify-space-between">
-          <span>{{ $t('cinema-movie.ui.msg.cinema_user_management', 'Gestion des Utilisateurs Cinema') }}</span>
+      <PixelyCard accent="extension" extension="movies">
+        <div class="d-flex align-center justify-space-between mb-3">
+          <span class="text-subtitle-1 font-weight-bold">{{ $t('cinema-movie.ui.msg.cinema_user_management', 'Gestion des Utilisateurs Cinema') }}</span>
           <v-btn
             color="primary"
             size="small"
@@ -507,12 +514,18 @@ async function deleteCinemaUser(user: any): Promise<void> {
           >
             {{ $t('cinema-movie.ui.action.add_a_user', 'Ajouter un utilisateur') }}
           </v-btn>
-        </v-card-title>
+        </div>
         <v-data-table
           :headers="userHeaders"
           :items="cinemaUsers.map(u => ({ id: u.id, name: u.attributes?.name, email: u.attributes?.email, role: u.attributes?.role, status: u.attributes?.status }))"
           :loading="usersLoading"
         >
+          <template #no-data>
+            <PixelyEmptyState
+              icon="mdi-account-group"
+              title="No users found"
+            />
+          </template>
           <template #item.role="{ item }">
             <v-chip
               size="small"
@@ -547,7 +560,7 @@ async function deleteCinemaUser(user: any): Promise<void> {
             />
           </template>
         </v-data-table>
-      </v-card>
+      </PixelyCard>
     </div>
 
     <!-- Movie Dialog -->

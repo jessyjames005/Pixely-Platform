@@ -13,9 +13,15 @@ export function translate(
   fallback?: string,
   replacements?: Record<string, string | number>,
 ): string {
-  const store = useI18nStore()
+  let catalog: unknown = {}
+  try {
+    const store = useI18nStore()
+    catalog = store.catalog
+  } catch {
+    // Pinia not yet initialized or outside Vue context
+  }
 
-  let node: unknown = store.catalog
+  let node: unknown = catalog
   for (const segment of key.split('.')) {
     if (node == null || typeof node !== 'object') {
       node = undefined
