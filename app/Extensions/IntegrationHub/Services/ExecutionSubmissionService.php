@@ -144,7 +144,7 @@ final class ExecutionSubmissionService implements ExecutionSubmissionServiceInte
                         'execution_uuid' => $executionUuid,
                         'payload_hash' => $payloadHash,
                         'status' => 'processing',
-                        'expires_at' => now()->addDay(),
+                        'expires_at' => null,
                         'created_at' => now(),
                         'updated_at' => now(),
                     ]);
@@ -209,10 +209,6 @@ final class ExecutionSubmissionService implements ExecutionSubmissionServiceInte
         if (is_array($payload)) {
             $filtered = [];
             foreach ($payload as $key => $value) {
-                $lowerKey = strtolower((string) $key);
-                if (in_array($lowerKey, ['password', 'secret', 'token', 'authorization', 'api_key', 'apikey'], true)) {
-                    continue;
-                }
                 $filtered[$key] = self::normalizePayload($value);
             }
             return $filtered;

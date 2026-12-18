@@ -21,7 +21,7 @@ class CreateIntegrationIdempotencyKeysTable extends Migration
             $table->string('payload_hash');
             $table->string('status')->default('processing');
             $table->json('response_snapshot')->nullable();
-            $table->timestamp('expires_at');
+            $table->timestamp('expires_at')->nullable();
             $table->timestamp('completed_at')->nullable();
             $table->timestamps();
 
