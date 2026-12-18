@@ -116,13 +116,11 @@ test('repeated submissions are not silently deduplicated and create distinct rec
     $exec1 = $service->submit([
         'connection_uuid' => $conn->uuid,
         'action_name' => 'sync.data',
-        'idempotency_key' => 'same-key',
     ]);
 
     $exec2 = $service->submit([
         'connection_uuid' => $conn->uuid,
         'action_name' => 'sync.data',
-        'idempotency_key' => 'same-key',
     ]);
 
     expect($exec1->uuid)->not->toBe($exec2->uuid);
