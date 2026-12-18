@@ -112,3 +112,67 @@ test('composite foreign key and execution deletion cascade correctly', function 
     expect(DB::table('integration_execution_attempts')->count())->toBe(0);
     expect(DB::table('integration_execution_current_attempts')->count())->toBe(0);
 });
+
+test('deleting current attempt cascades and deletes current attempt pointer', function () {
+    $conn = IntegrationConnection::create([
+        'uuid' => (string) Str::uuid(),
+        'name' => 'Test Connection',
+        'base_url' => 'https://api.example.com',
+    ]);
+
+    $execUuid = (string) Str::uuid();
+    DB::table('integration_executions')->insert([
+        'uuid' => $execUuid,
+        'connection_uuid' => $conn->uuid,
+        'action_name' => 'test.action',
+        'status' => 'running',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    DB::table('integration_execution_attempts')->insert([
+        ['execution_uuid' => $execUuid, 'id' => 1, 'status' => 'failed', 'created_at' => now(), 'updated_at' => now()],
+        ['execution_uuid' => $execUuid, 'id' => 2, 'status' => 'running', 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    // Scenario 1: Attempt 2 is current
+    DB::table('integration_execution_current_attempts')->insert([
+        'execution_uuid' => $execUuid,
+        'attempt_id' => 2,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    expect(DB::table('integration_execution_current_attempts')->where('attempt_id', 2)->count())->toBe(1);
+
+    // Delete current attempt 2
+    DB::table('integration_execution_attempts')
+        ->where('execution_uuid', $execUuid)
+        ->where('id', 2)
+        ->delete();
+
+    // Verify current attempt pointer is automatically deleted via cascade, attempt 1 remains
+    expect(DB::table('integration_execution_current_attempts')->count())->toBe(0);
+    expect(DB::table('integration_execution_attempts')->where('id', 1)->count())->toBe(1);
+    expect(DB::table('integration_executions')->where('uuid', $execUuid)->count())->toBe(1);
+
+    // Scenario 2: Set attempt 1 as current, then delete attempt 1
+    DB::table('integration_execution_current_attempts')->insert([
+        'execution_uuid' => $execUuid,
+        'attempt_id' => 1,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    expect(DB::table('integration_execution_current_attempts')->where('attempt_id', 1)->count())->toBe(1);
+
+    // Delete current attempt 1
+    DB::table('integration_execution_attempts')
+        ->where('execution_uuid', $execUuid)
+        ->where('id', 1)
+        ->delete();
+
+    // Verify current attempt pointer is automatically deleted via cascade
+    expect(DB::table('integration_execution_current_attempts')->count())->toBe(0);
+    expect(DB::table('integration_executions')->where('uuid', $execUuid)->count())->toBe(1);
+});
