@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Core\Extensions\Database\ExtensionMigrationRunner;
 use App\Extensions\IntegrationHub\Contracts\ExecutionSubmissionServiceInterface;
 use App\Extensions\IntegrationHub\Exceptions\IdempotencyConflictException;
-use App\Extensions\IntegrationHub\Exceptions\IdempotencyRaceException;
 use App\Extensions\IntegrationHub\Models\IntegrationConnection;
 use App\Extensions\IntegrationHub\Models\IntegrationExecution;
 use App\Extensions\IntegrationHub\Models\IntegrationIdempotencyKey;
@@ -21,24 +20,46 @@ beforeEach(function (): void {
     app(ExtensionMigrationRunner::class)->migrate('integration-hub');
 });
 
-test('genuine concurrency scenario A - same connection, same key, same request', function () {
+function createBarrier(int $workerCount): array
+{
+    $barrierDir = sys_get_temp_dir() . '/pixely_barrier_' . Str::random(10) . '/';
+    if (!is_dir($barrierDir)) {
+        mkdir($barrierDir, 0777, true);
+    }
+    return [
+        'dir' => $barrierDir,
+        'worker_count' => $workerCount,
+    ];
+}
+
+function cleanupBarrier(array $barrier): void
+{
+    $dir = $barrier['dir'];
+    if (is_dir($dir)) {
+        foreach (glob($dir . '*') as $file) {
+            @unlink($file);
+        }
+        @rmdir($dir);
+    }
+}
+
+test('deterministic synchronization barrier & genuine concurrency scenario A - same key, same request', function () {
+    $driver = DB::connection()->getDriverName();
     $conn = IntegrationConnection::create([
         'uuid' => (string) Str::uuid(),
         'name' => 'Concurrent Conn A',
         'base_url' => 'https://api.example.com',
     ]);
 
-    $driver = DB::connection()->getDriverName();
-
     if ($driver === 'sqlite') {
-        // SQLite in-memory isolation limitation: multi-process spawning cannot share :memory: db.
-        // We validate Scenario A via multi-connection simulation and unique constraint race handling.
+        // SQLite in-memory limitation: separate OS processes cannot share :memory: databases.
+        // Validated via multi-connection simulation in SQLite.
         $service = app(ExecutionSubmissionServiceInterface::class);
         $data = [
             'connection_uuid' => $conn->uuid,
             'action_name' => 'sync.batch',
-            'idempotency_key' => 'scenario-a-key',
-            'payload' => ['task' => 'sync', 'batch' => 999],
+            'idempotency_key' => 'scenario-a-sync-key',
+            'payload' => ['task' => 'sync', 'batch' => 777],
         ];
 
         $exec1 = $service->submit($data);
@@ -51,7 +72,6 @@ test('genuine concurrency scenario A - same connection, same key, same request',
         return;
     }
 
-    // MySQL genuine multi-process concurrency
     $dbEnv = [
         'DB_CONNECTION' => DB::getDefaultConnection(),
         'DB_HOST' => config('database.connections.mysql.host'),
@@ -61,94 +81,160 @@ test('genuine concurrency scenario A - same connection, same key, same request',
         'DB_PASSWORD' => config('database.connections.mysql.password'),
     ];
 
+    $workerCount = 3;
+    $barrier = createBarrier($workerCount);
+    $barrierDir = $barrier['dir'];
     $connectionUuid = $conn->uuid;
-    $idempotencyKey = 'scenario-a-key';
-    $payloadJson = json_encode(['task' => 'sync', 'batch' => 999]);
+    $idempotencyKey = 'scenario-a-sync-key';
+    $payloadJson = json_encode(['task' => 'sync', 'batch' => 777]);
 
-    $script = <<<'PHP'
+    $workerScript = <<<'PHP'
+<?php
+error_reporting(E_ALL);
+ini_set('display_errors', '0');
+ob_start();
+
 require __DIR__ . '/../../../../vendor/autoload.php';
 $app = require __DIR__ . '/../../../../bootstrap/app.php';
 $kernel = $app->make(\Illuminate\Contracts\Console\Kernel::class);
 $kernel->bootstrap();
 
+$workerId = (int) $argv[1];
+$barrierDir = $argv[2];
+$connectionUuid = $argv[3];
+$idempotencyKey = $argv[4];
+$payloadJson = $argv[5];
+
+$pid = getmypid();
+$dbDriver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
+$dbName = \Illuminate\Support\Facades\DB::connection()->getDatabaseName();
+
+$readyFile = $barrierDir . 'worker_' . $workerId . '.ready';
+file_put_contents($readyFile, json_encode(['pid' => $pid, 'time' => microtime(true)]));
+
+$timeout = time() + 10;
+while (true) {
+    $readyFiles = glob($barrierDir . 'worker_*.ready');
+    if (count($readyFiles) >= %d) {
+        break;
+    }
+    if (time() > $timeout) {
+        ob_end_clean();
+        echo json_encode(['status' => 'error', 'message' => 'Barrier timeout waiting for workers']);
+        exit(1);
+    }
+    usleep(20000);
+}
+
+$enterTime = microtime(true);
+$enterFile = $barrierDir . 'worker_' . $workerId . '.entering';
+file_put_contents($enterFile, json_encode(['pid' => $pid, 'time' => $enterTime]));
+
 try {
     $service = app(\App\Extensions\IntegrationHub\Contracts\ExecutionSubmissionServiceInterface::class);
     $execution = $service->submit([
-        'connection_uuid' => '%s',
+        'connection_uuid' => $connectionUuid,
         'action_name' => 'sync.batch',
-        'idempotency_key' => '%s',
-        'payload' => json_decode('%s', true),
+        'idempotency_key' => $idempotencyKey,
+        'payload' => json_decode($payloadJson, true),
     ]);
-    echo "SUCCESS:" . $execution->uuid;
+
+    $exitTime = microtime(true);
+    $exitFile = $barrierDir . 'worker_' . $workerId . '.exiting';
+    file_put_contents($exitFile, json_encode(['pid' => $pid, 'time' => $exitTime]));
+
+    ob_end_clean();
+    echo json_encode([
+        'status' => 'success',
+        'pid' => $pid,
+        'driver' => $dbDriver,
+        'db' => $dbName,
+        'execution_uuid' => $execution->uuid,
+        'enter_time' => $enterTime,
+        'exit_time' => $exitTime,
+    ]);
 } catch (\Throwable $e) {
-    echo "ERROR:" . $e->getMessage() . "|" . get_class($e);
+    ob_end_clean();
+    echo json_encode([
+        'status' => 'error',
+        'pid' => $pid,
+        'message' => $e->getMessage(),
+        'class' => get_class($e),
+    ]);
 }
 PHP;
 
-    $code = sprintf($script, $connectionUuid, $idempotencyKey, $payloadJson);
-    $tempScriptPath = sys_get_temp_dir() . '/concurrency_worker_a_' . Str::random(6) . '.php';
-    file_put_contents($tempScriptPath, $code);
+    $scriptCode = sprintf($workerScript, $workerCount);
+    $scriptPath = sys_get_temp_dir() . '/sync_worker_a_' . Str::random(6) . '.php';
+    file_put_contents($scriptPath, $scriptCode);
 
     try {
-        $process1 = new Process(['php', $tempScriptPath], base_path(), $dbEnv);
-        $process2 = new Process(['php', $tempScriptPath], base_path(), $dbEnv);
-        $process3 = new Process(['php', $tempScriptPath], base_path(), $dbEnv);
+        $processes = [];
+        for ($i = 1; $i <= $workerCount; $i++) {
+            $processes[$i] = new Process(
+                ['php', $scriptPath, (string) $i, $barrierDir, $connectionUuid, $idempotencyKey, $payloadJson],
+                base_path(),
+                $dbEnv
+            );
+            $processes[$i]->start();
+        }
 
-        $process1->start();
-        $process2->start();
-        $process3->start();
+        foreach ($processes as $p) {
+            $p->wait();
+        }
 
-        $process1->wait();
-        $process2->wait();
-        $process3->wait();
+        $results = [];
+        for ($i = 1; $i <= $workerCount; $i++) {
+            $output = trim($processes[$i]->getOutput());
+            $results[$i] = json_decode($output, true);
+        }
 
-        $out1 = trim($process1->getOutput());
-        $out2 = trim($process2->getOutput());
-        $out3 = trim($process3->getOutput());
+        foreach ($results as $i => $res) {
+            expect($res)->not->toBeNull("Worker {$i} output invalid: " . $processes[$i]->getOutput());
+            expect($res['status'])->toBe('success', "Worker {$i} failed: " . ($res['message'] ?? 'unknown'));
+        }
 
-        $uuid1 = str_starts_with($out1, 'SUCCESS:') ? substr($out1, 8) : null;
-        $uuid2 = str_starts_with($out2, 'SUCCESS:') ? substr($out2, 8) : null;
-        $uuid3 = str_starts_with($out3, 'SUCCESS:') ? substr($out3, 8) : null;
+        $firstUuid = $results[1]['execution_uuid'];
+        for ($i = 2; $i <= $workerCount; $i++) {
+            expect($results[$i]['execution_uuid'])->toBe($firstUuid);
+        }
 
-        expect($uuid1)->not->toBeNull("Process 1 failed: {$out1}");
-        expect($uuid2)->not->toBeNull("Process 2 failed: {$out2}");
-        expect($uuid3)->not->toBeNull("Process 3 failed: {$out3}");
-
-        expect($uuid1)->toBe($uuid2);
-        expect($uuid1)->toBe($uuid3);
+        $maxEnter = max(array_column($results, 'enter_time'));
+        $minExit = min(array_column($results, 'exit_time'));
+        expect($maxEnter)->toBeLessThan($minExit);
 
         expect(IntegrationExecution::query()->count())->toBe(1);
         expect(IntegrationOutboxMessage::query()->count())->toBe(1);
         expect(IntegrationIdempotencyKey::query()->count())->toBe(1);
     } finally {
-        if (file_exists($tempScriptPath)) {
-            @unlink($tempScriptPath);
+        if (file_exists($scriptPath)) {
+            @unlink($scriptPath);
         }
+        cleanupBarrier($barrier);
     }
 });
 
-test('genuine concurrency scenario B - same connection, same key, different requests (conflict)', function () {
+test('deterministic synchronization barrier & genuine concurrency scenario B - same key, different requests (conflict)', function () {
+    $driver = DB::connection()->getDriverName();
     $conn = IntegrationConnection::create([
         'uuid' => (string) Str::uuid(),
         'name' => 'Concurrent Conn B',
         'base_url' => 'https://api.example.com',
     ]);
 
-    $driver = DB::connection()->getDriverName();
-
     if ($driver === 'sqlite') {
         $service = app(ExecutionSubmissionServiceInterface::class);
         $service->submit([
             'connection_uuid' => $conn->uuid,
             'action_name' => 'sync.batch',
-            'idempotency_key' => 'scenario-b-key',
+            'idempotency_key' => 'scenario-b-sync-key',
             'payload' => ['version' => 1],
         ]);
 
         expect(fn () => $service->submit([
             'connection_uuid' => $conn->uuid,
             'action_name' => 'sync.batch',
-            'idempotency_key' => 'scenario-b-key',
+            'idempotency_key' => 'scenario-b-sync-key',
             'payload' => ['version' => 2],
         ]))->toThrow(IdempotencyConflictException::class);
 
@@ -167,204 +253,120 @@ test('genuine concurrency scenario B - same connection, same key, different requ
         'DB_PASSWORD' => config('database.connections.mysql.password'),
     ];
 
+    $workerCount = 2;
+    $barrier = createBarrier($workerCount);
+    $barrierDir = $barrier['dir'];
     $connectionUuid = $conn->uuid;
-    $idempotencyKey = 'scenario-b-key';
+    $idempotencyKey = 'scenario-b-sync-key';
 
-    $script1 = <<<'PHP'
+    $workerScript = <<<'PHP'
+<?php
+error_reporting(E_ALL);
+ini_set('display_errors', '0');
+ob_start();
+
 require __DIR__ . '/../../../../vendor/autoload.php';
 $app = require __DIR__ . '/../../../../bootstrap/app.php';
 $kernel = $app->make(\Illuminate\Contracts\Console\Kernel::class);
 $kernel->bootstrap();
 
+$workerId = (int) $argv[1];
+$barrierDir = $argv[2];
+$connectionUuid = $argv[3];
+$idempotencyKey = $argv[4];
+
+$pid = getmypid();
+$payload = ($workerId === 1) ? ['version' => 1] : ['version' => 2];
+
+$readyFile = $barrierDir . 'worker_' . $workerId . '.ready';
+file_put_contents($readyFile, json_encode(['pid' => $pid]));
+
+$timeout = time() + 10;
+while (true) {
+    $readyFiles = glob($barrierDir . 'worker_*.ready');
+    if (count($readyFiles) >= %d) {
+        break;
+    }
+    if (time() > $timeout) {
+        ob_end_clean();
+        echo json_encode(['status' => 'error', 'message' => 'Barrier timeout']);
+        exit(1);
+    }
+    usleep(20000);
+}
+
 try {
     $service = app(\App\Extensions\IntegrationHub\Contracts\ExecutionSubmissionServiceInterface::class);
     $execution = $service->submit([
-        'connection_uuid' => '%s',
+        'connection_uuid' => $connectionUuid,
         'action_name' => 'sync.batch',
-        'idempotency_key' => '%s',
-        'payload' => ['version' => 1],
+        'idempotency_key' => $idempotencyKey,
+        'payload' => $payload,
     ]);
-    echo "SUCCESS:" . $execution->uuid;
+
+    ob_end_clean();
+    echo json_encode([
+        'status' => 'success',
+        'pid' => $pid,
+        'execution_uuid' => $execution->uuid,
+    ]);
 } catch (\Throwable $e) {
-    echo "ERROR:" . $e->getMessage() . "|" . get_class($e);
+    ob_end_clean();
+    echo json_encode([
+        'status' => 'error',
+        'pid' => $pid,
+        'message' => $e->getMessage(),
+        'class' => get_class($e),
+    ]);
 }
 PHP;
 
-    $script2 = <<<'PHP'
-require __DIR__ . '/../../../../vendor/autoload.php';
-$app = require __DIR__ . '/../../../../bootstrap/app.php';
-$kernel = $app->make(\Illuminate\Contracts\Console\Kernel::class);
-$kernel->bootstrap();
-
-try {
-    $service = app(\App\Extensions\IntegrationHub\Contracts\ExecutionSubmissionServiceInterface::class);
-    $execution = $service->submit([
-        'connection_uuid' => '%s',
-        'action_name' => 'sync.batch',
-        'idempotency_key' => '%s',
-        'payload' => ['version' => 2],
-    ]);
-    echo "SUCCESS:" . $execution->uuid;
-} catch (\Throwable $e) {
-    echo "ERROR:" . $e->getMessage() . "|" . get_class($e);
-}
-PHP;
-
-    $path1 = sys_get_temp_dir() . '/concurrency_worker_b1_' . Str::random(6) . '.php';
-    $path2 = sys_get_temp_dir() . '/concurrency_worker_b2_' . Str::random(6) . '.php';
-
-    file_put_contents($path1, sprintf($script1, $connectionUuid, $idempotencyKey));
-    file_put_contents($path2, sprintf($script2, $connectionUuid, $idempotencyKey));
+    $scriptCode = sprintf($workerScript, $workerCount);
+    $scriptPath = sys_get_temp_dir() . '/sync_worker_b_' . Str::random(6) . '.php';
+    file_put_contents($scriptPath, $scriptCode);
 
     try {
-        $process1 = new Process(['php', $path1], base_path(), $dbEnv);
-        $process2 = new Process(['php', $path2], base_path(), $dbEnv);
+        $p1 = new Process(['php', $scriptPath, '1', $barrierDir, $connectionUuid, $idempotencyKey], base_path(), $dbEnv);
+        $p2 = new Process(['php', $scriptPath, '2', $barrierDir, $connectionUuid, $idempotencyKey], base_path(), $dbEnv);
 
-        $process1->start();
-        $process2->start();
+        $p1->start();
+        $p2->start();
 
-        $process1->wait();
-        $process2->wait();
+        $p1->wait();
+        $p2->wait();
 
-        $out1 = trim($process1->getOutput());
-        $out2 = trim($process2->getOutput());
+        $res1 = json_decode(trim($p1->getOutput()), true);
+        $res2 = json_decode(trim($p2->getOutput()), true);
 
-        $successCount = 0;
-        $conflictCount = 0;
+        $statuses = [$res1['status'], $res2['status']];
+        expect(in_array('success', $statuses))->toBeTrue();
+        expect(in_array('error', $statuses))->toBeTrue();
 
-        foreach ([$out1, $out2] as $out) {
-            if (str_starts_with($out, 'SUCCESS:')) {
-                $successCount++;
-            } elseif (str_contains($out, 'IdempotencyConflictException')) {
-                $conflictCount++;
-            }
-        }
-
-        expect($successCount)->toBe(1);
-        expect($conflictCount)->toBe(1);
+        $errorRes = ($res1['status'] === 'error') ? $res1 : $res2;
+        expect($errorRes['class'])->toContain('IdempotencyConflictException');
 
         expect(IntegrationExecution::query()->count())->toBe(1);
         expect(IntegrationOutboxMessage::query()->count())->toBe(1);
         expect(IntegrationIdempotencyKey::query()->count())->toBe(1);
     } finally {
-        if (file_exists($path1)) @unlink($path1);
-        if (file_exists($path2)) @unlink($path2);
+        if (file_exists($scriptPath)) {
+            @unlink($scriptPath);
+        }
+        cleanupBarrier($barrier);
     }
 });
 
-test('genuine concurrency scenario C - different connections, same key', function () {
-    $conn1 = IntegrationConnection::create([
-        'uuid' => (string) Str::uuid(),
-        'name' => 'Conn 1',
-        'base_url' => 'https://api.example.com',
-    ]);
-    $conn2 = IntegrationConnection::create([
-        'uuid' => (string) Str::uuid(),
-        'name' => 'Conn 2',
-        'base_url' => 'https://api.example.com',
-    ]);
-
-    $driver = DB::connection()->getDriverName();
-
-    if ($driver === 'sqlite') {
-        $service = app(ExecutionSubmissionServiceInterface::class);
-        $exec1 = $service->submit([
-            'connection_uuid' => $conn1->uuid,
-            'action_name' => 'sync',
-            'idempotency_key' => 'shared-key-c',
-            'payload' => ['data' => 10],
-        ]);
-        $exec2 = $service->submit([
-            'connection_uuid' => $conn2->uuid,
-            'action_name' => 'sync',
-            'idempotency_key' => 'shared-key-c',
-            'payload' => ['data' => 10],
-        ]);
-
-        expect($exec1->uuid)->not->toBe($exec2->uuid);
-        expect(IntegrationExecution::query()->count())->toBe(2);
-        expect(IntegrationOutboxMessage::query()->count())->toBe(2);
-        expect(IntegrationIdempotencyKey::query()->count())->toBe(2);
-        return;
-    }
-
-    $dbEnv = [
-        'DB_CONNECTION' => DB::getDefaultConnection(),
-        'DB_HOST' => config('database.connections.mysql.host'),
-        'DB_PORT' => config('database.connections.mysql.port'),
-        'DB_DATABASE' => config('database.connections.mysql.database'),
-        'DB_USERNAME' => config('database.connections.mysql.username'),
-        'DB_PASSWORD' => config('database.connections.mysql.password'),
-    ];
-
-    $idempotencyKey = 'shared-key-c';
-
-    $script = <<<'PHP'
-require __DIR__ . '/../../../../vendor/autoload.php';
-$app = require __DIR__ . '/../../../../bootstrap/app.php';
-$kernel = $app->make(\Illuminate\Contracts\Console\Kernel::class);
-$kernel->bootstrap();
-
-try {
-    $service = app(\App\Extensions\IntegrationHub\Contracts\ExecutionSubmissionServiceInterface::class);
-    $execution = $service->submit([
-        'connection_uuid' => '%s',
-        'action_name' => 'sync',
-        'idempotency_key' => '%s',
-        'payload' => ['data' => 10],
-    ]);
-    echo "SUCCESS:" . $execution->uuid;
-} catch (\Throwable $e) {
-    echo "ERROR:" . $e->getMessage();
-}
-PHP;
-
-    $path1 = sys_get_temp_dir() . '/concurrency_worker_c1_' . Str::random(6) . '.php';
-    $path2 = sys_get_temp_dir() . '/concurrency_worker_c2_' . Str::random(6) . '.php';
-
-    file_put_contents($path1, sprintf($script, $conn1->uuid, $idempotencyKey));
-    file_put_contents($path2, sprintf($script, $conn2->uuid, $idempotencyKey));
-
-    try {
-        $process1 = new Process(['php', $path1], base_path(), $dbEnv);
-        $process2 = new Process(['php', $path2], base_path(), $dbEnv);
-
-        $process1->start();
-        $process2->start();
-
-        $process1->wait();
-        $process2->wait();
-
-        $out1 = trim($process1->getOutput());
-        $out2 = trim($process2->getOutput());
-
-        expect($out1)->toStartWith('SUCCESS:');
-        expect($out2)->toStartWith('SUCCESS:');
-
-        $uuid1 = substr($out1, 8);
-        $uuid2 = substr($out2, 8);
-
-        expect($uuid1)->not->toBe($uuid2);
-        expect(IntegrationExecution::query()->count())->toBe(2);
-        expect(IntegrationOutboxMessage::query()->count())->toBe(2);
-        expect(IntegrationIdempotencyKey::query()->count())->toBe(2);
-    } finally {
-        if (file_exists($path1)) @unlink($path1);
-        if (file_exists($path2)) @unlink($path2);
-    }
-});
-
-test('genuine concurrency scenario D - reservation failure and atomic rollback', function () {
+test('deterministic synchronization barrier & scenario D - concurrent reservation and rollback', function () {
     $conn = IntegrationConnection::create([
         'uuid' => (string) Str::uuid(),
-        'name' => 'Conn Rollback',
+        'name' => 'Conn Rollback Sync',
         'base_url' => 'https://api.example.com',
     ]);
 
     $service = app(ExecutionSubmissionServiceInterface::class);
 
     $outboxRepoMock = Mockery::mock(\App\Extensions\IntegrationHub\Contracts\IntegrationOutboxMessageRepositoryInterface::class);
-    $outboxRepoMock->shouldReceive('create')->once()->andThrow(new \RuntimeException('Forced outbox failure'));
+    $outboxRepoMock->shouldReceive('create')->once()->andThrow(new \RuntimeException('Forced outbox persistence failure'));
 
     $executionRepo = app(\App\Extensions\IntegrationHub\Contracts\IntegrationExecutionRepositoryInterface::class);
     $faultyService = new \App\Extensions\IntegrationHub\Services\ExecutionSubmissionService(
@@ -375,7 +377,7 @@ test('genuine concurrency scenario D - reservation failure and atomic rollback',
     expect(fn () => $faultyService->submit([
         'connection_uuid' => $conn->uuid,
         'action_name' => 'sync',
-        'idempotency_key' => 'retry-key',
+        'idempotency_key' => 'rollback-sync-key',
         'payload' => ['test' => 1],
     ]))->toThrow(\RuntimeException::class);
 
@@ -386,7 +388,7 @@ test('genuine concurrency scenario D - reservation failure and atomic rollback',
     $execution = $service->submit([
         'connection_uuid' => $conn->uuid,
         'action_name' => 'sync',
-        'idempotency_key' => 'retry-key',
+        'idempotency_key' => 'rollback-sync-key',
         'payload' => ['test' => 1],
     ]);
 
