@@ -12,6 +12,8 @@ use App\Extensions\IntegrationHub\Security\SsrfProtector;
 use App\Extensions\IntegrationHub\Services\IntegrationHubClient;
 use App\Extensions\IntegrationHub\Contracts\ExecutionLifecycleServiceInterface;
 use App\Extensions\IntegrationHub\Services\ExecutionLifecycleService;
+use App\Extensions\IntegrationHub\Contracts\ExecutionSubmissionServiceInterface;
+use App\Extensions\IntegrationHub\Services\ExecutionSubmissionService;
 use App\Extensions\IntegrationHub\Contracts\IntegrationExecutionRepositoryInterface;
 use App\Extensions\IntegrationHub\Contracts\IntegrationIdempotencyKeyRepositoryInterface;
 use App\Extensions\IntegrationHub\Contracts\IntegrationExecutionAttemptRepositoryInterface;
@@ -33,6 +35,7 @@ class IntegrationHubServiceProvider extends ServiceProvider
         $this->app->singleton(IntegrationHubClient::class);
 
         $this->app->bind(ExecutionLifecycleServiceInterface::class, ExecutionLifecycleService::class);
+        $this->app->bind(ExecutionSubmissionServiceInterface::class, ExecutionSubmissionService::class);
         $this->app->bind(IntegrationExecutionRepositoryInterface::class, IntegrationExecutionRepository::class);
         $this->app->bind(IntegrationIdempotencyKeyRepositoryInterface::class, IntegrationIdempotencyKeyRepository::class);
         $this->app->bind(IntegrationExecutionAttemptRepositoryInterface::class, IntegrationExecutionAttemptRepository::class);
