@@ -15,7 +15,8 @@ class CreateIntegrationIdempotencyKeysTable extends Migration
         }
 
         Schema::create('integration_idempotency_keys', function (Blueprint $table) {
-            $table->string('key')->primary();
+            $table->uuid('connection_uuid');
+            $table->string('key');
             $table->uuid('execution_uuid')->nullable();
             $table->string('payload_hash');
             $table->string('status')->default('processing');
@@ -23,6 +24,13 @@ class CreateIntegrationIdempotencyKeysTable extends Migration
             $table->timestamp('expires_at');
             $table->timestamp('completed_at')->nullable();
             $table->timestamps();
+
+            $table->primary(['connection_uuid', 'key'], 'integration_idemp_pk');
+
+            $table->foreign('connection_uuid', 'integration_idemp_conn_fk')
+                  ->references('uuid')
+                  ->on('integration_connections')
+                  ->onDelete('cascade');
 
             $table->foreign('execution_uuid', 'integration_idemp_exec_fk')
                   ->references('uuid')
@@ -32,6 +40,7 @@ class CreateIntegrationIdempotencyKeysTable extends Migration
             $table->index('expires_at');
             $table->index('payload_hash');
             $table->index('execution_uuid');
+            $table->index('connection_uuid');
         });
     }
 
