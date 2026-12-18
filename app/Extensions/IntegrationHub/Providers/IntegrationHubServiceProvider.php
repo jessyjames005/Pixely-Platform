@@ -10,6 +10,16 @@ use App\Core\IntegrationHub\IntegrationHubLifecycleManager;
 use App\Extensions\IntegrationHub\Connectors\HttpRestConnector;
 use App\Extensions\IntegrationHub\Security\SsrfProtector;
 use App\Extensions\IntegrationHub\Services\IntegrationHubClient;
+use App\Extensions\IntegrationHub\Contracts\IntegrationExecutionRepositoryInterface;
+use App\Extensions\IntegrationHub\Contracts\IntegrationIdempotencyKeyRepositoryInterface;
+use App\Extensions\IntegrationHub\Contracts\IntegrationExecutionAttemptRepositoryInterface;
+use App\Extensions\IntegrationHub\Contracts\IntegrationExecutionCurrentAttemptRepositoryInterface;
+use App\Extensions\IntegrationHub\Contracts\IntegrationOutboxMessageRepositoryInterface;
+use App\Extensions\IntegrationHub\Repositories\IntegrationExecutionRepository;
+use App\Extensions\IntegrationHub\Repositories\IntegrationIdempotencyKeyRepository;
+use App\Extensions\IntegrationHub\Repositories\IntegrationExecutionAttemptRepository;
+use App\Extensions\IntegrationHub\Repositories\IntegrationExecutionCurrentAttemptRepository;
+use App\Extensions\IntegrationHub\Repositories\IntegrationOutboxMessageRepository;
 use Illuminate\Support\ServiceProvider;
 
 class IntegrationHubServiceProvider extends ServiceProvider
@@ -19,6 +29,12 @@ class IntegrationHubServiceProvider extends ServiceProvider
         $this->app->singleton(SsrfProtector::class);
         $this->app->singleton(HttpRestConnector::class);
         $this->app->singleton(IntegrationHubClient::class);
+
+        $this->app->bind(IntegrationExecutionRepositoryInterface::class, IntegrationExecutionRepository::class);
+        $this->app->bind(IntegrationIdempotencyKeyRepositoryInterface::class, IntegrationIdempotencyKeyRepository::class);
+        $this->app->bind(IntegrationExecutionAttemptRepositoryInterface::class, IntegrationExecutionAttemptRepository::class);
+        $this->app->bind(IntegrationExecutionCurrentAttemptRepositoryInterface::class, IntegrationExecutionCurrentAttemptRepository::class);
+        $this->app->bind(IntegrationOutboxMessageRepositoryInterface::class, IntegrationOutboxMessageRepository::class);
     }
 
     public function boot(): void
