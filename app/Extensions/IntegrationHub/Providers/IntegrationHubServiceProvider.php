@@ -10,6 +10,8 @@ use App\Core\IntegrationHub\IntegrationHubLifecycleManager;
 use App\Extensions\IntegrationHub\Connectors\HttpRestConnector;
 use App\Extensions\IntegrationHub\Security\SsrfProtector;
 use App\Extensions\IntegrationHub\Services\IntegrationHubClient;
+use App\Extensions\IntegrationHub\Contracts\ExecutionLifecycleServiceInterface;
+use App\Extensions\IntegrationHub\Services\ExecutionLifecycleService;
 use App\Extensions\IntegrationHub\Contracts\IntegrationExecutionRepositoryInterface;
 use App\Extensions\IntegrationHub\Contracts\IntegrationIdempotencyKeyRepositoryInterface;
 use App\Extensions\IntegrationHub\Contracts\IntegrationExecutionAttemptRepositoryInterface;
@@ -30,6 +32,7 @@ class IntegrationHubServiceProvider extends ServiceProvider
         $this->app->singleton(HttpRestConnector::class);
         $this->app->singleton(IntegrationHubClient::class);
 
+        $this->app->bind(ExecutionLifecycleServiceInterface::class, ExecutionLifecycleService::class);
         $this->app->bind(IntegrationExecutionRepositoryInterface::class, IntegrationExecutionRepository::class);
         $this->app->bind(IntegrationIdempotencyKeyRepositoryInterface::class, IntegrationIdempotencyKeyRepository::class);
         $this->app->bind(IntegrationExecutionAttemptRepositoryInterface::class, IntegrationExecutionAttemptRepository::class);
