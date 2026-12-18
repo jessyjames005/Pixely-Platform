@@ -50,4 +50,14 @@ class IntegrationConnection extends Model
         'credentials' => 'encrypted:array',
         'is_active' => 'boolean',
     ];
+
+    public function executions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(IntegrationExecution::class, 'connection_uuid', 'uuid');
+    }
+
+    public function idempotencyKeys(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(IntegrationIdempotencyKey::class, 'connection_uuid', 'uuid');
+    }
 }
