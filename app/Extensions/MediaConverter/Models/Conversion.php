@@ -37,6 +37,7 @@ final class Conversion extends Model
 
     protected $fillable = [
         'uuid',
+        'user_id',
         'status',
         'source_url',
         'source_disk',

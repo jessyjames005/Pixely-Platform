@@ -84,6 +84,12 @@ export function usePersonalPlaylists() {
     return response.meta.already_in_playlist ? 'exists' : 'added'
   }
 
+  async function rename(id: number, name: string): Promise<PlaylistSummary> {
+    const response = await apiClient.patch<{ data: PlaylistSummary }>(`${BASE}/${id}`, { name: name.trim() })
+    playlists.value = playlists.value.map((playlist) => (playlist.id === id ? response.data : playlist))
+    return response.data
+  }
+
   async function removeItem(playlistId: number, itemId: number): Promise<void> {
     await apiClient.delete<void>(`${BASE}/${playlistId}/items/${itemId}`)
     await load(true)
@@ -99,5 +105,5 @@ export function usePersonalPlaylists() {
     loaded.value = false
   }
 
-  return { playlists, loaded, load, create, open, addTrack, removeItem, remove, reset }
+  return { playlists, loaded, load, create, open, addTrack, rename, removeItem, remove, reset }
 }

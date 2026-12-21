@@ -112,6 +112,7 @@ final class PublicConversionController
 
         $conversion = Conversion::query()->create([
             'uuid' => $uuid,
+            'user_id' => $request->user()?->getKey(),
             'batch_id' => $batchId,
             'status' => 'queued',
             'source_url' => $hasSourceUrl ? $validated['source_url'] : null,

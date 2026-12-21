@@ -14,6 +14,7 @@
 declare(strict_types=1);
 
 use App\Extensions\MediaConverter\Http\Controllers\PublicConversionController;
+use App\Extensions\MediaConverter\Http\Controllers\UserConversionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/public/media-converter/status', [PublicConversionController::class, 'systemStatus']);
@@ -39,3 +40,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::get('/{uuid}/download', [PublicConversionController::class, 'download'])->whereUuid('uuid');
         });
 });
+
+// The signed-in user's own recent conversions (shown in their account).
+Route::get('/me/media-converter/conversions', [UserConversionController::class, 'index'])
+    ->middleware(['auth:sanctum', 'surface:user', 'throttle:60,1']);

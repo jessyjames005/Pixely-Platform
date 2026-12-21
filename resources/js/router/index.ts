@@ -113,6 +113,40 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: false, surface: 'public' as const },
   },
   {
+    // Pixely Music account: favorites, playlists, history and conversions.
+    path: "/pixely-music/account",
+    component: () => import("@extensions/music/layouts/MusicAccountLayout.vue"),
+    meta: { requiresAuth: true, loginRoute: "music.login", surface: "user" },
+    children: [
+      { path: "", redirect: { name: "music.account.favorites" } },
+      {
+        path: "favorites",
+        name: "music.account.favorites",
+        component: () => import("@extensions/music/views/account/MusicAccountFavoritesView.vue"),
+      },
+      {
+        path: "playlists",
+        name: "music.account.playlists",
+        component: () => import("@extensions/music/views/account/MusicAccountPlaylistsView.vue"),
+      },
+      {
+        path: "playlists/:id(\\d+)",
+        name: "music.account.playlist",
+        component: () => import("@extensions/music/views/account/MusicAccountPlaylistView.vue"),
+      },
+      {
+        path: "history",
+        name: "music.account.history",
+        component: () => import("@extensions/music/views/account/MusicAccountHistoryView.vue"),
+      },
+      {
+        path: "conversions",
+        name: "music.account.conversions",
+        component: () => import("@extensions/music/views/account/MusicAccountConversionsView.vue"),
+      },
+    ],
+  },
+  {
     path: "/pixely-music/register",
     name: "music.register",
     component: () => import('@extensions/music/views/MusicRegisterView.vue'),
