@@ -443,13 +443,6 @@ onUnmounted(() => {
     />
 
     <main class="pc-main">
-      <p
-        v-if="!signedIn"
-        class="pc-signin-notice"
-        role="status"
-      >
-        {{ $t('media-converter.media-converter.msg.sign_in_required', 'Connectez-vous ou créez un compte pour lancer une conversion.') }}
-      </p>
       <div class="pc-hero">
         <div class="pc-badge">
           {{ $t('media-converter.media-converter.public.badge', 'Rapide, sécurisé et sans publicité') }}
@@ -653,7 +646,8 @@ onUnmounted(() => {
             <button
               type="submit"
               class="pc-submit-btn pc-convert-btn"
-              :disabled="loading || (queue.length === 0 && !urlInput.trim())"
+              :disabled="!signedIn || loading || (queue.length === 0 && !urlInput.trim())"
+              :title="!signedIn ? signInRequiredText() : undefined"
             >
               {{ loading ? $t('media-converter.media-converter.public.submitting', 'Patientez...') : convertLabel }}
             </button>
