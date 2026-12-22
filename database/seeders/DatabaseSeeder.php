@@ -40,5 +40,20 @@ class DatabaseSeeder extends Seeder
             ]
         );
         $testUser->assignRole('admin');
+
+        foreach ([
+            'pixely-music@pixely.test' => 'Pixely Music User',
+            'pixely-movies@pixely.test' => 'Pixely Movies User',
+            'pixely-converter@pixely.test' => 'Pixely Converter User',
+        ] as $email => $name) {
+            User::query()->updateOrCreate(
+                ['email' => $email],
+                [
+                    'name' => $name,
+                    'password' => Hash::make('password'),
+                    'email_verified_at' => now(),
+                ]
+            );
+        }
     }
 }
