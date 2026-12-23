@@ -23,6 +23,7 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
 {
     private const MAX_ATTEMPTS = 5;
     private const LEASE_MINUTES = 5;
+    private const MAX_BACKOFF_SECONDS = 3600; // 1 hour
 
     public function __construct(
         private readonly IntegrationOutboxMessageRepositoryInterface $outboxRepository,
@@ -38,7 +39,7 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
         $now = now();
         $driver = DB::connection()->getDriverName();
 
-        return DB::transaction(function () use ($limit, $token, $now, $driver) {
+        $callback = function () use ($limit, $token, $now, $driver) {
             $query = IntegrationOutboxMessage::query()
                 ->whereIn('status', ['pending', 'retrying'])
                 ->where('available_at', '<=', $now);
@@ -47,6 +48,7 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
                 $messages = $query->orderBy('available_at')
                     ->limit($limit)
                     ->lockForUpdate()
+                    ->skipLocked()
                     ->get();
             } else {
                 $messages = $query->orderBy('available_at')
@@ -75,7 +77,13 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
             }
 
             return $claimed;
-        });
+        };
+
+        if ($driver === 'sqlite') {
+            return DB::transaction($callback, 3);
+        }
+
+        return DB::transaction($callback);
     }
 
     public function dispatch(IntegrationOutboxMessage $message, string $workerToken): bool
@@ -93,7 +101,6 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
             try {
                 $this->lifecycleService->transition($execution, ExecutionStatus::Running);
             } catch (Throwable) {
-                // If transition fails, mark message failed
                 $this->outboxRepository->update($message, [
                     'status' => 'failed',
                     'relay_token' => null,
@@ -135,7 +142,6 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
 
         $dispatchResult = null;
         $dispatchError = null;
-        $httpStatusCode = null;
 
         try {
             $dispatchResult = $this->hubClient->dispatch($request);
@@ -152,7 +158,6 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
         }
 
         if ($dispatchResult && $dispatchResult->isSuccess()) {
-            // Success
             $this->outboxRepository->update($message, [
                 'status' => 'published',
                 'relay_token' => null,
@@ -174,7 +179,7 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
             return true;
         }
 
-        // Failure handling
+        // Failure handling & Retry policy
         $errorMessage = $dispatchError ?? ($dispatchResult?->error?->message ?? 'Unknown dispatch failure');
         $errorCode = $dispatchResult?->error?->code;
         $isRetryable = true;
@@ -184,7 +189,6 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
         }
 
         if ($attemptNumber >= self::MAX_ATTEMPTS || !$isRetryable) {
-            // Terminal failure
             $this->outboxRepository->update($message, [
                 'status' => 'failed',
                 'relay_token' => null,
@@ -205,8 +209,17 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
             return false;
         }
 
-        // Retryable failure
-        $backoffSeconds = 50 * $attemptNumber;
+        // Calculate backoff with Retry-After support & 1-hour cap
+        $retryAfterHeader = null;
+        if ($dispatchResult && method_exists($dispatchResult, 'meta') && isset($dispatchResult->meta['retry_after'])) {
+            $retryAfterHeader = (int) $dispatchResult->meta['retry_after'];
+        }
+
+        $backoffSeconds = $retryAfterHeader !== null && $retryAfterHeader > 0
+            ? $retryAfterHeader
+            : (50 * $attemptNumber);
+
+        $backoffSeconds = min($backoffSeconds, self::MAX_BACKOFF_SECONDS);
         $nextAvailable = now()->addSeconds($backoffSeconds);
 
         $this->outboxRepository->update($message, [
