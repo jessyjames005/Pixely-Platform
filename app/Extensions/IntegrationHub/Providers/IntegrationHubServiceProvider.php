@@ -19,6 +19,8 @@ use App\Extensions\IntegrationHub\Contracts\IntegrationIdempotencyKeyRepositoryI
 use App\Extensions\IntegrationHub\Contracts\IntegrationExecutionAttemptRepositoryInterface;
 use App\Extensions\IntegrationHub\Contracts\IntegrationExecutionCurrentAttemptRepositoryInterface;
 use App\Extensions\IntegrationHub\Contracts\IntegrationOutboxMessageRepositoryInterface;
+use App\Extensions\IntegrationHub\Contracts\OutboxDispatcherServiceInterface;
+use App\Extensions\IntegrationHub\Services\OutboxDispatcherService;
 use App\Extensions\IntegrationHub\Repositories\IntegrationExecutionRepository;
 use App\Extensions\IntegrationHub\Repositories\IntegrationIdempotencyKeyRepository;
 use App\Extensions\IntegrationHub\Repositories\IntegrationExecutionAttemptRepository;
@@ -41,6 +43,7 @@ class IntegrationHubServiceProvider extends ServiceProvider
         $this->app->bind(IntegrationExecutionAttemptRepositoryInterface::class, IntegrationExecutionAttemptRepository::class);
         $this->app->bind(IntegrationExecutionCurrentAttemptRepositoryInterface::class, IntegrationExecutionCurrentAttemptRepository::class);
         $this->app->bind(IntegrationOutboxMessageRepositoryInterface::class, IntegrationOutboxMessageRepository::class);
+        $this->app->bind(OutboxDispatcherServiceInterface::class, OutboxDispatcherService::class);
     }
 
     public function boot(): void
