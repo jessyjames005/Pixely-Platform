@@ -9,7 +9,7 @@ import { useNotify } from "@shared/composables/useNotify";
 import { useGalleryStore } from "../store/gallery.store";
 import type { Photo } from "../models/Photo";
 import { useAuthStore } from '@core/auth/store/auth.store'
-import { PixelyPageHeader } from '@design-system'
+import { PixelyPageHeader, PixelyCard, PixelyEmptyState } from '@design-system'
 import { translate } from '@shared/plugins/i18n'
 
 const headers = [
@@ -125,11 +125,11 @@ function displayTitle(photo: Photo): string {
       </template>
     </PixelyPageHeader>
 
-    <v-card
-      elevation="0"
-      border
+    <PixelyCard
+      accent="extension"
+      extension="gallery"
     >
-      <v-card-title class="d-flex align-center justify-space-between py-3">
+      <div class="d-flex align-center justify-space-between py-3">
         <span class="text-subtitle-1 font-weight-bold">{{ $t('gallery.ui.msg.photo_library', 'Photo Library') }}</span>
         <v-btn
           size="small"
@@ -139,13 +139,13 @@ function displayTitle(photo: Photo): string {
         >
           {{ $t('gallery.ui.action.refresh', 'Refresh') }}
         </v-btn>
-      </v-card-title>
+      </div>
 
       <v-alert
         v-if="error"
         type="error"
         density="compact"
-        class="mx-4"
+        class="mx-4 mb-4"
       >
         {{
           error.message
@@ -161,9 +161,10 @@ function displayTitle(photo: Photo): string {
         hide-default-footer
       >
         <template #no-data>
-          <p class="text-medium-emphasis py-6">
-            {{ $t('gallery.ui.msg.no_photos_yet_upload_one_to', 'No photos yet. Upload one to get started.') }}
-          </p>
+          <PixelyEmptyState
+            icon="mdi-image-outline"
+            :title="$t('gallery.ui.msg.no_photos_yet_upload_one_to', 'No photos yet. Upload one to get started.')"
+          />
         </template>
 
         <template #item.title="{ item }">
@@ -185,7 +186,7 @@ function displayTitle(photo: Photo): string {
 
       <v-card-actions
         v-if="galleryStore.meta"
-        class="justify-center"
+        class="justify-center mt-4"
       >
         <v-pagination
           :model-value="galleryStore.meta.current_page"
@@ -194,7 +195,7 @@ function displayTitle(photo: Photo): string {
           @update:model-value="handlePageChange"
         />
       </v-card-actions>
-    </v-card>
+    </PixelyCard>
 
     <!-- Upload dialog -->
     <v-dialog

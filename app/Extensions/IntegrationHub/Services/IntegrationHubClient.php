@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Extensions\IntegrationHub\Services;
+
+use App\Extensions\IntegrationHub\Connectors\HttpRestConnector;
+use App\Extensions\IntegrationHub\Models\IntegrationConnection;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationAvailability;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationDispatchResult;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationError;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationHubClientInterface;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationRequest;
+
+class IntegrationHubClient implements IntegrationHubClientInterface
+{
+    public function __construct(
+        private readonly HttpRestConnector $httpRestConnector
+    ) {
+    }
+
+    public function dispatch(IntegrationRequest $request): IntegrationDispatchResult
+    {
+        $connectionId = $request->connection->connectionId;
+        $connection = IntegrationConnection::where('uuid', $connectionId)
+            ->orWhere('id', $connectionId)
+            ->first();
+
+        if (!$connection) {
+            return IntegrationDispatchResult::refused(
+                new IntegrationError(
+                    code: 'CONNECTION_NOT_FOUND',
+                    message: sprintf('Integration connection [%s] was not found.', $connectionId)
+                )
+            );
+        }
+
+        if (!$connection->is_active) {
+            return IntegrationDispatchResult::refused(
+                new IntegrationError(
+                    code: 'CONNECTION_INACTIVE',
+                    message: sprintf('Integration connection [%s] is inactive.', $connectionId)
+                )
+            );
+        }
+
+        $connectionArray = [
+            'base_url' => $connection->base_url,
+            'config' => $connection->config ?? [],
+            'credentials' => $connection->credentials ?? [],
+        ];
+
+        return match ($connection->connector_type) {
+            'http_rest' => $this->httpRestConnector->dispatch($request, $connectionArray),
+            default => IntegrationDispatchResult::refused(
+                new IntegrationError(
+                    code: 'UNSUPPORTED_CONNECTOR_TYPE',
+                    message: sprintf('Connector type [%s] is not supported.', $connection->connector_type)
+                )
+            ),
+        };
+    }
+
+    public function availability(): IntegrationAvailability
+    {
+        return IntegrationAvailability::available();
+    }
+}

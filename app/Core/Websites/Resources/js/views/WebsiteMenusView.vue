@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useWebsiteStore } from '../store/website.store'
 import type { WebsiteMenu, WebsiteMenuItem } from '../models/website'
 import { ApiClientError } from '@shared/services/apiClient'
-import { PixelyPageHeader } from '@design-system'
+import { PixelyPageHeader, PixelyCard } from '@design-system'
 import { useNotify } from '@shared/composables/useNotify'
 import { useConfirmDialog } from '@shared/composables/useConfirmDialog'
 import { translate } from '@shared/plugins/i18n'
@@ -118,10 +118,9 @@ onMounted(() => store.fetchMenus())
         md="6"
         lg="4"
       >
-        <v-card
+        <PixelyCard
+          accent="core"
           height="100%"
-          elevation="0"
-          border
         >
           <v-card-title class="font-weight-bold">
             {{ menu.name }}
@@ -162,13 +161,14 @@ onMounted(() => store.fetchMenus())
             <v-spacer />
             <v-btn
               icon="mdi-delete"
+              :aria-label="$t('core.common.action.delete', 'Delete')"
               variant="text"
               size="small"
               color="error"
               @click="remove(menu)"
             />
           </v-card-actions>
-        </v-card>
+        </PixelyCard>
       </v-col>
     </v-row>
 
@@ -273,6 +273,7 @@ onMounted(() => store.fetchMenus())
                 />
                 <v-btn
                   icon="mdi-delete"
+                  :aria-label="$t('core.common.action.delete', 'Delete')"
                   variant="text"
                   size="small"
                   color="error"

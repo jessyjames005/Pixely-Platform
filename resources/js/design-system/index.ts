@@ -33,6 +33,8 @@ export {
   PixelyPageHeader,
   PixelyPasswordField,
   PixelyPublicHeader,
+  PixelyFlag,
+  PixelyLanguageSwitcher,
   PixelyStatCard,
   PixelySymbol,
   PixelyWordmark,

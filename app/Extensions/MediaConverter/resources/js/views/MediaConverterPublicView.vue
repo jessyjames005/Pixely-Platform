@@ -15,6 +15,29 @@ const router = useRouter()
 const authStore = useAuthStore()
 
 const API = '/api/v1/public/media-converter'
+
+// The page stays open to everyone, but converting needs an account: the API
+// only answers signed-in users (the availability probe is the one exception).
+const signedIn = computed(() => Boolean(authStore.user))
+
+function xsrfToken(): string | null {
+  const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)
+  return match ? decodeURIComponent(match[1]) : null
+}
+
+// Same-origin request carrying the session cookie and the CSRF header.
+function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers)
+  headers.set('Accept', 'application/json')
+  const token = xsrfToken()
+  if (token && !headers.has('X-XSRF-TOKEN')) headers.set('X-XSRF-TOKEN', token)
+
+  return fetch(`${API}${path}`, { ...init, headers, credentials: 'same-origin' })
+}
+
+function signInRequiredText(): string {
+  return t('media-converter.media-converter.msg.sign_in_required', 'Connectez-vous ou créez un compte pour lancer une conversion.')
+}
 const FINAL_STATUSES = ['completed', 'failed', 'expired']
 
 interface QueueItem {
@@ -200,6 +223,13 @@ async function runSearch(): Promise<void> {
   }
   if (term.length < 2) return
 
+  if (!signedIn.value) {
+    searchActive.value = true
+    searchedFor.value = term
+    searchError.value = signInRequiredText()
+    return
+  }
+
   const current = ++searchRequestId
   searchActive.value = true
   searchedFor.value = term
@@ -208,9 +238,10 @@ async function runSearch(): Promise<void> {
   searchResults.value = []
 
   try {
-    const res = await fetch(`${API}/search?q=${encodeURIComponent(term)}`, { headers: { Accept: 'application/json' } })
+    const res = await apiFetch(`/search?q=${encodeURIComponent(term)}`)
     const data = await res.json().catch(() => ({}))
     if (current !== searchRequestId) return
+    if (res.status === 401) throw new Error(signInRequiredText())
     if (!res.ok) throw new Error(errorText(data.code) ?? t('media-converter.media-converter.msg.request_error', 'Une erreur est survenue lors de la demande de conversion.'))
     searchResults.value = data.data ?? []
   } catch (err: any) {
@@ -248,6 +279,11 @@ function removeItem(key: string): void {
  * within server body limits), all sharing one batch id.
  */
 async function submitConversion(): Promise<void> {
+  if (!signedIn.value) {
+    errorMessage.value = signInRequiredText()
+    return
+  }
+
   if (urlInput.value.trim()) addUrls()
   if (queue.value.length === 0) {
     errorMessage.value ??= t('media-converter.media-converter.msg.source_required', 'Veuillez saisir un lien ou choisir un fichier.')
@@ -286,15 +322,13 @@ async function submitConversion(): Promise<void> {
         body.append('rights_confirmed', rightsConfirmed.value ? '1' : '0')
         body.append('batch_id', id)
 
-        const res = await fetch(`${API}/conversions`, {
-          method: 'POST',
-          headers: { Accept: 'application/json' },
-          body,
-        })
+        const res = await apiFetch('/conversions', { method: 'POST', body })
         const data = await res.json().catch(() => ({}))
 
         if (data.data) entry.conversion = data.data
-        if (!res.ok) {
+        if (res.status === 401) {
+          entry.error = signInRequiredText()
+        } else if (!res.ok) {
           const firstError = data.errors ? (Object.values(data.errors).flat()[0] as string | undefined) : undefined
           entry.error = errorText(data.code) ?? firstError ?? data.message ?? t('media-converter.media-converter.msg.conversion_failed', 'La conversion a échoué.')
         } else {
@@ -343,7 +377,7 @@ function stopProgress(): void {
 async function pollBatch(): Promise<void> {
   if (!batchId.value) return
   try {
-    const res = await fetch(`${API}/batches/${batchId.value}`, { headers: { Accept: 'application/json' } })
+    const res = await apiFetch(`/batches/${batchId.value}`)
     if (!res.ok) return
     const body = await res.json()
     const list: any[] = body.data?.conversions ?? []
@@ -398,10 +432,14 @@ onUnmounted(() => {
       extension-name="Converter"
       :extension-accent="extensionAccents.light.mediaConverter?.primary ?? '#e11d48'"
       :search-placeholder="$t('media-converter.media-converter.public.search_placeholder', 'Rechercher une vidéo YouTube...')"
-      :is-authenticated="false"
+      :is-authenticated="signedIn"
+      :user-name="authStore.user?.name"
+      :user-email="authStore.user?.email"
       @search="runSearch"
       @login="router.push('/login')"
       @register="router.push('/register')"
+      @logout="authStore.logout(); router.push('/pixely-converter')"
+      @profile="router.push('/account/profile')"
     />
 
     <main class="pc-main">
@@ -608,7 +646,8 @@ onUnmounted(() => {
             <button
               type="submit"
               class="pc-submit-btn pc-convert-btn"
-              :disabled="loading || (queue.length === 0 && !urlInput.trim())"
+              :disabled="!signedIn || loading || (queue.length === 0 && !urlInput.trim())"
+              :title="!signedIn ? signInRequiredText() : undefined"
             >
               {{ loading ? $t('media-converter.media-converter.public.submitting', 'Patientez...') : convertLabel }}
             </button>
@@ -797,6 +836,17 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   padding: 3rem 1rem;
+}
+
+.pc-signin-notice {
+  margin: 0 auto 1rem;
+  max-width: 720px;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: rgba(225, 29, 72, 0.08);
+  color: #9f1239;
+  font-size: 0.9rem;
+  text-align: center;
 }
 
 .pc-hero {

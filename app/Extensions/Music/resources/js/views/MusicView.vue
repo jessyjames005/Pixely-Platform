@@ -9,6 +9,7 @@ import { useConfirmDialog } from '@shared/composables/useConfirmDialog'
 import { useNotify } from '@shared/composables/useNotify'
 import { useAuthStore } from '@core/auth/store/auth.store'
 import MusicCatalogGrid from '../components/MusicCatalogGrid.vue'
+import { PixelyPageHeader, PixelyCard, PixelyEmptyState } from '@design-system'
 import { translate } from '@shared/plugins/i18n'
 
 const authStore = useAuthStore()
@@ -137,19 +138,22 @@ onMounted(() => {
 
 <template>
   <div class="music-admin-view">
-    <div class="d-flex align-center justify-between mb-6">
-      <h1 class="text-h5 font-weight-bold">
-        Music
-      </h1>
-      <v-btn
-        color="success"
-        variant="tonal"
-        size="small"
-        @click="fetchData"
-      >
-        {{ $t('music.ui.action.refresh', 'Actualiser') }}
-      </v-btn>
-    </div>
+    <PixelyPageHeader
+      title="Music Catalog"
+      description="Manage tracks, albums, artists, genres and music extension users."
+    >
+      <template #actions>
+        <v-btn
+          color="success"
+          variant="tonal"
+          size="small"
+          prepend-icon="mdi-refresh"
+          @click="fetchData"
+        >
+          {{ $t('music.ui.action.refresh', 'Actualiser') }}
+        </v-btn>
+      </template>
+    </PixelyPageHeader>
 
     <v-tabs
       v-model="activeTab"
@@ -184,20 +188,22 @@ onMounted(() => {
 
     <!-- Tracks Tab -->
     <div v-if="activeTab === 'tracks'">
-      <MusicCatalogGrid
-        :items="tracks.map(t => ({ id: t.id, title: t.attributes?.title, artwork_url: t.attributes?.artworkUrl, duration_ms: t.attributes?.durationMs }))"
-        :loading="loading"
-        :title="$t('music.ui.title.track_management', 'Gestion des Pistes')"
-      />
+      <PixelyCard accent="extension" extension="music">
+        <MusicCatalogGrid
+          :items="tracks.map(t => ({ id: t.id, title: t.attributes?.title, artwork_url: t.attributes?.artworkUrl, duration_ms: t.attributes?.durationMs }))"
+          :loading="loading"
+          :title="$t('music.ui.title.track_management', 'Gestion des Pistes')"
+        />
+      </PixelyCard>
     </div>
 
     <!-- Albums Tab -->
     <div v-if="activeTab === 'albums'">
-      <v-card class="pa-4">
+      <PixelyCard accent="extension" extension="music">
         <h3 class="text-subtitle-1 font-weight-bold mb-3">
           {{ $t('music.ui.title.extension_albums', 'Albums de l\'extension') }}
         </h3>
-        <v-list density="compact">
+        <v-list density="compact" v-if="albums.length > 0">
           <v-list-item
             v-for="album in albums"
             :key="album.id"
@@ -205,22 +211,21 @@ onMounted(() => {
             :subtitle="`Année: ${album.attributes?.releaseYear || '—'}`"
           />
         </v-list>
-        <p
-          v-if="albums.length === 0"
-          class="text-medium-emphasis"
-        >
-          {{ $t('music.ui.msg.no_albums_saved', 'Aucun album enregistré.') }}
-        </p>
-      </v-card>
+        <PixelyEmptyState
+          v-else
+          icon="mdi-album"
+          :title="$t('music.ui.msg.no_albums_saved', 'Aucun album enregistré.')"
+        />
+      </PixelyCard>
     </div>
 
     <!-- Artists Tab -->
     <div v-if="activeTab === 'artists'">
-      <v-card class="pa-4">
+      <PixelyCard accent="extension" extension="music">
         <h3 class="text-subtitle-1 font-weight-bold mb-3">
           {{ $t('music.ui.title.artists', 'Artistes') }}
         </h3>
-        <v-list density="compact">
+        <v-list density="compact" v-if="artists.length > 0">
           <v-list-item
             v-for="artist in artists"
             :key="artist.id"
@@ -228,22 +233,21 @@ onMounted(() => {
             :subtitle="artist.attributes?.slug"
           />
         </v-list>
-        <p
-          v-if="artists.length === 0"
-          class="text-medium-emphasis"
-        >
-          {{ $t('music.ui.msg.no_artists_saved', 'Aucun artiste enregistré.') }}
-        </p>
-      </v-card>
+        <PixelyEmptyState
+          v-else
+          icon="mdi-account-music"
+          :title="$t('music.ui.msg.no_artists_saved', 'Aucun artiste enregistré.')"
+        />
+      </PixelyCard>
     </div>
 
     <!-- Genres Tab -->
     <div v-if="activeTab === 'genres'">
-      <v-card class="pa-4">
+      <PixelyCard accent="extension" extension="music">
         <h3 class="text-subtitle-1 font-weight-bold mb-3">
           {{ $t('music.ui.title.music_genres', 'Genres musicaux') }}
         </h3>
-        <v-chip-group>
+        <v-chip-group v-if="genres.length > 0">
           <v-chip
             v-for="genre in genres"
             :key="genre.id"
@@ -252,20 +256,19 @@ onMounted(() => {
             {{ genre.attributes?.name }}
           </v-chip>
         </v-chip-group>
-        <p
-          v-if="genres.length === 0"
-          class="text-medium-emphasis"
-        >
-          {{ $t('music.ui.msg.no_genres_saved', 'Aucun genre enregistré.') }}
-        </p>
-      </v-card>
+        <PixelyEmptyState
+          v-else
+          icon="mdi-tag-outline"
+          :title="$t('music.ui.msg.no_genres_saved', 'Aucun genre enregistré.')"
+        />
+      </PixelyCard>
     </div>
 
     <!-- Users Tab (Specific to Music Extension) -->
     <div v-if="activeTab === 'users'">
-      <v-card>
-        <v-card-title class="d-flex align-center justify-space-between">
-          <span>{{ $t('music.ui.msg.music_extension_user_management', 'Gestion des Utilisateurs de l\'extension Music') }}</span>
+      <PixelyCard accent="extension" extension="music">
+        <div class="d-flex align-center justify-space-between mb-4">
+          <span class="text-subtitle-1 font-weight-bold">{{ $t('music.ui.msg.music_extension_user_management', 'Gestion des Utilisateurs de l\'extension Music') }}</span>
           <v-btn
             color="success"
             size="small"
@@ -274,12 +277,18 @@ onMounted(() => {
           >
             {{ $t('music.ui.action.add_a_user', 'Ajouter un utilisateur') }}
           </v-btn>
-        </v-card-title>
+        </div>
         <v-data-table
           :headers="userHeaders"
           :items="users.map(u => ({ id: u.id, name: u.attributes?.name, email: u.attributes?.email, role: u.attributes?.role, status: u.attributes?.status }))"
           :loading="loading"
         >
+          <template #no-data>
+            <PixelyEmptyState
+              icon="mdi-account-group-outline"
+              title="No users found"
+            />
+          </template>
           <template #item.role="{ item }">
             <v-chip
               size="small"
@@ -314,7 +323,7 @@ onMounted(() => {
             />
           </template>
         </v-data-table>
-      </v-card>
+      </PixelyCard>
     </div>
 
     <!-- User Edit Dialog -->

@@ -7,6 +7,7 @@ import { useRouter } from 'vue-router'
 import AuthCard from '@core/auth/components/AuthCard.vue'
 import { extensionAccents } from '@design-system/tokens/design-tokens'
 import { translate } from '@shared/plugins/i18n'
+import { registrationErrorMessage, type RegistrationErrorBody } from '../utils/registrationError'
 
 const router = useRouter()
 const name = ref('')
@@ -30,12 +31,16 @@ async function handleRegister(): Promise<void> {
       body: JSON.stringify({ name: name.value, email: email.value, password: password.value }),
     })
     if (!res.ok) {
-      const data = await res.json()
-      throw new Error(data.message || 'Erreur lors de l\'inscription.')
+      const body = (await res.json().catch(() => null)) as RegistrationErrorBody | null
+      errorMessage.value = registrationErrorMessage(res.status, body, {
+        generic: translate('music.ui.msg.registration_failed', 'Erreur lors de l\'inscription. Réessayez dans un instant.'),
+        tooManyAttempts: translate('music.ui.msg.registration_too_many', 'Trop de tentatives. Réessayez dans une minute.'),
+      })
+      return
     }
     router.push({ name: 'music.login' })
-  } catch (err: any) {
-    errorMessage.value = err?.message || 'Erreur lors de l\'inscription.'
+  } catch {
+    errorMessage.value = translate('music.ui.msg.registration_failed', 'Erreur lors de l\'inscription. Réessayez dans un instant.')
   } finally {
     loading.value = false
   }

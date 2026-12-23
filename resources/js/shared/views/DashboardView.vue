@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useApi } from '../composables/useApi'
 import { useSettingsStore } from '@core/settings/store/settings.store'
 import { useAuthStore } from '@core/auth/store/auth.store'
-import { PixelyPageHeader, PixelyStatCard } from '@design-system'
+import { PixelyPageHeader, PixelyStatCard, PixelyCard } from '@design-system'
 import { extensionAccents } from '@design-system/tokens/design-tokens'
 import { translate as t } from '@shared/plugins/i18n'
 import { RouterLink } from 'vue-router'
@@ -17,11 +17,42 @@ const activeTab = ref('status')
 
 // Reuse the canonical extension palette so dashboard shortcuts match their public identities.
 const dashboardExtensions = [
-  { name: 'Gallery', icon: 'mdi-image-multiple', color: extensionAccents.light.gallery.primary, to: '/admin/extensions' },
-  { name: 'Blog', icon: 'mdi-text-box-multiple', color: extensionAccents.light.blog.primary, to: '/admin/extensions' },
-  { name: 'Store', icon: 'mdi-cart-outline', color: extensionAccents.light.store.primary, to: '/admin/extensions' },
-  { name: 'Music', icon: 'mdi-music-note', color: extensionAccents.light.music.primary, to: '/pixely-music' },
-  { name: 'Movies', icon: 'mdi-movie-open', color: extensionAccents.light.movies.accent, to: '/pixely-movies' },
+  { name: 'Gallery', icon: 'mdi-image-multiple', logo: '/brand/extensions/gallery/logo-light.svg', to: '/admin/extensions', accentKey: 'gallery' },
+  { name: 'Blog', icon: 'mdi-text-box-multiple', logo: '/brand/extensions/blog/logo-light.svg', to: '/admin/extensions', accentKey: 'blog' },
+  { name: 'Store', icon: 'mdi-cart-outline', logo: '/brand/extensions/store/logo-light.svg', to: '/admin/extensions', accentKey: 'store' },
+  { name: 'Music', icon: 'mdi-music-note', logo: '/brand/extensions/music/logo-light.svg', to: '/pixely-music', accentKey: 'music' },
+  { name: 'Movies', icon: 'mdi-movie-open', logo: '/brand/extensions/movies/logo-light.svg', to: '/pixely-movies', accentKey: 'movies' },
+  { name: 'Converter', icon: 'mdi-file-refresh', logo: '/brand/extensions/media-converter/logo-light.svg', to: '/pixely-converter', accentKey: 'mediaConverter' },
+]
+
+const publicResourceCards = [
+  {
+    name: 'Pixely Movies',
+    description: t('core.home.movies.desc', 'Explorez le cinéma, découvrez des films et composez votre prochaine séance.'),
+    to: '/pixely-movies',
+    logo: '/brand/extensions/movies/logo-light.svg',
+    icon: 'mdi-movie-open',
+    accentKey: 'movies',
+    category: t('core.home.movies.category', 'Cinéma & découvertes'),
+  },
+  {
+    name: 'Pixely Music',
+    description: t('core.home.music.desc', 'Écoutez, explorez de nouveaux artistes et retrouvez vos titres favoris.'),
+    to: '/pixely-music',
+    logo: '/brand/extensions/music/logo-light.svg',
+    icon: 'mdi-music-note',
+    accentKey: 'music',
+    category: t('core.home.music.category', 'Musique & playlists'),
+  },
+  {
+    name: 'Pixely Converter',
+    description: t('core.home.converter.desc', 'Convertissez et téléchargez vos médias en MP3 ou MP4 instantanément.'),
+    to: '/pixely-converter',
+    logo: '/brand/extensions/media-converter/logo-light.svg',
+    icon: 'mdi-file-refresh',
+    accentKey: 'mediaConverter',
+    category: t('core.home.converter.category', 'Multimédia & conversion'),
+  },
 ]
 
 function openCardDetails(tab: string): void {
@@ -135,7 +166,7 @@ onMounted(() => {
       </v-col>
     </v-row>
 
-    <!-- These shortcuts carry each extension's accent into the administration dashboard. -->
+    <!-- These shortcuts carry each extension's accent and official logo into the administration dashboard. -->
     <section
       class="dashboard-extensions mb-6"
       aria-labelledby="dashboard-extensions-title"
@@ -162,20 +193,115 @@ onMounted(() => {
         </v-btn>
       </div>
       <div class="dashboard-extensions__grid">
-        <RouterLink
+        <PixelyCard
           v-for="extension in dashboardExtensions"
           :key="extension.name"
-          :to="extension.to"
-          class="dashboard-extensions__item"
-          :style="{ '--extension-color': extension.color }"
+          accent="extension"
+          :extension="extension.accentKey"
+          class="dashboard-extensions__card-wrapper pa-0"
         >
-          <span class="dashboard-extensions__icon"><v-icon
-            :icon="extension.icon"
-            size="23"
-          /></span>
-          <span>{{ extension.name }}</span>
-        </RouterLink>
+          <RouterLink
+            :to="extension.to"
+            class="dashboard-extensions__item"
+          >
+            <span class="dashboard-extensions__logo-wrap">
+              <img
+                :src="extension.logo"
+                :alt="extension.name"
+                class="dashboard-extensions__logo"
+                @error="(e: Event) => { const el = e.target as HTMLElement; el.style.display = 'none'; const icon = el.nextElementSibling as HTMLElement; if (icon) icon.style.display = 'grid'; }"
+              >
+              <v-icon
+                :icon="extension.icon"
+                size="23"
+                class="dashboard-extensions__fallback-icon"
+                style="display: none;"
+              />
+            </span>
+            <div class="d-flex flex-column">
+              <span class="font-weight-bold text-body-2 text-dark">{{ extension.name }}</span>
+              <span class="text-caption text-medium-emphasis">Module v2</span>
+            </div>
+          </RouterLink>
+        </PixelyCard>
       </div>
+    </section>
+
+    <!-- Public Resource Preview Cards Harmonized with PixelyCard -->
+    <section
+      class="dashboard-resources mb-6"
+      aria-labelledby="dashboard-resources-title"
+    >
+      <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-3">
+        <div>
+          <h2
+            id="dashboard-resources-title"
+            class="text-h6 font-weight-bold"
+          >
+            {{ t('core.dashboard.title.public_universes', 'Univers publics Pixely') }}
+          </h2>
+          <p class="text-body-2 text-medium-emphasis mb-0">
+            {{ t('core.dashboard.subtitle.public_universes', 'Prévisualisez et accédez directement aux expériences publiques de la plateforme.') }}
+          </p>
+        </div>
+      </div>
+
+      <v-row>
+        <v-col
+          v-for="resource in publicResourceCards"
+          :key="resource.name"
+          cols="12"
+          md="4"
+        >
+          <PixelyCard
+            accent="extension"
+            :extension="resource.accentKey"
+            class="h-100 d-flex flex-column justify-space-between"
+          >
+            <div>
+              <div class="d-flex align-center justify-space-between mb-3">
+                <span class="dashboard-resources__logo-container">
+                  <img
+                    :src="resource.logo"
+                    :alt="resource.name"
+                    class="dashboard-resources__logo"
+                    @error="(e: Event) => { const el = e.target as HTMLElement; el.style.display = 'none'; }"
+                  >
+                </span>
+                <v-chip
+                  size="small"
+                  variant="tonal"
+                  color="primary"
+                >
+                  {{ resource.category }}
+                </v-chip>
+              </div>
+              <h3 class="text-subtitle-1 font-weight-bold mb-2">
+                {{ resource.name }}
+              </h3>
+              <p class="text-body-2 text-medium-emphasis mb-4">
+                {{ resource.description }}
+              </p>
+            </div>
+
+            <div class="pt-2 border-t d-flex align-center justify-space-between">
+              <span class="text-caption text-success d-flex align-center ga-1">
+                <i style="width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--v-theme-success)); display: inline-block;" />
+                {{ t('core.dashboard.status.online', 'En ligne') }}
+              </span>
+              <v-btn
+                :to="resource.to"
+                variant="tonal"
+                color="primary"
+                size="small"
+                append-icon="mdi-arrow-top-right"
+              >
+                {{ t('core.home.card.visit', 'Visiter') }}
+              </v-btn>
+            </div>
+          </PixelyCard>
+        </v-col>
+      </v-row>
     </section>
 
     <!-- Quick Management & Overview Section -->
@@ -184,12 +310,7 @@ onMounted(() => {
         cols="12"
         md="8"
       >
-        <v-card
-          class="pa-6"
-          elevation="0"
-          border
-          rounded="lg"
-        >
+        <PixelyCard accent="core">
           <div class="d-flex align-center justify-space-between mb-3">
             <div>
               <span class="text-caption text-uppercase text-primary font-weight-bold tracking-wider">{{ t('core.dashboard.label.welcome', 'Welcome') }}</span>
@@ -206,7 +327,7 @@ onMounted(() => {
               {{ t('core.dashboard.status.operational', 'Operational') }}
             </v-chip>
           </div>
-          <v-card-text class="px-0 py-1 text-body-2 text-medium-emphasis">
+          <div class="px-0 py-1 text-body-2 text-medium-emphasis">
             <p class="mb-3">
               {{ t('core.dashboard.msg.intro', 'Pixely Platform provides a modular enterprise architecture combining a robust Laravel 13 backend with a modern Vue 3 / Vuetify administration interface. Use the sidebar navigation or command palette (Ctrl+K) to access administration modules. Click any stat card above to inspect live system diagnostics.') }}
             </p>
@@ -252,24 +373,19 @@ onMounted(() => {
                 {{ t('core.gallery.action.gallery_manager', 'Gallery Manager') }}
               </v-btn>
             </div>
-          </v-card-text>
-        </v-card>
+          </div>
+        </PixelyCard>
       </v-col>
 
       <v-col
         cols="12"
         md="4"
       >
-        <v-card
-          class="pa-6"
-          elevation="0"
-          border
-          rounded="lg"
-        >
+        <PixelyCard accent="core">
           <div class="text-caption text-uppercase text-medium-emphasis font-weight-bold mb-3">
             {{ t('core.dashboard.title.system_info', 'System Information') }}
           </div>
-          <v-card-text class="px-0 py-0">
+          <div class="px-0 py-0">
             <div class="d-flex justify-space-between align-center py-2.5 border-b">
               <span class="text-medium-emphasis text-body-2">{{ t('core.dashboard.label.architecture', 'Architecture') }}</span>
               <span class="font-weight-medium text-body-2">{{ t('core.dashboard.value.modular_core', 'Modular Core + Extensions') }}</span>
@@ -291,8 +407,8 @@ onMounted(() => {
                 >RBAC + Guards</abbr>
               </span>
             </div>
-          </v-card-text>
-        </v-card>
+          </div>
+        </PixelyCard>
       </v-col>
     </v-row>
 
@@ -316,6 +432,7 @@ onMounted(() => {
             </div>
             <v-btn
               icon="mdi-close"
+              :aria-label="t('core.common.action.close', 'Close')"
               variant="text"
               size="small"
               @click="detailsDialog = false"
@@ -723,8 +840,17 @@ onMounted(() => {
 /* Keep the brand shortcuts compact and usable across dashboard breakpoints. */
 .dashboard-extensions__grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.75rem;
+}
+
+.dashboard-extensions__card-wrapper {
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.dashboard-extensions__card-wrapper:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgb(16 27 58 / 9%);
 }
 
 .dashboard-extensions__item {
@@ -733,32 +859,47 @@ onMounted(() => {
   align-items: center;
   gap: 0.8rem;
   padding: 0.85rem;
-  border: 1px solid #e4e6ef;
-  border-radius: 0.85rem;
   color: #101b3a;
-  background: #fff;
-  font-weight: 650;
   text-decoration: none;
-  transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
-.dashboard-extensions__item:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgb(16 27 58 / 9%);
-}
-
-.dashboard-extensions__icon {
-  display: grid;
+.dashboard-extensions__logo-wrap {
+  display: flex;
   width: 42px;
   height: 42px;
   flex: 0 0 auto;
-  place-items: center;
+  align-items: center;
+  justify-content: center;
   border-radius: 12px;
-  color: var(--extension-color);
-  background: color-mix(in srgb, var(--extension-color) 12%, white);
+  background: rgba(var(--v-theme-surface-variant), 0.5);
+  padding: 4px;
 }
 
-@media (max-width: 700px) {
+.dashboard-extensions__logo {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.dashboard-resources__logo-container {
+  display: flex;
+  height: 36px;
+  align-items: center;
+}
+
+.dashboard-resources__logo {
+  max-width: 120px;
+  max-height: 32px;
+  object-fit: contain;
+  display: block;
+}
+
+@media (max-width: 1024px) {
+  .dashboard-extensions__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
   .dashboard-extensions__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 

@@ -24,7 +24,9 @@ export function createRouteGuard(router: Router) {
       : false
 
     if (requiresAuth && !authStore.user) {
-      return { name: 'login' }
+      // A zone with its own sign-in page (e.g. Pixely Music) can name it in `meta.loginRoute`.
+      const loginRoute = typeof to.meta.loginRoute === 'string' ? to.meta.loginRoute : 'login'
+      return { name: loginRoute }
     }
 
     if (isAdminDestination && authStore.user && !hasAdminAccess) {

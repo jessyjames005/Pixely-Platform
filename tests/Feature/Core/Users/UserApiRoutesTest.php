@@ -23,7 +23,7 @@ it('requires authentication to access user resources', function () use ($jsonApi
 });
 
 it('lists paginated user resources with only allowlisted attributes', function () use ($jsonApiHeaders) {
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(apiAdminUser());
     User::factory()->count(3)->create();
 
     $response = $this->json('GET', '/api/v1/users?page[size]=2', [], $jsonApiHeaders);
@@ -44,7 +44,7 @@ it('lists paginated user resources with only allowlisted attributes', function (
 });
 
 it('creates users from a JSON:API document without exposing their password', function () use ($jsonApiHeaders) {
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(apiAdminUser());
 
     $response = $this->json('POST', '/api/v1/users', [
         'data' => [
@@ -70,7 +70,7 @@ it('creates users from a JSON:API document without exposing their password', fun
 });
 
 it('returns canonical errors for duplicate email and mismatched resource type', function () use ($jsonApiHeaders) {
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(apiAdminUser());
     User::factory()->create(['email' => 'jane@example.com']);
 
     $this->json('POST', '/api/v1/users', [
@@ -92,7 +92,7 @@ it('returns canonical errors for duplicate email and mismatched resource type', 
 });
 
 it('reads and updates one user without changing a missing password', function () use ($jsonApiHeaders) {
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(apiAdminUser());
     $user = User::factory()->create(['name' => 'Old Name', 'password' => 'old-password']);
     $passwordHash = $user->password;
 
@@ -116,7 +116,7 @@ it('reads and updates one user without changing a missing password', function ()
 });
 
 it('deletes other users and prevents self-deletion using JSON:API errors', function () use ($jsonApiHeaders) {
-    $currentUser = User::factory()->create();
+    $currentUser = apiAdminUser();
     $this->actingAs($currentUser);
     $otherUser = User::factory()->create();
 
@@ -130,7 +130,7 @@ it('deletes other users and prevents self-deletion using JSON:API errors', funct
 });
 
 it('enforces JSON:API media types for user resources', function () use ($jsonApiHeaders) {
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(apiAdminUser());
 
     $this->json('GET', '/api/v1/users', [], ['Accept' => 'application/json'])
         ->assertNotAcceptable()

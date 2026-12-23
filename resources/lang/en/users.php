@@ -30,6 +30,7 @@ return [
         'new_password_label' => 'New password (optional)',
         'name_required' => 'Name is required',
         'email_required' => 'Email is required',
+        'email_invalid' => 'Enter a valid email address',
         'password_required' => 'Password is required',
     ],
 ];
