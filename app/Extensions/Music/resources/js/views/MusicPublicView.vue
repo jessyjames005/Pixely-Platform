@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MusicCharts, { type ChartEntry } from '../components/MusicCharts.vue'
 import { onMounted, onUnmounted, ref, computed, watch, nextTick, reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { translate as t } from '@shared/plugins/i18n'
@@ -81,7 +82,7 @@ const route = useRoute()
 const authStore = useAuthStore()
 const engagementStore = useEngagementStore()
 
-const activeTab = ref<'videos' | 'musics'>('videos')
+const activeTab = ref<'videos' | 'musics' | 'albums' | 'top'>('videos')
 // The "Musiques" tab lists the site's own library: shown only when it has content.
 const hasLocalLibrary = ref(false)
 const selectedCategory = ref<CategoryItem | null>(null)
@@ -170,7 +171,7 @@ const baseList = computed(() => {
   if (selectedCategory.value && selectedCategory.value.tracks) {
     return selectedCategory.value.tracks
   }
-  return activeTab.value === 'videos' ? videos.value : tracks.value
+  return activeTab.value === 'musics' ? tracks.value : videos.value
 })
 
 const activeQueue = computed(() => {
@@ -1028,6 +1029,15 @@ watch(() => authStore.user, (user) => {
   if (user) void mediaConversion.probe()
 })
 
+// A chart entry is only a name: find it on YouTube, and start it for a single track.
+async function openChartEntry(entry: ChartEntry, play: boolean): Promise<void> {
+  searchQuery.value = `${entry.artist} ${entry.title}`
+  await searchYouTube()
+  const results = selectedCategory.value?.isSearch ? selectedCategory.value.tracks : []
+  const first = results?.[0]
+  if (play && first) playFromDetail(first)
+}
+
 async function loadCapabilities(): Promise<void> {
   try {
     const res = await fetch('/api/v1/public/music/capabilities', { headers: { Accept: 'application/json' } })
@@ -1142,6 +1152,20 @@ onUnmounted(() => {
             @click="activeTab = 'musics'; closeCategory()"
           >
             {{ $t('music.ui.action.music', 'Musiques') }}
+          </button>
+          <button
+            class="zm-nav-tab"
+            :class="{ active: activeTab === 'albums' && !selectedCategory }"
+            @click="activeTab = 'albums'; closeCategory()"
+          >
+            {{ $t('music.ui.action.albums', 'Albums') }}
+          </button>
+          <button
+            class="zm-nav-tab"
+            :class="{ active: activeTab === 'top' && !selectedCategory }"
+            @click="activeTab = 'top'; closeCategory()"
+          >
+            {{ $t('music.ui.action.top_50', 'Top 50') }}
           </button>
         </div>
       </template>
@@ -1500,6 +1524,18 @@ onUnmounted(() => {
 
         <!-- Home Categories & Grid View -->
         <div v-else>
+          <MusicCharts
+            v-if="activeTab === 'albums'"
+            key="albums"
+            type="albums"
+            @pick="openChartEntry($event, false)"
+          />
+          <MusicCharts
+            v-if="activeTab === 'top'"
+            key="top"
+            type="tracks"
+            @pick="openChartEntry($event, true)"
+          />
           <template v-if="activeTab === 'videos'">
             <section
               v-for="section in displaySections"
@@ -1599,7 +1635,7 @@ onUnmounted(() => {
             </section>
           </template>
           <div
-            v-if="activeTab !== 'videos'"
+            v-if="activeTab === 'musics'"
             class="zm-empty"
           >
             {{ $t('music.ui.msg.the_music_catalogue_is_coming_soon', 'Le catalogue Musiques arrive bientôt.') }}

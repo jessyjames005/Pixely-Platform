@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'top_albums' => 'Top 50 albums',
+        'top_tracks' => 'Top 50 titres',
+        'chart_year' => 'Année',
+        'chart_now' => 'En ce moment',
         'my_playlists' => 'Mes playlists',
         'sign_in_to_pixely_music' => 'Connexion à Pixely Music',
         'now_playing' => 'En lecture',
@@ -16,6 +20,11 @@ return [
         'delete_user' => 'Supprimer l\'utilisateur',
     ],
     'msg' => [
+        'chart_source_now' => 'Source : Apple Music, les plus écoutés en France.',
+        'chart_source_year' => 'Source : Last.fm, titres populaires portant le tag de cette année (mondial, pas un classement d’époque).',
+        'chart_loading' => 'Chargement du classement…',
+        'chart_year_unavailable' => 'Le filtre par année n’est pas configuré sur ce site.',
+        'chart_failed' => 'Classement indisponible pour le moment.',
         'search_results_for' => 'Résultats pour « :query »',
         'search_filters' => 'Filtrer les résultats',
         'search_filter_all' => 'Tout',
@@ -114,6 +123,9 @@ return [
         ],
     ],
     'action' => [
+        'albums' => 'Albums',
+        'top_50' => 'Top 50',
+        'chart_retry' => 'Réessayer',
         'convert_current_song' => 'Convertir la chanson en cours',
         'add_favorite' => 'Ajouter aux favoris',
         'remove_favorite' => 'Retirer des favoris',
