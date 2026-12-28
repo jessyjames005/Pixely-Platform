@@ -344,6 +344,37 @@ final class YouTubeImportService
     }
 
     /**
+     * Video ids matching a query, in relevance order (embeddable videos only, as the
+     * site plays them in the YouTube player). Details come from videos.list.
+     *
+     * @return list<string>
+     *
+     * @throws RuntimeException when the YouTube search request fails
+     */
+    public function searchVideoIds(string $query, int $maxResults = 25): array
+    {
+        $response = $this->client()->get('https://www.googleapis.com/youtube/v3/search', [
+            'part' => 'snippet',
+            'q' => $query,
+            'type' => 'video',
+            'videoEmbeddable' => 'true',
+            'regionCode' => (string) config('services.youtube.region', 'FR'),
+            'maxResults' => $maxResults,
+            'key' => $this->apiKey(),
+        ]);
+
+        if ($response->failed()) {
+            throw new RuntimeException('YouTube search request failed: ' . $response->status());
+        }
+
+        return collect($response->json('items', []))
+            ->map(static fn (array $item): ?string => $item['id']['videoId'] ?? null)
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    /**
      * Build the HTTP client used for YouTube API calls (short timeout, JSON).
      */
     private function client(): PendingRequest

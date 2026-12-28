@@ -70,7 +70,7 @@ export const themes = {
 export const extensionAccents = {
   light: {
     movies: { primary: '#032541', accent: '#01b4e4', secondary: '#90cea1' },
-    music: { primary: '#168A58', accent: '#2FAF78', secondary: '#6D8D7D' },
+    music: { primary: '#0E7C86', accent: '#1AA6B7', secondary: '#6B8F96' },
     gallery: { primary: '#be123c', accent: '#e11d48', secondary: '#fb7185' },
     mediaConverter: { primary: '#e11d48', accent: '#fb7185', secondary: '#fda4af' },
     blog: { primary: '#08b9f2', accent: '#22d3ee', secondary: '#67e8f9' },
@@ -78,7 +78,7 @@ export const extensionAccents = {
   },
   dark: {
     movies: { primary: '#0d3b66', accent: '#38bdf8', secondary: '#86efac' },
-    music: { primary: '#53C98F', accent: '#8BE3B0', secondary: '#A4B5D6' },
+    music: { primary: '#35C4C4', accent: '#7DE3E3', secondary: '#9BB7C4' },
     gallery: { primary: '#e11d48', accent: '#fb7185', secondary: '#fda4af' },
     mediaConverter: { primary: '#fb7185', accent: '#fda4af', secondary: '#fecdd3' },
     blog: { primary: '#38bdf8', accent: '#7dd3fc', secondary: '#bae6fd' },

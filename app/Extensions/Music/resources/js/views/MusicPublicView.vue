@@ -34,6 +34,8 @@ interface TrackItem {
   duration_ms?: number | null
   // Set on tracks listed from a personal playlist (needed to remove them).
   playlist_item_id?: number
+  // Search results: "song" (audio-first track) or "video", like YouTube Music's sections.
+  kind?: 'song' | 'video' | null
 }
 
 interface CategoryItem {
@@ -48,6 +50,8 @@ interface CategoryItem {
   tracks?: TrackItem[]
   // Set on cards that stand for one of the listener's own playlists.
   personalPlaylistId?: number
+  // Set on the pseudo-playlist that lists the results of a search.
+  isSearch?: boolean
 }
 
 interface SectionItem {
@@ -78,6 +82,8 @@ const authStore = useAuthStore()
 const engagementStore = useEngagementStore()
 
 const activeTab = ref<'videos' | 'musics'>('videos')
+// The "Musiques" tab lists the site's own library: shown only when it has content.
+const hasLocalLibrary = ref(false)
 const selectedCategory = ref<CategoryItem | null>(null)
 const tracks = ref<TrackItem[]>([])
 const videos = ref<TrackItem[]>([])
@@ -99,7 +105,6 @@ const youtubeProviderUnavailable = ref(false)
 const providerNotice = computed<ProviderNotice | null>(() =>
   lyricsProviderNotice.value ?? (youtubeProviderUnavailable.value ? 'youtube_unavailable' : null),
 )
-const searchLoading = ref(false)
 const categoryLoading = ref(false)
 const categoryLoadFailed = ref(false)
 let categoryRequestId = 0
@@ -172,8 +177,24 @@ const activeQueue = computed(() => {
   return queue.value.length ? queue.value : baseList.value
 })
 
-const selectedCategoryTotal = computed(() => {
+// What the detail page lists: the whole playlist, or the search results of the chosen filter.
+const displayedTracks = computed<TrackItem[]>(() => {
   const list = selectedCategory.value?.tracks ?? []
+  if (!selectedCategory.value?.isSearch || searchFilter.value === 'all') return list
+  return list.filter((item) => (item.kind ?? 'video') === searchFilter.value)
+})
+
+const searchCounts = computed(() => {
+  const list = selectedCategory.value?.tracks ?? []
+  return {
+    all: list.length,
+    song: list.filter((item) => item.kind === 'song').length,
+    video: list.filter((item) => (item.kind ?? 'video') === 'video').length,
+  }
+})
+
+const selectedCategoryTotal = computed(() => {
+  const list = displayedTracks.value
   const totalMs = list.reduce((acc, t) => acc + (t.duration_ms || 0), 0)
   const m = Math.floor(totalMs / 60000)
   const s = Math.floor((totalMs % 60000) / 1000)
@@ -253,7 +274,7 @@ async function fetchSections(): Promise<void> {
 
     const data = await res.json()
     const list = (data.data ?? data) as Array<Record<string, unknown>>
-    const palette = ['#ff4d4d', '#00d26a', '#7c3aed', '#f59e0b', '#ec4899', '#1e90ff', '#10b981', '#ef4444']
+    const palette = ['#ff4d4d', '#14b8c4', '#7c3aed', '#f59e0b', '#ec4899', '#1e90ff', '#0e7c86', '#ef4444']
     sections.value = list.map((s, sIdx) => {
       const items = ((s as any).playlists ?? []) as Array<Record<string, unknown>>
       return {
@@ -446,43 +467,60 @@ function stopProgressTimer(): void {
   }
 }
 
+// Search results are shown like a playlist page (same rows, menus and queue), without
+// touching the default hitlist: closing the results brings the hitlist back as it was.
+type SearchFilter = 'all' | 'song' | 'video'
+const searchFilter = ref<SearchFilter>('all')
+
 async function searchYouTube(): Promise<void> {
-  if (!searchQuery.value.trim()) {
-    await fetchData()
+  const query = searchQuery.value.trim()
+  if (!query) {
+    if (selectedCategory.value?.isSearch) closeCategory()
     return
   }
 
-  const targetList = activeTab.value === 'videos' ? videos : tracks
   const requestId = ++searchRequestId
-  targetList.value = []
-  searchLoading.value = true
+  categoryRequestId += 1
+  searchFilter.value = 'all'
+  selectedCategory.value = {
+    id: 'search',
+    title: t('music.ui.msg.search_results_for', 'Résultats pour « :query »', { query }),
+    subtitle: '',
+    description: '',
+    color: '#212121',
+    image: '',
+    tracks: [],
+    isSearch: true,
+    searchQuery: query,
+  }
+  categoryLoading.value = true
+  categoryLoadFailed.value = false
+
   try {
-    const res = await fetch('/api/v1/public/music/youtube-search?q=' + encodeURIComponent(searchQuery.value))
+    const res = await fetch('/api/v1/public/music/youtube-search?q=' + encodeURIComponent(query))
+    // A slow answer to an earlier query must not replace the current results.
+    if (requestId !== searchRequestId) return
+
     if (!res.ok) {
-      if (requestId === searchRequestId) {
-        markYouTubeProviderFailure()
-      }
+      categoryLoadFailed.value = true
+      markYouTubeProviderFailure()
       return
     }
 
     const data = await res.json()
     const items = (data.data ?? data) as TrackItem[]
-    // A slow response from an earlier query must not replace the current results.
-    if (requestId !== searchRequestId) return
     clearYouTubeProviderNotice()
-    for (const t of items) {
-      checkLyricsAvailability(t)
+    for (const item of items) {
+      checkLyricsAvailability(item)
     }
-    targetList.value = items
+    if (selectedCategory.value?.isSearch) selectedCategory.value.tracks = items
   } catch {
     if (requestId === searchRequestId) {
-      targetList.value = []
+      categoryLoadFailed.value = true
       markYouTubeProviderFailure()
     }
   } finally {
-    if (requestId === searchRequestId) {
-      searchLoading.value = false
-    }
+    if (requestId === searchRequestId) categoryLoading.value = false
   }
 }
 
@@ -528,6 +566,17 @@ async function toggleFavorite(track: TrackItem | null | undefined): Promise<void
     const meta = await resolveMeta(track)
     await engagementStore.addFavorite('music.track', String(track.id), buildFavoriteMetadata(track, meta))
   }
+}
+
+// Search results queue up like on YouTube Music: playing one continues with the next result.
+function playFromDetail(track: TrackItem): void {
+  if (selectedCategory.value?.isSearch) queue.value = displayedTracks.value.slice()
+  selectTrack(track)
+}
+
+function playAllFromDetail(): void {
+  const first = displayedTracks.value[0]
+  if (first) playFromDetail(first)
 }
 
 // Plays are kept in the listener's history (best effort, one entry per started track).
@@ -736,6 +785,10 @@ async function openCategory(cat: CategoryItem): Promise<void> {
 }
 
 function closeCategory(): void {
+  if (selectedCategory.value?.isSearch) {
+    searchRequestId += 1
+    searchQuery.value = ''
+  }
   categoryRequestId += 1
   categoryLoading.value = false
   categoryLoadFailed.value = false
@@ -746,6 +799,10 @@ function visiblePlaylists(section: SectionItem): CategoryItem[] {
   if (expandedSectionId.value === section.id) return section.playlists
   return section.playlists.slice(0, 5)
 }
+
+watch(searchQuery, (query) => {
+  if (!query.trim() && selectedCategory.value?.isSearch) closeCategory()
+})
 
 watch(currentTrack, (track) => {
   if (!track?.youtube_video_id) destroyPlayer()
@@ -971,6 +1028,18 @@ watch(() => authStore.user, (user) => {
   if (user) void mediaConversion.probe()
 })
 
+async function loadCapabilities(): Promise<void> {
+  try {
+    const res = await fetch('/api/v1/public/music/capabilities', { headers: { Accept: 'application/json' } })
+    const data = res.ok ? await res.json() : null
+    hasLocalLibrary.value = data?.data?.local_library === true
+  } catch {
+    hasLocalLibrary.value = false
+  }
+  // Never leave the visitor on a tab that is not offered.
+  if (!hasLocalLibrary.value && activeTab.value === 'musics') activeTab.value = 'videos'
+}
+
 // Deep links used by the account space: ?play=<videoId> plays a track,
 // ?playlist=<id> plays one of the listener's own playlists.
 async function handleDeepLink(): Promise<void> {
@@ -1018,6 +1087,7 @@ onMounted(async () => {
     void mediaConversion.probe()
     void personalPlaylists.load().catch(() => { /* the section simply stays hidden */ })
   }
+  void loadCapabilities()
   await loadYouTubeAPI()
   await fetchData()
   await handleDeepLink()
@@ -1066,6 +1136,7 @@ onUnmounted(() => {
             {{ $t('music.ui.action.videos', 'Vidéos') }}
           </button>
           <button
+            v-if="hasLocalLibrary"
             class="zm-nav-tab"
             :class="{ active: activeTab === 'musics' && !selectedCategory }"
             @click="activeTab = 'musics'; closeCategory()"
@@ -1222,6 +1293,7 @@ onUnmounted(() => {
         >
           <div class="zm-playlist-header">
             <div
+              v-if="!selectedCategory.isSearch"
               class="zm-playlist-cover"
               :style="{ backgroundImage: `url('${selectedCategory.image}')` }"
             />
@@ -1235,9 +1307,31 @@ onUnmounted(() => {
               <h2 class="zm-playlist-title">
                 {{ decodeHtml(selectedCategory.title) }}
               </h2>
-              <p class="zm-playlist-desc">
+              <p
+                v-if="!selectedCategory.isSearch"
+                class="zm-playlist-desc"
+              >
                 {{ decodeHtml(selectedCategory.description) }}
               </p>
+              <div
+                v-else
+                class="zm-search-filters"
+                role="group"
+                :aria-label="$t('music.ui.msg.search_filters', 'Filtrer les résultats')"
+              >
+                <button
+                  v-for="option in ([['all', 'search_filter_all', 'Tout'], ['song', 'search_filter_songs', 'Titres'], ['video', 'search_filter_videos', 'Vidéos']] as const)"
+                  :key="option[0]"
+                  type="button"
+                  class="zm-search-chip"
+                  :class="{ active: searchFilter === option[0] }"
+                  :aria-pressed="searchFilter === option[0]"
+                  :data-testid="`search-filter-${option[0]}`"
+                  @click="searchFilter = option[0]"
+                >
+                  {{ $t(`music.ui.msg.${option[1]}`, option[2]) }} · {{ searchCounts[option[0]] }}
+                </button>
+              </div>
               <div class="zm-playlist-stats">
                 <span>{{ $t('music.ui.msg.count_tracks', ':count titres', { count: selectedCategoryTotal.count }) }}</span>
                 <span>•</span>
@@ -1247,7 +1341,7 @@ onUnmounted(() => {
                 <v-btn
                   color="#ffffff"
                   class="zm-play-all-btn text-black"
-                  @click="selectedCategory.tracks?.length && selectTrack(selectedCategory.tracks[0])"
+                  @click="playAllFromDetail"
                 >
                   <v-icon left>
                     mdi-play
@@ -1257,7 +1351,7 @@ onUnmounted(() => {
                   v-if="authStore.user"
                   variant="outlined"
                   class="zm-action-btn"
-                  @click="selectedCategory.tracks?.forEach(t => addToQueue(t))"
+                  @click="displayedTracks.forEach(t => addToQueue(t))"
                 >
                   <v-icon left>
                     mdi-plus
@@ -1282,20 +1376,26 @@ onUnmounted(() => {
             class="zm-empty"
             role="status"
           >
-            {{ t('music.music.msg.youtube_playlist_loading', 'Loading playlist…') }}
+            {{ selectedCategory.isSearch
+              ? t('music.music.msg.youtube_search_loading', 'Recherche en cours…')
+              : t('music.music.msg.youtube_playlist_loading', 'Loading playlist…') }}
           </div>
           <div
             v-else-if="categoryLoadFailed"
             class="zm-empty"
             role="alert"
           >
-            {{ t('music.music.msg.youtube_playlist_unavailable', 'This playlist could not be loaded right now.') }}
+            {{ selectedCategory.isSearch
+              ? t('music.ui.msg.search_failed', 'La recherche est indisponible pour le moment. Réessayez dans un instant.')
+              : t('music.music.msg.youtube_playlist_unavailable', 'This playlist could not be loaded right now.') }}
           </div>
           <div
-            v-else-if="!selectedCategory.tracks?.length"
+            v-else-if="!displayedTracks.length"
             class="zm-empty"
           >
-            {{ t('music.music.msg.youtube_playlist_empty', 'This playlist has no tracks.') }}
+            {{ selectedCategory.isSearch
+              ? t('music.ui.msg.search_no_results', 'Aucun résultat pour « :query ».', { query: selectedCategory.searchQuery ?? '' })
+              : t('music.music.msg.youtube_playlist_empty', 'This playlist has no tracks.') }}
           </div>
           <div
             v-else
@@ -1309,11 +1409,11 @@ onUnmounted(() => {
               <span class="col-action">{{ $t('music.ui.msg.actions', 'Actions') }}</span>
             </div>
             <div
-              v-for="(track, idx) in selectedCategory.tracks"
+              v-for="(track, idx) in displayedTracks"
               :key="track.id"
               class="zm-table-row"
               :class="{ 'active': currentTrack?.id === track.id }"
-              @click="selectTrack(track)"
+              @click="playFromDetail(track)"
             >
               <span class="col-num">{{ idx + 1 }}</span>
               <span class="col-title">
@@ -1463,13 +1563,6 @@ onUnmounted(() => {
                 <h2 class="zm-section-title">
                   {{ $t('music.ui.title.top_charts', 'Top Charts') }}
                 </h2>
-              </div>
-              <div
-                v-if="searchLoading"
-                class="zm-empty"
-                role="status"
-              >
-                {{ t('music.music.msg.youtube_search_loading', 'Searching YouTube Music…') }}
               </div>
               <div class="zm-small-cards-grid top-charts-grid">
                 <div
@@ -2793,6 +2886,41 @@ onUnmounted(() => {
   color: #9ca3af;
   font-size: 0.875rem;
 }
+/* Search results: filter chips under the title */
+.zm-search-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.zm-search-chip {
+  padding: 6px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #374151;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.zm-search-chip:hover {
+  background: #f3f4f6;
+}
+
+.zm-search-chip.active {
+  border-color: var(--music-accent);
+  background: var(--music-accent);
+  color: #ffffff;
+}
+
+.zm-search-chip:focus-visible {
+  outline: 2px solid var(--music-accent);
+  outline-offset: 2px;
+}
+
 /* Footer convert button: tiny percentage inside the ring */
 .zm-convert-percent {
   color: #ffffff;
@@ -3053,6 +3181,21 @@ onUnmounted(() => {
 .zm-dark .zm-playlist-cover {
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.zm-dark .zm-search-chip {
+  border-color: transparent;
+  background: var(--ytm-hover);
+  color: var(--ytm-text);
+}
+
+.zm-dark .zm-search-chip:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.zm-dark .zm-search-chip.active {
+  background: #ffffff;
+  color: var(--ytm-bg);
 }
 
 .zm-dark .zm-playlist-title {

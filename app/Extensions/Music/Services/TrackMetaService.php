@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Extensions\Music\Services;
 
 use App\Extensions\Music\Models\TrackMeta;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -54,6 +55,63 @@ final class TrackMetaService
         }
 
         return $known;
+    }
+
+    /**
+     * Searches YouTube and returns clean, ready-to-play results (title, artist,
+     * duration, year, song/video kind) in relevance order.
+     *
+     * The YouTube search call costs a lot of quota, so every query is cached for
+     * a few hours and only successful, non-empty answers are kept.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function search(string $query, int $limit = 25): array
+    {
+        $query = trim(preg_replace('/\s+/u', ' ', $query) ?? $query);
+        $query = mb_substr($query, 0, 100);
+
+        if ($query === '') {
+            return [];
+        }
+
+        $key = 'music:search:v1:'.md5(mb_strtolower($query)).':'.$limit;
+        $cached = Cache::get($key);
+
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        $ids = $this->youtube->searchVideoIds($query, $limit);
+        $metas = $this->resolve($ids);
+        $results = [];
+
+        foreach ($ids as $id) {
+            if (! isset($metas[$id])) {
+                continue;
+            }
+
+            $meta = $metas[$id];
+            $results[] = [
+                'id' => $id,
+                'title' => $meta->title,
+                'artist' => ['name' => $meta->artist ?? ''],
+                'artwork_url' => $meta->artwork_url,
+                'source_type' => 'youtube',
+                'youtube_video_id' => $id,
+                'duration_ms' => $meta->duration_ms,
+                'release_year' => $meta->release_year,
+                'year_source' => $meta->year_source,
+                // Rows resolved before the kind existed are classified from what we stored.
+                'kind' => $meta->kind ?? TrackKindClassifier::classify(null, $meta->duration_ms, $meta->title, false),
+            ];
+        }
+
+        if ($results !== []) {
+            Cache::put($key, $results, 6 * 3600);
+        }
+
+        return $results;
     }
 
     public static function isVideoId(string $value): bool
@@ -106,15 +164,22 @@ final class TrackMetaService
             }
 
             $publishedYear = isset($snippet['publishedAt']) ? (int) substr((string) $snippet['publishedAt'], 0, 4) : 0;
+            $durationMs = isset($video['contentDetails']['duration'])
+                ? self::parseIsoDuration((string) $video['contentDetails']['duration'])
+                : null;
 
             $created[(string) $id] = TrackMeta::query()->updateOrCreate(
                 ['youtube_video_id' => (string) $id],
                 [
                     'title' => mb_substr($parsed['title'], 0, 255),
                     'artist' => $parsed['artist'] !== null ? mb_substr($parsed['artist'], 0, 255) : null,
-                    'duration_ms' => isset($video['contentDetails']['duration'])
-                        ? self::parseIsoDuration((string) $video['contentDetails']['duration'])
-                        : null,
+                    'duration_ms' => $durationMs,
+                    'kind' => TrackKindClassifier::classify(
+                        isset($snippet['categoryId']) ? (string) $snippet['categoryId'] : null,
+                        $durationMs,
+                        $parsed['title'],
+                        $this->parser->isTopicChannel($channel),
+                    ),
                     'release_year' => $publishedYear >= 1900 ? $publishedYear : null,
                     'year_source' => $publishedYear >= 1900
                         ? ($this->parser->isTopicChannel($channel) ? TrackMeta::YEAR_RELEASE : TrackMeta::YEAR_UPLOAD)

@@ -25,6 +25,7 @@ final class TrackMeta extends Model
         'release_year',
         'year_source',
         'artwork_url',
+        'kind',
         'resolved_at',
     ];
 
@@ -47,6 +48,7 @@ final class TrackMeta extends Model
             'release_year' => $this->release_year,
             'year_source' => $this->year_source,
             'artwork_url' => $this->artwork_url,
+            'kind' => $this->kind,
         ];
     }
 }

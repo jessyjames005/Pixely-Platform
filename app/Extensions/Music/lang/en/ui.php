@@ -16,6 +16,13 @@ return [
         'delete_user' => 'Delete user',
     ],
     'msg' => [
+        'search_results_for' => 'Results for “:query”',
+        'search_filters' => 'Filter the results',
+        'search_filter_all' => 'All',
+        'search_filter_songs' => 'Songs',
+        'search_filter_videos' => 'Videos',
+        'search_no_results' => 'No result for “:query”.',
+        'search_failed' => 'Search is unavailable right now. Please try again in a moment.',
         'conversion_done_short' => 'Ready — the download has started.',
         'conversion_phase_download' => 'Downloading the video…',
         'conversion_phase_convert' => 'Converting to :format…',

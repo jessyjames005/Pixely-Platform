@@ -41,7 +41,7 @@ export const Default: Story = {
 export const AuthenticatedUser: Story = {
   args: {
     extensionName: 'Music',
-    extensionAccent: '#168A58',
+    extensionAccent: '#0E7C86',
     showSearch: true,
     searchPlaceholder: 'Rechercher des artistes ou morceaux...',
     isAuthenticated: true,

@@ -31,7 +31,9 @@ Route::prefix('public/music')->middleware('throttle:120,1')->group(function (): 
     Route::get('/artists', [PublicMusicController::class, 'artists']);
     Route::get('/artists/{id}', [PublicMusicController::class, 'artistDetails'])->whereNumber('id');
     Route::get('/genres', [PublicMusicController::class, 'genres']);
-    Route::get('/youtube-search', [PublicMusicController::class, 'youtubeSearch']);
+    // A search costs YouTube quota: a tighter limit than the rest of the public API.
+    Route::get('/youtube-search', [PublicMusicController::class, 'youtubeSearch'])->middleware('throttle:20,1');
+    Route::get('/capabilities', [PublicMusicController::class, 'capabilities']);
     Route::get('/playlists', [PublicMusicController::class, 'playlists']);
     Route::get('/playlist-videos', [PublicMusicController::class, 'playlistVideos']);
 });

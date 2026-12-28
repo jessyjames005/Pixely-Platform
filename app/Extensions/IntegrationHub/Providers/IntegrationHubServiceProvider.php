@@ -51,6 +51,12 @@ class IntegrationHubServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
         $this->loadTranslationsFrom(__DIR__ . '/../lang', 'integration-hub');
 
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                \App\Extensions\IntegrationHub\Console\Commands\DispatchOutboxCommand::class,
+            ]);
+        }
+
         // Only activate concrete client if extension state is explicitly Enabled
         $isEnabled = false;
         if ($this->app->bound(ExtensionStateRepositoryInterface::class)) {

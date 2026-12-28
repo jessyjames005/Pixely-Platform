@@ -16,6 +16,13 @@ return [
         'delete_user' => 'Supprimer l\'utilisateur',
     ],
     'msg' => [
+        'search_results_for' => 'Résultats pour « :query »',
+        'search_filters' => 'Filtrer les résultats',
+        'search_filter_all' => 'Tout',
+        'search_filter_songs' => 'Titres',
+        'search_filter_videos' => 'Vidéos',
+        'search_no_results' => 'Aucun résultat pour « :query ».',
+        'search_failed' => 'La recherche est indisponible pour le moment. Réessayez dans un instant.',
         'conversion_done_short' => 'Prête — le téléchargement a démarré.',
         'conversion_phase_download' => 'Téléchargement de la vidéo…',
         'conversion_phase_convert' => 'Conversion en :format…',
