@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'sections' => 'Sections',
         'translate_to' => 'Translate to',
         'bt_both' => 'Title and artist',
         'bt_title' => 'Title only',
@@ -158,6 +159,8 @@ return [
         ],
     ],
     'action' => [
+        'musics' => 'Music',
+        'home' => 'Home',
         'karaoke' => 'Karaoke',
         'blindtest' => 'Blind test',
         'blindtest_start' => 'Start a game',

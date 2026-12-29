@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'sections' => 'Rubriques',
         'translate_to' => 'Traduire en',
         'bt_both' => 'Titre et artiste',
         'bt_title' => 'Juste le titre',
@@ -158,6 +159,8 @@ return [
         ],
     ],
     'action' => [
+        'musics' => 'Musiques',
+        'home' => 'Accueil',
         'karaoke' => 'Karaoké',
         'blindtest' => 'Blind test',
         'blindtest_start' => 'Lancer une partie',

@@ -1158,6 +1158,24 @@ watch(isPlaying, (playing) => {
   karaoke.value?.halt()
 })
 
+// Phones: the header hides its tabs, so the same ones are listed in a scrollable bar.
+const mobileTabs = [
+  { value: 'videos', icon: 'mdi-home', label: 'music.ui.action.home', fallback: 'Accueil' },
+  { value: 'musics', icon: 'mdi-music', label: 'music.ui.action.musics', fallback: 'Musiques' },
+  { value: 'albums', icon: 'mdi-album', label: 'music.ui.action.albums', fallback: 'Albums' },
+  { value: 'top', icon: 'mdi-chart-line', label: 'music.ui.action.top_50', fallback: 'Top 50' },
+  { value: 'radio', icon: 'mdi-radio', label: 'music.ui.action.radio', fallback: 'Radio' },
+  { value: 'karaoke', icon: 'mdi-microphone-variant', label: 'music.ui.action.karaoke', fallback: 'Karaoké' },
+  { value: 'blindtest', icon: 'mdi-head-question', label: 'music.ui.action.blindtest', fallback: 'Blind test' },
+] as const
+
+function openTab(tab: (typeof mobileTabs)[number]['value']): void {
+  activeTab.value = tab
+  if (tab === 'radio') radioOpened.value = true
+  if (tab === 'karaoke') karaokeOpened.value = true
+  closeCategory()
+}
+
 async function loadCapabilities(): Promise<void> {
   try {
     const res = await fetch('/api/v1/public/music/capabilities', { headers: { Accept: 'application/json' } })
@@ -1312,6 +1330,21 @@ onUnmounted(() => {
         </div>
       </template>
     </PixelyPublicHeader>
+
+    <nav class="zm-mobile-tabs" :aria-label="$t('music.ui.title.sections', 'Rubriques')">
+      <button
+        v-for="tab in mobileTabs"
+        :key="tab.value"
+        type="button"
+        class="zm-mobile-tab"
+        :class="{ active: activeTab === tab.value && !selectedCategory }"
+        :aria-current="activeTab === tab.value && !selectedCategory ? 'page' : undefined"
+        @click="openTab(tab.value)"
+      >
+        <v-icon :icon="tab.icon" size="20" />
+        <span>{{ $t(tab.label, tab.fallback) }}</span>
+      </button>
+    </nav>
 
     <div class="zm-shell">
       <aside
@@ -3481,5 +3514,12 @@ onUnmounted(() => {
 
 .zm-dark .zm-progress-track {
   background: #5a5a5a;
+}
+
+.zm-mobile-tabs { display: none; }
+@media (max-width: 959.98px) {
+  .zm-mobile-tabs { display: flex; flex: none; gap: 4px; overflow-x: auto; padding: 6px 8px; border-bottom: 1px solid var(--ytm-border); background: var(--ytm-surface); }
+  .zm-mobile-tab { display: flex; flex: none; flex-direction: column; align-items: center; gap: 2px; min-width: 72px; padding: 6px 8px; border-radius: 8px; font-size: .75rem; color: var(--ytm-muted); }
+  .zm-mobile-tab.active { color: var(--music-accent); background: var(--ytm-hover); }
 }
 </style>
