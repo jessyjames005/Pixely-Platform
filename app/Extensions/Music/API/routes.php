@@ -9,6 +9,7 @@
 
 declare(strict_types=1);
 
+use App\Extensions\Music\Http\Controllers\Api\BlindTestController;
 use App\Extensions\Music\Http\Controllers\Api\ChartController;
 use App\Extensions\Music\Http\Controllers\Api\MusicController;
 use App\Extensions\Music\Http\Controllers\Api\SearchSuggestionController;
@@ -40,6 +41,7 @@ Route::prefix('public/music')->middleware('throttle:120,1')->group(function (): 
     Route::get('/charts/albums', [ChartController::class, 'albums']);
     Route::get('/radios', [RadioController::class, 'index']);
     Route::get('/search-suggestions', SearchSuggestionController::class)->middleware('throttle:120,1');
+    Route::get('/blindtest', BlindTestController::class);
     Route::get('/capabilities', [PublicMusicController::class, 'capabilities']);
     Route::get('/playlists', [PublicMusicController::class, 'playlists']);
     Route::get('/playlist-videos', [PublicMusicController::class, 'playlistVideos']);

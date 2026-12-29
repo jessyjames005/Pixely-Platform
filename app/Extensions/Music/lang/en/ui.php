@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'karaoke' => 'Karaoke',
+        'blindtest' => 'Blind test',
+        'karaoke_singer' => 'Who sings?',
+        'karaoke_search' => 'Title or artist',
         'radios' => 'Radio stations',
         'radio_search' => 'Search a station',
         'top_albums' => 'Top 50 albums',
@@ -22,6 +26,11 @@ return [
         'delete_user' => 'Delete user',
     ],
     'msg' => [
+        'blindtest_score' => 'Final score:',
+        'blindtest_failed' => 'The blind test is unavailable right now.',
+        'blindtest_rules' => '10 extracts from the French chart, 20 seconds to name the song. Faster answers score more.',
+        'karaoke_none' => 'No KaraFun video found.',
+        'karaoke_failed' => 'YouTube search is unavailable.',
         'chart_play_failed' => 'Cannot play: no video found or YouTube search unavailable.',
         'radio_playing' => 'Live:',
         'radio_play_failed' => 'This stream cannot be played.',
@@ -131,6 +140,15 @@ return [
         ],
     ],
     'action' => [
+        'karaoke' => 'Karaoke',
+        'blindtest' => 'Blind test',
+        'blindtest_start' => 'Start a game',
+        'blindtest_replay' => 'Listen',
+        'blindtest_next' => 'Next',
+        'karaoke_next' => 'Next',
+        'karaoke_fullscreen' => 'Full screen',
+        'karaoke_remove' => 'Remove from queue',
+        'karaoke_search' => 'Search',
         'chart_play_all' => 'Play all',
         'radio' => 'Radio',
         'radio_stop' => 'Stop',

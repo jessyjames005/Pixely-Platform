@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import MusicBlindTest from '../components/MusicBlindTest.vue'
+import MusicKaraoke from '../components/MusicKaraoke.vue'
 import MusicRadio from '../components/MusicRadio.vue'
 import MusicCharts, { type ChartEntry } from '../components/MusicCharts.vue'
 import { onMounted, onUnmounted, ref, computed, watch, nextTick, reactive } from 'vue'
@@ -86,7 +88,10 @@ const route = useRoute()
 const authStore = useAuthStore()
 const engagementStore = useEngagementStore()
 
-const activeTab = ref<'videos' | 'musics' | 'albums' | 'top' | 'radio'>('videos')
+const activeTab = ref<'videos' | 'musics' | 'albums' | 'top' | 'radio' | 'blindtest' | 'karaoke'>('videos')
+const blindTest = ref<InstanceType<typeof MusicBlindTest> | null>(null)
+const karaoke = ref<InstanceType<typeof MusicKaraoke> | null>(null)
+const karaokeOpened = ref(false)
 // Once opened, the radio stays mounted so it keeps playing while browsing.
 const radioOpened = ref(false)
 // The "Musiques" tab lists the site's own library: shown only when it has content.
@@ -478,6 +483,28 @@ function stopProgressTimer(): void {
 // touching the default hitlist: closing the results brings the hitlist back as it was.
 type SearchFilter = 'all' | 'song' | 'video'
 const searchFilter = ref<SearchFilter>('all')
+
+const suggestions = ref<string[]>([])
+let suggestTimer = 0
+let suggestRequest = 0
+watch(searchQuery, (value) => {
+  window.clearTimeout(suggestTimer)
+  const request = ++suggestRequest
+  const query = value.trim()
+  if (!query) {
+    suggestions.value = []
+    return
+  }
+  suggestTimer = window.setTimeout(async () => {
+    try {
+      const res = await fetch('/api/v1/public/music/search-suggestions?q=' + encodeURIComponent(query))
+      const items = res.ok ? (await res.json()).data : []
+      if (request === suggestRequest) suggestions.value = items
+    } catch {
+      if (request === suggestRequest) suggestions.value = []
+    }
+  }, 200)
+})
 
 async function searchYouTube(): Promise<void> {
   const query = searchQuery.value.trim()
@@ -1086,6 +1113,16 @@ async function resolveChartTrack(track: TrackItem, autoplay: boolean): Promise<v
   }
 }
 
+function silencePlayer(): void {
+  if (isPlaying.value) togglePlay()
+}
+
+watch(isPlaying, (playing) => {
+  if (!playing) return
+  blindTest.value?.halt()
+  karaoke.value?.halt()
+})
+
 async function loadCapabilities(): Promise<void> {
   try {
     const res = await fetch('/api/v1/public/music/capabilities', { headers: { Accept: 'application/json' } })
@@ -1168,6 +1205,7 @@ onUnmounted(() => {
     </h1>
     <PixelyPublicHeader
       v-model:search-query="searchQuery"
+      :search-suggestions="suggestions"
       home-to="/pixely-music"
       extension-name="Music"
       :extension-accent="themeColors.header"
@@ -1221,6 +1259,20 @@ onUnmounted(() => {
             @click="activeTab = 'radio'; radioOpened = true; closeCategory()"
           >
             {{ $t('music.ui.action.radio', 'Radio') }}
+          </button>
+          <button
+            class="zm-nav-tab"
+            :class="{ active: activeTab === 'karaoke' && !selectedCategory }"
+            @click="activeTab = 'karaoke'; karaokeOpened = true; closeCategory()"
+          >
+            {{ $t('music.ui.action.karaoke', 'Karaoké') }}
+          </button>
+          <button
+            class="zm-nav-tab"
+            :class="{ active: activeTab === 'blindtest' && !selectedCategory }"
+            @click="activeTab = 'blindtest'; closeCategory()"
+          >
+            {{ $t('music.ui.action.blindtest', 'Blind test') }}
           </button>
         </div>
       </template>
@@ -1358,8 +1410,19 @@ onUnmounted(() => {
       v-if="radioOpened"
       v-show="activeTab === 'radio' && !selectedCategory"
       :other-playing="isPlaying"
-      @start="isPlaying && togglePlay()"
+      @start="silencePlayer(); karaoke?.halt()"
     />
+        <MusicKaraoke
+          v-if="karaokeOpened"
+          v-show="activeTab === 'karaoke' && !selectedCategory"
+          ref="karaoke"
+          @start="silencePlayer"
+        />
+        <MusicBlindTest
+          v-if="activeTab === 'blindtest' && !selectedCategory"
+          ref="blindTest"
+          @start="silencePlayer"
+        />
         <v-alert
           v-if="providerNotice"
           :theme="overlayTheme"

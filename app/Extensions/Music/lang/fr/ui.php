@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'karaoke' => 'Karaoké',
+        'blindtest' => 'Blind test',
+        'karaoke_singer' => 'Qui chante ?',
+        'karaoke_search' => 'Titre ou artiste',
         'radios' => 'Radios',
         'radio_search' => 'Rechercher une radio',
         'top_albums' => 'Top 50 albums',
@@ -22,6 +26,11 @@ return [
         'delete_user' => 'Supprimer l\'utilisateur',
     ],
     'msg' => [
+        'blindtest_score' => 'Score final :',
+        'blindtest_failed' => 'Blind test indisponible pour le moment.',
+        'blindtest_rules' => '10 extraits du top France, 20 secondes pour trouver le titre. Plus tu réponds vite, plus tu marques.',
+        'karaoke_none' => 'Aucune vidéo KaraFun trouvée.',
+        'karaoke_failed' => 'Recherche YouTube indisponible.',
         'chart_play_failed' => 'Lecture impossible : aucune vidéo trouvée ou recherche YouTube indisponible.',
         'radio_playing' => 'En direct :',
         'radio_play_failed' => 'Ce flux ne peut pas être lu.',
@@ -131,6 +140,15 @@ return [
         ],
     ],
     'action' => [
+        'karaoke' => 'Karaoké',
+        'blindtest' => 'Blind test',
+        'blindtest_start' => 'Lancer une partie',
+        'blindtest_replay' => 'Écouter',
+        'blindtest_next' => 'Suivant',
+        'karaoke_next' => 'Suivant',
+        'karaoke_fullscreen' => 'Plein écran',
+        'karaoke_remove' => 'Retirer de la file',
+        'karaoke_search' => 'Chercher',
         'chart_play_all' => 'Tout écouter',
         'radio' => 'Radio',
         'radio_stop' => 'Arrêter',
