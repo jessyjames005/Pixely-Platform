@@ -526,7 +526,7 @@ watch(searchQuery, (value) => {
   window.clearTimeout(suggestTimer)
   const request = ++suggestRequest
   const query = value.trim()
-  if (!query) {
+  if (!query || activeTab.value === 'radio') {
     suggestions.value = []
     return
   }
@@ -1189,6 +1189,29 @@ watch(playerBar, (bar) => {
   }
 })
 
+// Only the videos tab has the player column and bar; the others use the whole screen.
+const immersive = computed(() => activeTab.value !== 'videos')
+const miniOpen = ref(true)
+const miniPlayer = computed(() => immersive.value && miniOpen.value && currentTrack.value !== null
+  && ['musics', 'albums', 'top'].includes(activeTab.value))
+watch(isPlaying, (playing) => { if (playing) miniOpen.value = true })
+watch(activeTab, (tab, previous) => {
+  if (tab === 'radio' || previous === 'radio') searchQuery.value = ''
+  if (['radio', 'karaoke', 'blindtest'].includes(tab)) silencePlayer()
+})
+
+function closeMini(): void {
+  silencePlayer()
+  miniOpen.value = false
+}
+
+function onHeaderSearch(): void {
+  // On the radio tab the field filters the stations as you type.
+  if (activeTab.value === 'radio') return
+  activeTab.value = 'videos'
+  void searchYouTube()
+}
+
 async function loadCapabilities(): Promise<void> {
   try {
     const res = await fetch('/api/v1/public/music/capabilities', { headers: { Accept: 'application/json' } })
@@ -1271,17 +1294,19 @@ onUnmounted(() => {
     </h1>
     <PixelyPublicHeader
       v-model:search-query="searchQuery"
-      :search-suggestions="suggestions"
+      :search-suggestions="activeTab === 'radio' ? [] : suggestions"
       home-to="/pixely-music"
       extension-name="Music"
       :extension-accent="themeColors.header"
       show-theme-toggle
       :is-dark="isDark"
-      :search-placeholder="t('music.music.public.search_placeholder', 'Rechercher un artiste, un titre, un album…')"
+      :search-placeholder="activeTab === 'radio'
+        ? t('music.ui.title.radio_search', 'Rechercher une radio')
+        : t('music.music.public.search_placeholder', 'Rechercher un artiste, un titre, un album…')"
       :is-authenticated="Boolean(authStore.user)"
       :user-name="authStore.user?.name"
       :user-email="authStore.user?.email"
-      @search="searchYouTube"
+      @search="onHeaderSearch"
       @theme-toggle="publicTheme.toggle"
       @login="router.push({ name: 'music.login' })"
       @register="router.push({ name: 'music.register' })"
@@ -1364,7 +1389,8 @@ onUnmounted(() => {
 
     <div
       class="zm-shell"
-      :style="playerHeight ? { bottom: `${playerHeight}px` } : undefined"
+      :class="{ 'is-full': immersive, 'has-mini': miniPlayer }"
+      :style="immersive ? { bottom: '0px' } : playerHeight ? { bottom: `${playerHeight}px` } : undefined"
     >
       <aside
         class="zm-sidebar"
@@ -1393,6 +1419,13 @@ onUnmounted(() => {
               🎵
             </div>
           </div>
+        </div>
+
+        <div v-if="miniPlayer" class="zm-mini-controls">
+          <span class="zm-mini-title">{{ currentTrack?.title }}</span>
+          <v-btn :icon="isPlaying ? 'mdi-pause' : 'mdi-play'" size="small" variant="text" :aria-label="$t('music.ui.action.radio_toggle', 'Lecture ou arrêt')" @click="togglePlay" />
+          <v-btn icon="mdi-skip-next" size="small" variant="text" :aria-label="$t('music.ui.action.karaoke_next', 'Suivant')" @click="nextTrack" />
+          <v-btn icon="mdi-close" size="small" variant="text" :aria-label="$t('music.ui.action.cancel', 'Fermer')" @click="closeMini" />
         </div>
 
         <div class="zm-queue">
@@ -1493,12 +1526,15 @@ onUnmounted(() => {
       </aside>
 
       <main class="zm-content">
-    <MusicRadio
-      v-if="radioOpened"
-      v-show="activeTab === 'radio' && !selectedCategory"
-      :other-playing="isPlaying"
-      @start="silencePlayer(); karaoke?.halt()"
-    />
+        <MusicRadio
+          v-if="radioOpened"
+          v-show="activeTab === 'radio' && !selectedCategory"
+          :other-playing="isPlaying"
+          :search="activeTab === 'radio' ? searchQuery : ''"
+          :active="activeTab === 'radio'"
+          @start="silencePlayer(); karaoke?.halt()"
+          @open="openTab('radio')"
+        />
         <MusicKaraoke
           v-if="karaokeOpened"
           v-show="activeTab === 'karaoke' && !selectedCategory"
@@ -2097,6 +2133,7 @@ onUnmounted(() => {
 
     <!-- Three stable zones keep track details, transport controls, and volume easy to find. -->
     <footer
+      v-show="!immersive"
       ref="playerBar"
       class="zm-player-bar"
       data-testid="player-bar"
@@ -3541,4 +3578,13 @@ onUnmounted(() => {
   .zm-mobile-tabs { display: flex; flex: none; height: 48px; background: var(--ytm-surface); }
   .zm-shell { top: 112px; }
 }
+
+/* Full-screen tabs: the column stays mounted (it owns the video) but is out of the way. */
+.zm-shell.is-full .zm-sidebar { position: fixed; right: 16px; bottom: 16px; z-index: 30; width: 320px; height: auto; padding: 8px; visibility: hidden; pointer-events: none; background: var(--ytm-surface); border: 1px solid var(--ytm-border); border-radius: 12px; }
+.zm-shell.is-full.has-mini .zm-sidebar { visibility: visible; pointer-events: auto; }
+.zm-shell.is-full .zm-sidebar > :not(.zm-now-playing-card):not(.zm-mini-controls) { display: none; }
+.zm-shell.is-full .zm-now-playing-card { margin-bottom: 4px; }
+.zm-mini-controls { display: flex; align-items: center; color: var(--ytm-text); }
+.zm-mini-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .8125rem; }
+.zm-shell.is-full .zm-content { padding-bottom: 260px; }
 </style>

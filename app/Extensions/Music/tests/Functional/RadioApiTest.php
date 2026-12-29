@@ -32,3 +32,18 @@ it('reports an unavailable directory', function (): void {
 
     $this->getJson('/api/v1/public/music/radios')->assertStatus(503);
 });
+
+it('reads the current title of a listed station and keeps a history', function (): void {
+    $meta = str_pad("StreamTitle='Artist - Song';", 32, "\0");
+    Http::fake([
+        '*radio-browser.info/*' => Http::response([['stationuuid' => 'a', 'name' => 'Radio A', 'url_resolved' => 'https://example.test/a']]),
+        'example.test/*' => Http::response('abcd' . chr(2) . $meta, 200, ['icy-metaint' => '4']),
+        'itunes.apple.com/*' => Http::response(['results' => []]),
+    ]);
+
+    $this->getJson('/api/v1/public/music/radios/a/now')
+        ->assertOk()
+        ->assertJsonPath('data.current.title', 'Artist - Song')
+        ->assertJsonPath('data.top.0.plays', 1);
+    $this->getJson('/api/v1/public/music/radios/unknown/now')->assertNotFound();
+});

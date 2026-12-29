@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'radio_history' => 'Titres diffusés',
+        'radio_top' => 'Top des titres',
+        'radio_podcasts' => 'Podcasts',
+        'radio_frequencies' => 'Fréquences',
         'mic_phones' => 'Smartphones comme micros (2 à 4 en même temps)',
         'mic_title' => 'Micro Pixely Music',
         'sing_party' => 'Soirée',
@@ -49,6 +53,10 @@ return [
         'delete_user' => 'Supprimer l\'utilisateur',
     ],
     'msg' => [
+        'radio_no_history' => 'Aucun titre relevé pour le moment : certaines radios n’en publient pas.',
+        'radio_top_note' => 'D’après les titres relevés sur ce site pendant les 7 derniers jours.',
+        'radio_no_podcast' => 'Aucun podcast trouvé.',
+        'radio_no_frequency' => 'Les fréquences par ville ne sont pas encore disponibles.',
         'mic_room_failed' => 'Salon indisponible.',
         'mic_scan' => 'Scanne avec ton téléphone pour rejoindre.',
         'mic_sing' => 'Chante !',
@@ -195,6 +203,9 @@ return [
         ],
     ],
     'action' => [
+        'radio_back' => 'Toutes les radios',
+        'radio_toggle' => 'Lecture ou arrêt',
+        'radio_site' => 'Site de la radio',
         'mic_join' => 'Rejoindre',
         'sing_add_player' => 'Ajouter un joueur',
         'sing_prepare' => 'Préparer la partie',

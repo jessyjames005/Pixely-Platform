@@ -40,6 +40,8 @@ Route::prefix('public/music')->middleware('throttle:120,1')->group(function (): 
     Route::get('/youtube-search', [PublicMusicController::class, 'youtubeSearch'])->middleware('throttle:20,1');
     Route::get('/charts/tracks', [ChartController::class, 'tracks'])->middleware('throttle:30,1,music-chart-tracks');
     Route::get('/charts/albums', [ChartController::class, 'albums'])->middleware('throttle:30,1,music-chart-albums');
+    Route::get('/radios/{id}/now', [RadioController::class, 'now'])->middleware('throttle:60,1,music-radio-now');
+    Route::get('/radios/{id}/podcasts', [RadioController::class, 'podcasts'])->middleware('throttle:30,1,music-radio-podcasts');
     Route::get('/radios', [RadioController::class, 'index'])->middleware('throttle:30,1,music-radios');
     Route::get('/search-suggestions', SearchSuggestionController::class)->middleware('throttle:120,1');
     Route::get('/blindtest', BlindTestController::class)->middleware('throttle:10,1,music-blindtest');

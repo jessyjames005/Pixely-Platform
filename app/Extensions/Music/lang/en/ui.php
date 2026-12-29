@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'radio_history' => 'Recently played',
+        'radio_top' => 'Top tracks',
+        'radio_podcasts' => 'Podcasts',
+        'radio_frequencies' => 'Frequencies',
         'mic_phones' => 'Use phones as microphones (2 to 4 at once)',
         'mic_title' => 'Pixely Music mic',
         'sing_party' => 'Party',
@@ -49,6 +53,10 @@ return [
         'delete_user' => 'Delete user',
     ],
     'msg' => [
+        'radio_no_history' => 'No title seen yet: some stations publish none.',
+        'radio_top_note' => 'From titles seen by this site over the last 7 days.',
+        'radio_no_podcast' => 'No podcast found.',
+        'radio_no_frequency' => 'Frequencies by city are not available yet.',
         'mic_room_failed' => 'Room unavailable.',
         'mic_scan' => 'Scan with your phone to join.',
         'mic_sing' => 'Sing!',
@@ -195,6 +203,9 @@ return [
         ],
     ],
     'action' => [
+        'radio_back' => 'All stations',
+        'radio_toggle' => 'Play or stop',
+        'radio_site' => 'Station website',
         'mic_join' => 'Join',
         'sing_add_player' => 'Add a player',
         'sing_prepare' => 'Set up the game',
