@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 use App\Extensions\Music\Http\Controllers\Api\BlindTestController;
 use App\Extensions\Music\Http\Controllers\Api\ChartController;
+use App\Extensions\Music\Http\Controllers\Api\MicRoomController;
 use App\Extensions\Music\Http\Controllers\Api\MusicController;
 use App\Extensions\Music\Http\Controllers\Api\SearchSuggestionController;
 use App\Extensions\Music\Http\Controllers\Api\RadioController;
@@ -42,6 +43,13 @@ Route::prefix('public/music')->middleware('throttle:120,1')->group(function (): 
     Route::get('/radios', [RadioController::class, 'index']);
     Route::get('/search-suggestions', SearchSuggestionController::class)->middleware('throttle:120,1');
     Route::get('/blindtest', BlindTestController::class);
+    Route::controller(MicRoomController::class)->prefix('mic-rooms')->group(function (): void {
+        Route::post('/', 'create')->middleware('throttle:10,1,mic-create');
+        Route::post('/{code}/join', 'join')->middleware('throttle:20,1,mic-join');
+        // Four phones behind one address poll twice a second in total at most.
+        Route::post('/{code}/voice', 'voice')->middleware('throttle:600,1,mic-voice');
+        Route::post('/{code}/sync', 'sync')->middleware('throttle:120,1,mic-sync');
+    });
     Route::get('/capabilities', [PublicMusicController::class, 'capabilities']);
     Route::get('/playlists', [PublicMusicController::class, 'playlists']);
     Route::get('/playlist-videos', [PublicMusicController::class, 'playlistVideos']);

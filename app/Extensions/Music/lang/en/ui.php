@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'mic_phones' => 'Use phones as microphones (2 to 4 at once)',
+        'mic_title' => 'Pixely Music mic',
         'sing_party' => 'Party',
         'sing_game' => 'Mic game',
         'sing_player' => 'Player',
@@ -47,6 +49,11 @@ return [
         'delete_user' => 'Delete user',
     ],
     'msg' => [
+        'mic_room_failed' => 'Room unavailable.',
+        'mic_scan' => 'Scan with your phone to join.',
+        'mic_sing' => 'Sing!',
+        'mic_over' => 'Done, look at the big screen.',
+        'mic_wait' => 'Waiting for the start…',
         'sing_rules' => 'Sing into the mic in turns. Points reward singing in time and holding notes; streaks multiply up to x4.',
         'sing_no_lyrics' => 'No synced lyrics for this song.',
         'sing_no_mic' => 'Microphone unavailable: allow it (HTTPS or localhost).',
@@ -188,6 +195,7 @@ return [
         ],
     ],
     'action' => [
+        'mic_join' => 'Join',
         'sing_add_player' => 'Add a player',
         'sing_prepare' => 'Set up the game',
         'sing_start' => 'Sing',

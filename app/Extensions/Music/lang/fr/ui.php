@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'mic_phones' => 'Smartphones comme micros (2 à 4 en même temps)',
+        'mic_title' => 'Micro Pixely Music',
         'sing_party' => 'Soirée',
         'sing_game' => 'Jeu au micro',
         'sing_player' => 'Joueur',
@@ -47,6 +49,11 @@ return [
         'delete_user' => 'Supprimer l\'utilisateur',
     ],
     'msg' => [
+        'mic_room_failed' => 'Salon indisponible.',
+        'mic_scan' => 'Scanne avec ton téléphone pour rejoindre.',
+        'mic_sing' => 'Chante !',
+        'mic_over' => 'Terminé, regarde le grand écran.',
+        'mic_wait' => 'En attente du départ…',
         'sing_rules' => 'Chante au micro, chacun son tour. Les points récompensent le chant en rythme et les notes tenues ; les séries multiplient jusqu’à x4.',
         'sing_no_lyrics' => 'Pas de paroles synchronisées pour ce titre.',
         'sing_no_mic' => 'Micro indisponible : autorise-le (HTTPS ou localhost).',
@@ -188,6 +195,7 @@ return [
         ],
     ],
     'action' => [
+        'mic_join' => 'Rejoindre',
         'sing_add_player' => 'Ajouter un joueur',
         'sing_prepare' => 'Préparer la partie',
         'sing_start' => 'Chanter',

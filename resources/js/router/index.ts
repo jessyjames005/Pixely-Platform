@@ -101,6 +101,12 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: false, surface: 'public' as const },
   },
   {
+    path: "/pixely-music/mic",
+    name: "pixely-music.mic",
+    component: () => import('@extensions/music/views/MusicMicView.vue'),
+    meta: { requiresAuth: false, surface: 'public' as const },
+  },
+  {
     path: "/pixely-converter",
     name: "pixely-converter.home",
     component: () => import('@extensions/media-converter/views/MediaConverterPublicView.vue'),
