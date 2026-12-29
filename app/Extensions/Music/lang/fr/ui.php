@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'translate_to' => 'Traduire en',
         'bt_both' => 'Titre et artiste',
         'bt_title' => 'Juste le titre',
         'bt_artist' => 'Juste l’artiste',
@@ -41,6 +42,8 @@ return [
         'delete_user' => 'Supprimer l\'utilisateur',
     ],
     'msg' => [
+        'translation_failed' => 'Traduction indisponible pour le moment.',
+        'translation_off' => 'La traduction n’est pas activée sur ce site.',
         'blindtest_score' => 'Score final :',
         'blindtest_failed' => 'Blind test indisponible pour le moment.',
         'blindtest_rules' => '10 extraits du top France, 20 secondes pour trouver le titre. Plus tu réponds vite, plus tu marques.',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'translate_to' => 'Translate to',
         'bt_both' => 'Title and artist',
         'bt_title' => 'Title only',
         'bt_artist' => 'Artist only',
@@ -41,6 +42,8 @@ return [
         'delete_user' => 'Delete user',
     ],
     'msg' => [
+        'translation_failed' => 'Translation is unavailable right now.',
+        'translation_off' => 'Translation is not enabled on this site.',
         'blindtest_score' => 'Final score:',
         'blindtest_failed' => 'The blind test is unavailable right now.',
         'blindtest_rules' => '10 extracts from the French chart, 20 seconds to name the song. Faster answers score more.',

@@ -114,7 +114,7 @@ final class LyricsExtension implements
                 'label' => 'Public Lyrics Provider Allowlist',
                 'description' => 'Keep empty until public reuse and display rights are documented.',
                 'default' => [],
-                'options' => ['lrclib'],
+                'options' => ['lrclib', 'netease', 'lyricsovh'],
             ],
         ];
     }

@@ -56,6 +56,15 @@ return [
         'key' => env('LASTFM_API_KEY'),
     ],
 
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('LYRICS_TRANSLATION_MODEL', 'claude-haiku-5-5'),
+    ],
+
+    'google_translate' => [
+        'key' => env('GOOGLE_TRANSLATE_API_KEY'),
+    ],
+
     'lrclib' => [
         'user_agent' => env('LRCLIB_USER_AGENT', 'Pixely Platform lyrics integration/1.0'),
     ],

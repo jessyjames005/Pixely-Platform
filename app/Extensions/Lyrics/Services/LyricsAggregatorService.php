@@ -41,7 +41,9 @@ final class LyricsAggregatorService
     ): array {
         unset($word, $language);
 
-        $allowedProviders = $public ? $this->publicProviderAllowlist() : [self::PROVIDER];
+        $allowedProviders = $public
+            ? $this->publicProviderAllowlist()
+            : array_values(array_unique([self::PROVIDER, ...$this->publicProviderAllowlist()]));
 
         if ($public && $allowedProviders === []) {
             return $this->unavailable('NO_PUBLIC_LYRICS_PROVIDER_APPROVED');
@@ -51,7 +53,7 @@ final class LyricsAggregatorService
         $cached = Lyric::query()
             ->where('artist', $artist)
             ->where('title', $title)
-            ->where('source', self::PROVIDER)
+            ->whereIn('source', $allowedProviders)
             ->first();
 
         if ($cached !== null && in_array($cached->source, $allowedProviders, true)) {
@@ -65,11 +67,7 @@ final class LyricsAggregatorService
                 'timed_lyrics' => $cached->timed_lyrics ?? [],
             ];
         } else {
-            if (! in_array(self::PROVIDER, $allowedProviders, true)) {
-                return $this->unavailable('NO_PUBLIC_LYRICS_PROVIDER_APPROVED');
-            }
-
-            $result = $this->fetchFromLrclib($artist, $title, $timestamps);
+            $result = $this->fetchFromProviders($allowedProviders, $artist, $title, $timestamps);
             if ($result['status'] !== 'success') {
                 return $result;
             }
@@ -104,6 +102,42 @@ final class LyricsAggregatorService
         }
 
         return $result;
+    }
+
+    /**
+     * @param list<string> $providers
+     *
+     * @return array<string, mixed>
+     */
+    private function fetchFromProviders(array $providers, string $artist, string $title, bool $timestamps): array
+    {
+        $first = null;
+        if (in_array(self::PROVIDER, $providers, true)) {
+            $first = $this->fetchFromLrclib($artist, $title, $timestamps);
+            if ($first['status'] === 'success') {
+                return $first;
+            }
+        }
+
+        foreach (array_intersect(FallbackLyricsProviders::NAMES, $providers) as $provider) {
+            $found = app(FallbackLyricsProviders::class)->find($provider, $artist, $title);
+            if ($found === null) {
+                continue;
+            }
+            $timed = $found['synced'] !== '' ? $this->parseTimedLyrics($found['synced']) : [];
+
+            return ['status' => 'success', 'data' => [
+                'source' => $provider,
+                'artist' => $artist,
+                'title' => $title,
+                'hasTimestamps' => $timed !== [],
+                'sync_level' => $timed !== [] ? 'line' : 'plain',
+                'lyrics' => $found['lyrics'],
+                'timed_lyrics' => $timestamps ? $timed : [],
+            ]];
+        }
+
+        return $first ?? ['status' => 'no_match', 'data' => null];
     }
 
     /**
@@ -333,6 +367,13 @@ final class LyricsAggregatorService
         return $timedLines;
     }
 
+    public function translationEnabled(): bool
+    {
+        $defaults = (new LyricsExtension())->defaultConfiguration();
+
+        return (bool) array_replace($defaults, $this->configRepository->load('lyrics'))['enable_ai_translation'];
+    }
+
     /**
      * @return list<string>
      */
@@ -347,7 +388,8 @@ final class LyricsAggregatorService
 
         return array_values(array_unique(array_filter(
             $providers,
-            static fn (mixed $provider): bool => is_string($provider) && $provider === self::PROVIDER,
+            static fn (mixed $provider): bool => is_string($provider)
+                && in_array($provider, [self::PROVIDER, ...FallbackLyricsProviders::NAMES], true),
         )));
     }
 

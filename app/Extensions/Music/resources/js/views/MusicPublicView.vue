@@ -343,7 +343,42 @@ function hasLyrics(track: TrackItem): boolean {
   return lyricsAvailability[String(track.id)] === true
 }
 
+const lyricsLanguage = ref('')
+const translation = ref('')
+const translating = ref(false)
+const translationError = ref('')
+let translationRequest = 0
+const lyricsLanguages = [
+  { value: '', title: 'Original' }, { value: 'fr', title: 'Français' },
+  { value: 'en', title: 'English' }, { value: 'es', title: 'Español' },
+]
+
+async function translateLyrics(): Promise<void> {
+  const request = ++translationRequest
+  translation.value = ''
+  translationError.value = ''
+  translating.value = false
+  if (!lyricsLanguage.value || !lyricsData.value) return
+  translating.value = true
+  const query = new URLSearchParams({ artist: lyricsData.value.artist, song: lyricsData.value.title, language: lyricsLanguage.value })
+  try {
+    const res = await fetch(`/api/v1/public/lyrics/translation?${query}`, { headers: { Accept: 'application/vnd.api+json' } })
+    const json = await res.json()
+    if (request !== translationRequest) return
+    if (res.ok && json.status === 'success') translation.value = json.data.lyrics
+    else translationError.value = json.code === 'translation_not_configured'
+      ? t('music.ui.msg.translation_off', 'La traduction n’est pas activée sur ce site.')
+      : t('music.ui.msg.translation_failed', 'Traduction indisponible pour le moment.')
+  } catch {
+    if (request === translationRequest) translationError.value = t('music.ui.msg.translation_failed', 'Traduction indisponible pour le moment.')
+  } finally {
+    if (request === translationRequest) translating.value = false
+  }
+}
+
 async function openLyrics(track: TrackItem): Promise<void> {
+  lyricsLanguage.value = ''
+  void translateLyrics()
   lyricsModalOpen.value = true
   lyricsLoading.value = true
   lyricsData.value = null
@@ -1956,7 +1991,21 @@ onUnmounted(() => {
             <div class="text-subtitle-2 text-medium-emphasis mb-2">
               {{ $t('music.ui.msg.artist_artist_source_source', 'Artiste : :artist | Source : :source', { artist: lyricsData.artist, source: lyricsData.source }) }}
             </div>
-            <pre style="white-space: pre-wrap; font-family: inherit; font-size: 0.95rem; line-height: 1.6;">{{ lyricsData.lyrics }}</pre>
+            <v-select
+              v-model="lyricsLanguage"
+              :items="lyricsLanguages"
+              :label="$t('music.ui.title.translate_to', 'Traduire en')"
+              :loading="translating"
+              variant="outlined"
+              density="compact"
+              hide-details
+              class="mb-3"
+              @update:model-value="translateLyrics"
+            />
+            <v-alert v-if="translationError" type="info" variant="tonal" density="compact" class="mb-3">
+              {{ translationError }}
+            </v-alert>
+            <pre style="white-space: pre-wrap; font-family: inherit; font-size: 0.95rem; line-height: 1.6;">{{ translation || lyricsData.lyrics }}</pre>
           </div>
           <div
             v-else-if="lyricsNoMatch"

@@ -21,5 +21,5 @@ it('keeps the public lyrics provider allowlist empty by default', function (): v
     $extension = new LyricsExtension();
 
     expect($extension->defaultConfiguration()['public_provider_allowlist'])->toBe([])
-        ->and($extension->settings()['public_provider_allowlist']['options'])->toBe(['lrclib']);
+        ->and($extension->settings()['public_provider_allowlist']['options'])->toBe(['lrclib', 'netease', 'lyricsovh']);
 });

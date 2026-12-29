@@ -15,6 +15,7 @@ Route::prefix('public/lyrics')->middleware('throttle:120,1')->group(function ():
     Route::get('/', [LyricsController::class, 'publicIndex']);
     Route::get('/suggestion', [LyricsController::class, 'publicSuggestion']);
     Route::get('/available', [LyricsController::class, 'publicAvailable']);
+    Route::get('/translation', [LyricsController::class, 'publicTranslation'])->middleware('throttle:20,1,lyrics-translation');
 });
 
 // Admin / Authenticated endpoints
