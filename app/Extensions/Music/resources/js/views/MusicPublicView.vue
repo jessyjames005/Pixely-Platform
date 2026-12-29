@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { translate as t } from '@shared/plugins/i18n'
 import { apiClient } from '@shared/services/apiClient'
 import { useAuthStore } from '@core/auth/store/auth.store'
+import { useConvertRightsPreference } from '@core/settings/composables/useConvertRightsPreference'
 import { useEngagementStore } from '@core/users/store/engagement.store'
 import { PixelyPublicHeader } from '@design-system'
 import { fetchTrackMeta, type TrackMeta } from '../composables/useTrackMeta'
@@ -821,6 +822,7 @@ watch(volume, (v) => {
 // Offered only to signed-in users, and only when the extension is enabled and
 // ready, exactly like the other account-bound options.
 const mediaConversion = useMediaConversion()
+const convertRights = useConvertRightsPreference()
 const canConvert = computed(() => Boolean(authStore.user) && mediaConversion.available.value === true)
 const convertDialog = reactive<{ open: boolean; track: TrackItem | null; format: ConversionFormat; rights: boolean }>({
   open: false,
@@ -849,6 +851,9 @@ function openConvertDialog(track: TrackItem, format: ConversionFormat): void {
   convertDialog.format = format
   convertDialog.rights = false
   convertDialog.open = true
+  void convertRights.load().then((preferred) => {
+    if (preferred && convertDialog.open) convertDialog.rights = true
+  })
 }
 
 async function confirmConvert(): Promise<void> {

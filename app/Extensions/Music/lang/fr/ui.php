@@ -172,6 +172,8 @@ return [
         'music_users_count' => 'Utilisateurs Music (:count)',
     ],
     'account' => [
+        'always_confirm_rights' => 'J’ai le droit de convertir : toujours cocher la case',
+        'preference_failed' => 'Impossible d’enregistrer la préférence.',
         'title' => 'Mon compte Pixely Music',
         'back_to_site' => 'Retour au site',
         'favorites' => 'Favoris',

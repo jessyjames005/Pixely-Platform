@@ -7,6 +7,7 @@
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@core/auth/store/auth.store'
+import { useConvertRightsPreference } from '@core/settings/composables/useConvertRightsPreference'
 import { translate as t } from '@shared/plugins/i18n'
 import { PixelyPublicHeader } from '@design-system'
 import { extensionAccents } from '@design-system/tokens/design-tokens'
@@ -97,6 +98,10 @@ const queue = ref<QueueItem[]>([])
 const selectedFormat = ref('mp3')
 const selectedQuality = ref('standard')
 const rightsConfirmed = ref(false)
+const convertRights = useConvertRightsPreference()
+onMounted(async () => {
+  if (await convertRights.load()) rightsConfirmed.value = true
+})
 const fileInput = ref<HTMLInputElement | null>(null)
 
 // Result state

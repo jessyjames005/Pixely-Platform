@@ -4,6 +4,7 @@
  * status, expiry and a download link while the file is still available.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useConvertRightsPreference } from '@core/settings/composables/useConvertRightsPreference'
 import { apiClient, ApiClientError } from '@shared/services/apiClient'
 import { useI18nStore } from '@shared/store/i18n.store'
 import { formatDateTime } from '../../utils/accountTracks'
@@ -24,6 +25,28 @@ interface UserConversion {
 }
 
 const POLL_MS = 4000
+
+const convertRights = useConvertRightsPreference()
+const alwaysConfirm = ref(false)
+const savingPreference = ref(false)
+const preferenceFailed = ref(false)
+
+async function savePreference(value: boolean | null): Promise<void> {
+  savingPreference.value = true
+  preferenceFailed.value = false
+  try {
+    await convertRights.save(value === true)
+    alwaysConfirm.value = value === true
+  } catch {
+    preferenceFailed.value = true
+  } finally {
+    savingPreference.value = false
+  }
+}
+
+onMounted(async () => {
+  alwaysConfirm.value = await convertRights.load()
+})
 
 const i18n = useI18nStore()
 const conversions = ref<UserConversion[]>([])
@@ -87,6 +110,19 @@ onBeforeUnmount(() => clearTimeout(timer))
       :title="$t('music.ui.account.conversions', 'Conversions')"
       :subtitle="$t('music.ui.account.conversions_subtitle', 'Vos derniers fichiers MP3 et MP4. Un fichier reste disponible quelques heures.')"
     />
+
+    <v-switch
+      :model-value="alwaysConfirm"
+      :loading="savingPreference"
+      :disabled="savingPreference"
+      :label="$t('music.ui.account.always_confirm_rights', 'J’ai le droit de convertir : toujours cocher la case')"
+      color="primary"
+      hide-details
+      @update:model-value="savePreference"
+    />
+    <p v-if="preferenceFailed" role="alert">
+      {{ $t('music.ui.account.preference_failed', 'Impossible d’enregistrer la préférence.') }}
+    </p>
 
     <p
       v-if="unavailable"

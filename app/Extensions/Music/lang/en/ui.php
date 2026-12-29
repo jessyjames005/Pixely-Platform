@@ -172,6 +172,8 @@ return [
         'music_users_count' => 'Music users (:count)',
     ],
     'account' => [
+        'always_confirm_rights' => 'I have the right to convert: always tick the box',
+        'preference_failed' => 'The preference could not be saved.',
         'title' => 'My Pixely Music account',
         'back_to_site' => 'Back to the site',
         'favorites' => 'Favorites',
