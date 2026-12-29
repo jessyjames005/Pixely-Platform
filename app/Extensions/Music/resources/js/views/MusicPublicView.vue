@@ -1331,20 +1331,23 @@ onUnmounted(() => {
       </template>
     </PixelyPublicHeader>
 
-    <nav class="zm-mobile-tabs" :aria-label="$t('music.ui.title.sections', 'Rubriques')">
-      <button
+    <v-tabs
+      :model-value="selectedCategory ? null : activeTab"
+      class="zm-mobile-tabs"
+      color="var(--music-accent)"
+      show-arrows
+      :aria-label="$t('music.ui.title.sections', 'Rubriques')"
+    >
+      <v-tab
         v-for="tab in mobileTabs"
         :key="tab.value"
-        type="button"
-        class="zm-mobile-tab"
-        :class="{ active: activeTab === tab.value && !selectedCategory }"
-        :aria-current="activeTab === tab.value && !selectedCategory ? 'page' : undefined"
+        :value="tab.value"
+        :prepend-icon="tab.icon"
         @click="openTab(tab.value)"
       >
-        <v-icon :icon="tab.icon" size="20" />
-        <span>{{ $t(tab.label, tab.fallback) }}</span>
-      </button>
-    </nav>
+        {{ $t(tab.label, tab.fallback) }}
+      </v-tab>
+    </v-tabs>
 
     <div class="zm-shell">
       <aside
@@ -3518,8 +3521,6 @@ onUnmounted(() => {
 
 .zm-mobile-tabs { display: none; }
 @media (max-width: 959.98px) {
-  .zm-mobile-tabs { display: flex; flex: none; gap: 4px; overflow-x: auto; padding: 6px 8px; border-bottom: 1px solid var(--ytm-border); background: var(--ytm-surface); }
-  .zm-mobile-tab { display: flex; flex: none; flex-direction: column; align-items: center; gap: 2px; min-width: 72px; padding: 6px 8px; border-radius: 8px; font-size: .75rem; color: var(--ytm-muted); }
-  .zm-mobile-tab.active { color: var(--music-accent); background: var(--ytm-hover); }
+  .zm-mobile-tabs { display: flex; flex: none; background: var(--ytm-surface); }
 }
 </style>

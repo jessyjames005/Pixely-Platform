@@ -51,6 +51,9 @@ final class GenreSchema extends Schema
     public function filters(): array
     {
         return [
+            // Partial match used by the admin catalogue search box.
+            Where::make('search', 'name')->using('like')
+                ->deserializeUsing(static fn ($value): string => '%' . $value . '%'),
             Where::make('name')
                 ->using('like')
                 ->deserializeUsing(static fn (string $value): string => '%' . $value . '%'),
