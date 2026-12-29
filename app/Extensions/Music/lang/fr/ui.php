@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'sing_party' => 'Soirée',
+        'sing_game' => 'Jeu au micro',
+        'sing_player' => 'Joueur',
+        'sing_offset' => 'Décalage des paroles',
         'sections' => 'Rubriques',
         'translate_to' => 'Traduire en',
         'bt_both' => 'Titre et artiste',
@@ -43,6 +47,12 @@ return [
         'delete_user' => 'Supprimer l\'utilisateur',
     ],
     'msg' => [
+        'sing_rules' => 'Chante au micro, chacun son tour. Les points récompensent le chant en rythme et les notes tenues ; les séries multiplient jusqu’à x4.',
+        'sing_no_lyrics' => 'Pas de paroles synchronisées pour ce titre.',
+        'sing_no_mic' => 'Micro indisponible : autorise-le (HTTPS ou localhost).',
+        'sing_turn' => 'Au tour de',
+        'sing_headphones' => 'Mets un casque, sinon le micro capte la musique.',
+        'sing_best' => 'Meilleure série',
         'admin_subtitle' => 'Morceaux, albums, artistes, genres et utilisateurs.',
         'name_required' => 'Le titre ou le nom est obligatoire.',
         'saved' => 'Enregistré.',
@@ -178,6 +188,11 @@ return [
         ],
     ],
     'action' => [
+        'sing_add_player' => 'Ajouter un joueur',
+        'sing_prepare' => 'Préparer la partie',
+        'sing_start' => 'Chanter',
+        'sing_stop' => 'Terminer',
+        'sing_again' => 'Nouvelle partie',
         'search' => 'Rechercher',
         'add' => 'Ajouter',
         'edit' => 'Modifier',

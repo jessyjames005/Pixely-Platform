@@ -1176,6 +1176,19 @@ function openTab(tab: (typeof mobileTabs)[number]['value']): void {
   closeCategory()
 }
 
+// The player bar's height varies: keep the columns above it, never underneath.
+const playerBar = ref<HTMLElement | null>(null)
+const playerHeight = ref(0)
+let playerObserver: ResizeObserver | null = null
+watch(playerBar, (bar) => {
+  playerObserver?.disconnect()
+  playerHeight.value = bar?.offsetHeight ?? 0
+  if (bar && typeof ResizeObserver !== 'undefined') {
+    playerObserver = new ResizeObserver(() => { playerHeight.value = bar.offsetHeight })
+    playerObserver.observe(bar)
+  }
+})
+
 async function loadCapabilities(): Promise<void> {
   try {
     const res = await fetch('/api/v1/public/music/capabilities', { headers: { Accept: 'application/json' } })
@@ -1349,7 +1362,10 @@ onUnmounted(() => {
       </v-tab>
     </v-tabs>
 
-    <div class="zm-shell">
+    <div
+      class="zm-shell"
+      :style="playerHeight ? { bottom: `${playerHeight}px` } : undefined"
+    >
       <aside
         class="zm-sidebar"
         data-testid="now-playing-section"
@@ -2081,6 +2097,7 @@ onUnmounted(() => {
 
     <!-- Three stable zones keep track details, transport controls, and volume easy to find. -->
     <footer
+      ref="playerBar"
       class="zm-player-bar"
       data-testid="player-bar"
     >
@@ -3521,6 +3538,7 @@ onUnmounted(() => {
 
 .zm-mobile-tabs { display: none; }
 @media (max-width: 959.98px) {
-  .zm-mobile-tabs { display: flex; flex: none; background: var(--ytm-surface); }
+  .zm-mobile-tabs { display: flex; flex: none; height: 48px; background: var(--ytm-surface); }
+  .zm-shell { top: 112px; }
 }
 </style>

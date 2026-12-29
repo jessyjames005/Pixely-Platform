@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'sing_party' => 'Party',
+        'sing_game' => 'Mic game',
+        'sing_player' => 'Player',
+        'sing_offset' => 'Lyrics offset',
         'sections' => 'Sections',
         'translate_to' => 'Translate to',
         'bt_both' => 'Title and artist',
@@ -43,6 +47,12 @@ return [
         'delete_user' => 'Delete user',
     ],
     'msg' => [
+        'sing_rules' => 'Sing into the mic in turns. Points reward singing in time and holding notes; streaks multiply up to x4.',
+        'sing_no_lyrics' => 'No synced lyrics for this song.',
+        'sing_no_mic' => 'Microphone unavailable: allow it (HTTPS or localhost).',
+        'sing_turn' => 'Now singing:',
+        'sing_headphones' => 'Wear headphones, or the mic picks up the music.',
+        'sing_best' => 'Best streak',
         'admin_subtitle' => 'Tracks, albums, artists, genres and users.',
         'name_required' => 'A title or name is required.',
         'saved' => 'Saved.',
@@ -178,6 +188,11 @@ return [
         ],
     ],
     'action' => [
+        'sing_add_player' => 'Add a player',
+        'sing_prepare' => 'Set up the game',
+        'sing_start' => 'Sing',
+        'sing_stop' => 'Finish',
+        'sing_again' => 'New game',
         'search' => 'Search',
         'add' => 'Add',
         'edit' => 'Edit',

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
+import MusicSingGame from './MusicSingGame.vue'
 
 interface Video { title: string; artist?: { name: string }; youtube_video_id?: string | null }
 interface Entry { key: number; id: string; title: string; singer: string }
@@ -19,6 +20,9 @@ const holder = ref<HTMLElement | null>(null)
 let player: any = null
 let request = 0
 let key = 0
+const tab = ref<'party' | 'game'>('party')
+const game = ref<InstanceType<typeof MusicSingGame> | null>(null)
+watch(tab, (value) => { if (value === 'game') player?.pauseVideo?.() })
 
 async function find(term: string): Promise<void> {
   const id = ++request
@@ -76,6 +80,7 @@ function add(video: Video): void {
 
 function halt(): void {
   player?.pauseVideo?.()
+  game.value?.halt()
 }
 
 defineExpose({ halt })
@@ -86,6 +91,12 @@ onBeforeUnmount(() => player?.destroy?.())
   <section class="kk">
     <h2 class="kk-title">{{ $t('music.ui.title.karaoke', 'Karaoké') }}</h2>
 
+    <v-tabs v-model="tab" color="var(--music-accent)" class="mb-3">
+      <v-tab value="party">{{ $t('music.ui.title.sing_party', 'Soirée') }}</v-tab>
+      <v-tab value="game">{{ $t('music.ui.title.sing_game', 'Jeu au micro') }}</v-tab>
+    </v-tabs>
+    <MusicSingGame v-if="tab === 'game'" ref="game" @start="emit('start')" />
+    <div v-show="tab === 'party'">
     <div v-show="current" ref="stage" class="kk-stage">
       <div ref="holder" class="kk-screen" />
     </div>
@@ -153,6 +164,7 @@ onBeforeUnmount(() => player?.destroy?.())
         </template>
       </v-list-item>
     </v-list>
+    </div>
   </section>
 </template>
 
