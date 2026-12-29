@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MusicRadio from '../components/MusicRadio.vue'
 import MusicCharts, { type ChartEntry } from '../components/MusicCharts.vue'
 import { onMounted, onUnmounted, ref, computed, watch, nextTick, reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -82,7 +83,9 @@ const route = useRoute()
 const authStore = useAuthStore()
 const engagementStore = useEngagementStore()
 
-const activeTab = ref<'videos' | 'musics' | 'albums' | 'top'>('videos')
+const activeTab = ref<'videos' | 'musics' | 'albums' | 'top' | 'radio'>('videos')
+// Once opened, the radio stays mounted so it keeps playing while browsing.
+const radioOpened = ref(false)
 // The "Musiques" tab lists the site's own library: shown only when it has content.
 const hasLocalLibrary = ref(false)
 const selectedCategory = ref<CategoryItem | null>(null)
@@ -1167,9 +1170,23 @@ onUnmounted(() => {
           >
             {{ $t('music.ui.action.top_50', 'Top 50') }}
           </button>
+          <button
+            class="zm-nav-tab"
+            :class="{ active: activeTab === 'radio' && !selectedCategory }"
+            @click="activeTab = 'radio'; radioOpened = true; closeCategory()"
+          >
+            {{ $t('music.ui.action.radio', 'Radio') }}
+          </button>
         </div>
       </template>
     </PixelyPublicHeader>
+
+    <MusicRadio
+      v-if="radioOpened"
+      v-show="activeTab === 'radio' && !selectedCategory"
+      :other-playing="isPlaying"
+      @start="isPlaying && togglePlay()"
+    />
 
     <div class="zm-shell">
       <aside

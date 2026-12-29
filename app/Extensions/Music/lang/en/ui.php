@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'radios' => 'Radio stations',
+        'radio_search' => 'Search a station',
         'top_albums' => 'Top 50 albums',
         'top_tracks' => 'Top 50 tracks',
         'chart_year' => 'Year',
@@ -20,6 +22,11 @@ return [
         'delete_user' => 'Delete user',
     ],
     'msg' => [
+        'radio_playing' => 'Live:',
+        'radio_play_failed' => 'This stream cannot be played.',
+        'radio_loading' => 'Loading stations…',
+        'radio_failed' => 'Stations are unavailable right now.',
+        'radio_none' => 'No station found.',
         'chart_source_now' => 'Source: Apple Music, most played in France.',
         'chart_source_year' => 'Source: Last.fm, popular tracks tagged with this year (worldwide, not a chart of the time).',
         'chart_loading' => 'Loading the chart…',
@@ -123,6 +130,8 @@ return [
         ],
     ],
     'action' => [
+        'radio' => 'Radio',
+        'radio_stop' => 'Stop',
         'albums' => 'Albums',
         'top_50' => 'Top 50',
         'chart_retry' => 'Retry',

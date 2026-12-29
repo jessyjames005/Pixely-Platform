@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'radios' => 'Radios',
+        'radio_search' => 'Rechercher une radio',
         'top_albums' => 'Top 50 albums',
         'top_tracks' => 'Top 50 titres',
         'chart_year' => 'Année',
@@ -20,6 +22,11 @@ return [
         'delete_user' => 'Supprimer l\'utilisateur',
     ],
     'msg' => [
+        'radio_playing' => 'En direct :',
+        'radio_play_failed' => 'Ce flux ne peut pas être lu.',
+        'radio_loading' => 'Chargement des radios…',
+        'radio_failed' => 'Radios indisponibles pour le moment.',
+        'radio_none' => 'Aucune radio trouvée.',
         'chart_source_now' => 'Source : Apple Music, les plus écoutés en France.',
         'chart_source_year' => 'Source : Last.fm, titres populaires portant le tag de cette année (mondial, pas un classement d’époque).',
         'chart_loading' => 'Chargement du classement…',
@@ -123,6 +130,8 @@ return [
         ],
     ],
     'action' => [
+        'radio' => 'Radio',
+        'radio_stop' => 'Arrêter',
         'albums' => 'Albums',
         'top_50' => 'Top 50',
         'chart_retry' => 'Réessayer',
