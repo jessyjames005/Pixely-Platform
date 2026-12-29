@@ -38,11 +38,11 @@ Route::prefix('public/music')->middleware('throttle:120,1')->group(function (): 
     Route::get('/genres', [PublicMusicController::class, 'genres']);
     // A search costs YouTube quota: a tighter limit than the rest of the public API.
     Route::get('/youtube-search', [PublicMusicController::class, 'youtubeSearch'])->middleware('throttle:20,1');
-    Route::get('/charts/tracks', [ChartController::class, 'tracks']);
-    Route::get('/charts/albums', [ChartController::class, 'albums']);
-    Route::get('/radios', [RadioController::class, 'index']);
+    Route::get('/charts/tracks', [ChartController::class, 'tracks'])->middleware('throttle:30,1,music-chart-tracks');
+    Route::get('/charts/albums', [ChartController::class, 'albums'])->middleware('throttle:30,1,music-chart-albums');
+    Route::get('/radios', [RadioController::class, 'index'])->middleware('throttle:30,1,music-radios');
     Route::get('/search-suggestions', SearchSuggestionController::class)->middleware('throttle:120,1');
-    Route::get('/blindtest', BlindTestController::class);
+    Route::get('/blindtest', BlindTestController::class)->middleware('throttle:10,1,music-blindtest');
     Route::controller(MicRoomController::class)->prefix('mic-rooms')->group(function (): void {
         Route::post('/', 'create')->middleware('throttle:10,1,mic-create');
         Route::post('/{code}/join', 'join')->middleware('throttle:20,1,mic-join');

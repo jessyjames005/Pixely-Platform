@@ -108,7 +108,8 @@ final class TrackMetaService
         }
 
         if ($results !== []) {
-            Cache::put($key, $results, 6 * 3600);
+            // Searches cost API quota; the video behind a title rarely changes.
+            Cache::put($key, $results, now()->addDays(7));
         }
 
         return $results;
