@@ -4,6 +4,21 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'bt_both' => 'Title and artist',
+        'bt_title' => 'Title only',
+        'bt_artist' => 'Artist only',
+        'bt_year' => 'Release year',
+        'bt_all_origins' => 'All songs',
+        'bt_french' => 'French songs',
+        'bt_intl' => 'International',
+        'bt_all_styles' => 'All styles',
+        'bt_mode' => 'Game mode',
+        'bt_origin' => 'Origin',
+        'bt_style' => 'Style',
+        'bt_from' => 'From year',
+        'bt_to' => 'To year',
+        'bt_seconds' => 'Seconds per extract',
+        'bt_rounds' => 'Number of tracks',
         'karaoke' => 'Karaoke',
         'blindtest' => 'Blind test',
         'karaoke_singer' => 'Who sings?',

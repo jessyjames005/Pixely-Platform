@@ -4,6 +4,21 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'bt_both' => 'Titre et artiste',
+        'bt_title' => 'Juste le titre',
+        'bt_artist' => 'Juste l’artiste',
+        'bt_year' => 'L’année de sortie',
+        'bt_all_origins' => 'Toutes les chansons',
+        'bt_french' => 'Chansons françaises',
+        'bt_intl' => 'Internationales',
+        'bt_all_styles' => 'Tous les styles',
+        'bt_mode' => 'Mode de jeu',
+        'bt_origin' => 'Origine',
+        'bt_style' => 'Style',
+        'bt_from' => 'De l’année',
+        'bt_to' => 'À l’année',
+        'bt_seconds' => 'Secondes par extrait',
+        'bt_rounds' => 'Nombre de titres',
         'karaoke' => 'Karaoké',
         'blindtest' => 'Blind test',
         'karaoke_singer' => 'Qui chante ?',
