@@ -20,6 +20,7 @@ const props = withDefaults(
     showSearch?: boolean
     searchPlaceholder?: string
     searchQuery?: string
+    searchSuggestions?: string[]
     isAuthenticated?: boolean
     userName?: string
     userEmail?: string
@@ -33,6 +34,7 @@ const props = withDefaults(
     showSearch: true,
     searchPlaceholder: undefined,
     searchQuery: '',
+    searchSuggestions: () => [],
     isAuthenticated: false,
     userName: '',
     userEmail: '',
@@ -79,8 +81,35 @@ const localQuery = computed({
 
 const searchPlaceholderText = computed(() => props.searchPlaceholder ?? t('core.ui_design.msg.search', 'Rechercher...'))
 
+// Autocomplete: open while the field is focused; arrows pick, Enter searches.
+const suggestOpen = ref(false)
+const highlighted = ref(-1)
+watch(() => props.searchSuggestions, () => { highlighted.value = -1 })
+
 function submitSearch(): void {
+  suggestOpen.value = false
   emit('search', localQuery.value.trim())
+}
+
+function chooseSuggestion(value: string): void {
+  localQuery.value = value
+  submitSearch()
+}
+
+function onSearchKey(event: KeyboardEvent): void {
+  const count = props.searchSuggestions.length
+  if (event.key === 'Escape') {
+    suggestOpen.value = false
+  } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && count) {
+    event.preventDefault()
+    suggestOpen.value = true
+    const step = event.key === 'ArrowDown' ? 1 : -1
+    highlighted.value = highlighted.value < 0 && step < 0 ? count - 1 : (highlighted.value + step + count) % count
+  } else if (event.key === 'Enter') {
+    const choice = suggestOpen.value ? props.searchSuggestions[highlighted.value] : undefined
+    if (choice) chooseSuggestion(choice)
+    else submitSearch()
+  }
 }
 
 // The language switcher applies the locale app-wide; parents may still react to it.
@@ -159,14 +188,40 @@ function onLanguageChange(code: string): void {
               class="search-icon"
             />
           </button>
-          <input
-            v-model="localQuery"
-            type="search"
-            class="pixely-search-input"
-            :placeholder="searchPlaceholderText"
-            :aria-label="searchPlaceholderText"
-            @keyup.enter="submitSearch"
-          >
+          <div class="pixely-search-combo">
+            <input
+              v-model="localQuery"
+              type="search"
+              class="pixely-search-input"
+              autocomplete="off"
+              role="combobox"
+              aria-autocomplete="list"
+              :aria-expanded="suggestOpen && props.searchSuggestions.length > 0"
+              :placeholder="searchPlaceholderText"
+              :aria-label="searchPlaceholderText"
+              @input="suggestOpen = true"
+              @focus="suggestOpen = true"
+              @blur="suggestOpen = false"
+              @keydown="onSearchKey"
+            >
+            <ul
+              v-if="suggestOpen && props.searchSuggestions.length"
+              class="pixely-search-suggestions"
+              role="listbox"
+            >
+              <li
+                v-for="(item, i) in props.searchSuggestions.slice(0, 10)"
+                :key="item"
+                role="option"
+                :aria-selected="i === highlighted"
+                @mousedown.prevent="chooseSuggestion(item)"
+                @mouseenter="highlighted = i"
+              >
+                <v-icon icon="mdi-magnify" size="18" />
+                <span>{{ item }}</span>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
 
@@ -452,4 +507,10 @@ function onLanguageChange(code: string): void {
   font-weight: 600;
   font-size: 1.05rem;
 }
+
+.pixely-search-combo { position: relative; flex: 1; min-width: 0; display: flex; }
+.pixely-search-combo .pixely-search-input { width: 100%; }
+.pixely-search-suggestions { position: absolute; top: calc(100% + 10px); left: 0; right: 0; z-index: 2400; list-style: none; margin: 0; padding: 6px 0; border-radius: 12px; background: rgb(var(--v-theme-surface)); color: rgb(var(--v-theme-on-surface)); border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); box-shadow: 0 8px 24px rgba(var(--v-theme-on-surface), .18); }
+.pixely-search-suggestions li { display: flex; align-items: center; gap: 12px; padding: 9px 16px; cursor: pointer; text-align: left; }
+.pixely-search-suggestions li[aria-selected='true'] { background: rgba(var(--v-theme-on-surface), .08); }
 </style>

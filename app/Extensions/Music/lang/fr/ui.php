@@ -22,6 +22,7 @@ return [
         'delete_user' => 'Supprimer l\'utilisateur',
     ],
     'msg' => [
+        'chart_play_failed' => 'Lecture impossible : aucune vidéo trouvée ou recherche YouTube indisponible.',
         'radio_playing' => 'En direct :',
         'radio_play_failed' => 'Ce flux ne peut pas être lu.',
         'radio_loading' => 'Chargement des radios…',
@@ -130,6 +131,7 @@ return [
         ],
     ],
     'action' => [
+        'chart_play_all' => 'Tout écouter',
         'radio' => 'Radio',
         'radio_stop' => 'Arrêter',
         'albums' => 'Albums',

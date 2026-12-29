@@ -39,6 +39,8 @@ interface TrackItem {
   playlist_item_id?: number
   // Search results: "song" (audio-first track) or "video", like YouTube Music's sections.
   kind?: 'song' | 'video' | null
+  // Chart entry whose video has not been looked up yet.
+  chartQuery?: string
 }
 
 interface CategoryItem {
@@ -603,6 +605,10 @@ async function recordPlay(track: TrackItem): Promise<void> {
 }
 
 function selectTrack(track: TrackItem, autoplay = true): void {
+  if (!track.youtube_video_id && track.chartQuery) {
+    void resolveChartTrack(track, autoplay)
+    return
+  }
   // Only a track that really starts playing is a listen: the one preloaded at page load is not.
   if (autoplay) void recordPlay(track)
   currentTrack.value = track
@@ -1037,13 +1043,47 @@ watch(() => authStore.user, (user) => {
   if (user) void mediaConversion.probe()
 })
 
-// A chart entry is only a name: find it on YouTube, and start it for a single track.
-async function openChartEntry(entry: ChartEntry, play: boolean): Promise<void> {
-  searchQuery.value = `${entry.artist} ${entry.title}`
-  await searchYouTube()
-  const results = selectedCategory.value?.isSearch ? selectedCategory.value.tracks : []
-  const first = results?.[0]
-  if (play && first) playFromDetail(first)
+// A chart entry is only a name: its video is looked up when (and only when) it is played.
+const chartNow = ref('')
+const chartFailed = ref(false)
+let chartRequest = 0
+
+function playChart(entry: ChartEntry, entries: ChartEntry[], suffix = ''): void {
+  queue.value = entries.map((item) => ({
+    id: `chart:${item.artist}:${item.title}`,
+    title: item.title,
+    artist: { name: item.artist },
+    artwork_url: item.image,
+    source_type: 'youtube',
+    youtube_video_id: null,
+    chartQuery: `${item.artist} ${item.title} ${suffix}`.trim(),
+  }))
+  const index = entries.indexOf(entry)
+  const track = queue.value[index]
+  if (track) selectTrack(track)
+}
+
+async function resolveChartTrack(track: TrackItem, autoplay: boolean): Promise<void> {
+  const request = ++chartRequest
+  chartFailed.value = false
+  chartNow.value = String(track.id)
+  try {
+    const res = await fetch('/api/v1/public/music/youtube-search?q=' + encodeURIComponent(track.chartQuery ?? ''))
+    if (!res.ok) throw new Error()
+    const body = await res.json()
+    const items = (body.data ?? body) as TrackItem[]
+    const found = items.find((item) => item.kind === 'song' && item.youtube_video_id) ?? items.find((item) => item.youtube_video_id)
+    if (!found) throw new Error()
+    if (request !== chartRequest) return
+    const index = queue.value.findIndex((item) => item.id === track.id)
+    if (index === -1) return
+    queue.value[index] = found
+    selectTrack(found, autoplay)
+  } catch {
+    if (request !== chartRequest) return
+    chartNow.value = ''
+    chartFailed.value = true
+  }
 }
 
 async function loadCapabilities(): Promise<void> {
@@ -1186,13 +1226,6 @@ onUnmounted(() => {
       </template>
     </PixelyPublicHeader>
 
-    <MusicRadio
-      v-if="radioOpened"
-      v-show="activeTab === 'radio' && !selectedCategory"
-      :other-playing="isPlaying"
-      @start="isPlaying && togglePlay()"
-    />
-
     <div class="zm-shell">
       <aside
         class="zm-sidebar"
@@ -1321,6 +1354,12 @@ onUnmounted(() => {
       </aside>
 
       <main class="zm-content">
+    <MusicRadio
+      v-if="radioOpened"
+      v-show="activeTab === 'radio' && !selectedCategory"
+      :other-playing="isPlaying"
+      @start="isPlaying && togglePlay()"
+    />
         <v-alert
           v-if="providerNotice"
           :theme="overlayTheme"
@@ -1550,13 +1589,17 @@ onUnmounted(() => {
             v-if="activeTab === 'albums'"
             key="albums"
             type="albums"
-            @pick="openChartEntry($event, false)"
+            :playing="chartNow"
+            :play-failed="chartFailed"
+            @pick="(entry, entries) => playChart(entry, entries, 'full album')"
           />
           <MusicCharts
             v-if="activeTab === 'top'"
             key="top"
             type="tracks"
-            @pick="openChartEntry($event, true)"
+            :playing="chartNow"
+            :play-failed="chartFailed"
+            @pick="(entry, entries) => playChart(entry, entries, '')"
           />
           <template v-if="activeTab === 'videos'">
             <section

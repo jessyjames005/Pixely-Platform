@@ -22,6 +22,7 @@ return [
         'delete_user' => 'Delete user',
     ],
     'msg' => [
+        'chart_play_failed' => 'Cannot play: no video found or YouTube search unavailable.',
         'radio_playing' => 'Live:',
         'radio_play_failed' => 'This stream cannot be played.',
         'radio_loading' => 'Loading stations…',
@@ -130,6 +131,7 @@ return [
         ],
     ],
     'action' => [
+        'chart_play_all' => 'Play all',
         'radio' => 'Radio',
         'radio_stop' => 'Stop',
         'albums' => 'Albums',
