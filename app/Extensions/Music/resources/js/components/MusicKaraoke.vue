@@ -102,18 +102,24 @@ onBeforeUnmount(() => player?.destroy?.())
       </v-btn>
     </div>
 
-    <ol v-if="queue.length" class="kk-list">
-      <li v-for="(entry, i) in queue" :key="entry.key" class="kk-row">
-        <span class="kk-text">{{ entry.title }}<template v-if="entry.singer"> · 🎤 {{ entry.singer }}</template></span>
-        <v-btn
-          icon="mdi-close"
-          variant="text"
-          size="small"
-          :aria-label="$t('music.ui.action.karaoke_remove', 'Retirer de la file')"
-          @click="queue.splice(i, 1)"
-        />
-      </li>
-    </ol>
+    <v-list v-if="queue.length" class="kk-list" rounded="lg" density="compact">
+      <v-list-item
+        v-for="(entry, i) in queue"
+        :key="entry.key"
+        :title="entry.title"
+        :subtitle="entry.singer ? `🎤 ${entry.singer}` : undefined"
+      >
+        <template #append>
+          <v-btn
+            icon="mdi-close"
+            variant="text"
+            size="small"
+            :aria-label="$t('music.ui.action.karaoke_remove', 'Retirer de la file')"
+            @click="queue.splice(i, 1)"
+          />
+        </template>
+      </v-list-item>
+    </v-list>
 
     <form class="kk-form" @submit.prevent="find(search)">
       <v-text-field v-model="singer" :label="$t('music.ui.title.karaoke_singer', 'Qui chante ?')" variant="outlined" density="compact" hide-details />
@@ -132,15 +138,21 @@ onBeforeUnmount(() => player?.destroy?.())
         ? $t('music.ui.msg.karaoke_none', 'Aucune vidéo KaraFun trouvée.')
         : $t('music.ui.msg.karaoke_failed', 'Recherche YouTube indisponible.') }}
     </v-alert>
-    <ul v-else class="kk-list">
-      <li v-for="video in results" :key="video.youtube_video_id!">
-        <button type="button" class="kk-row" @click="add(video)">
-          <img :src="`https://i.ytimg.com/vi/${video.youtube_video_id}/default.jpg`" alt="" width="64" height="48">
-          <span class="kk-text">{{ video.title }}</span>
-          <v-icon icon="mdi-playlist-plus" />
-        </button>
-      </li>
-    </ul>
+    <v-list v-else class="kk-list" rounded="lg">
+      <v-list-item
+        v-for="video in results"
+        :key="video.youtube_video_id!"
+        :title="video.title"
+        append-icon="mdi-playlist-plus"
+        @click="add(video)"
+      >
+        <template #prepend>
+          <v-avatar rounded="sm" size="48">
+            <v-img :src="`https://i.ytimg.com/vi/${video.youtube_video_id}/default.jpg`" alt="" cover />
+          </v-avatar>
+        </template>
+      </v-list-item>
+    </v-list>
   </section>
 </template>
 
@@ -153,8 +165,5 @@ onBeforeUnmount(() => player?.destroy?.())
 .kk-now, .kk-form, .kk-chips { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; }
 .kk-now span { flex: 1; }
 .kk-form > .v-input { flex: 1 1 200px; }
-.kk-list { list-style: none; padding: 0; margin-bottom: 12px; background: var(--ytm-surface); border-radius: 12px; }
-.kk-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; text-align: left; color: var(--ytm-text); }
-button.kk-row:hover { background: var(--ytm-hover); }
-.kk-text { flex: 1; min-width: 0; }
+.kk-list { margin-bottom: 12px; background: var(--ytm-surface); color: var(--ytm-text); }
 </style>

@@ -167,22 +167,21 @@ onBeforeUnmount(halt)
         {{ $t('music.ui.action.blindtest_replay', 'Écouter') }}
       </v-btn>
       <div class="bt-choices">
-        <button
+        <v-btn
           v-for="choice in rounds[index]?.choices"
           :key="choice"
-          type="button"
           class="bt-choice"
-          :class="{
-            right: phase === 'answered' && choice === rounds[index]?.answer,
-            wrong: phase === 'answered' && choice === picked && choice !== rounds[index]?.answer,
-          }"
-          :disabled="phase !== 'playing'"
+          size="x-large"
+          variant="outlined"
+          :color="phase !== 'answered' ? undefined
+            : choice === rounds[index]?.answer ? 'success' : choice === picked ? 'error' : undefined"
+          :append-icon="phase !== 'answered' ? undefined
+            : choice === rounds[index]?.answer ? 'mdi-check' : choice === picked ? 'mdi-close' : undefined"
+          :readonly="phase !== 'playing'"
           @click="answer(choice)"
         >
-          <strong>{{ choice }}</strong>
-          <v-icon v-if="phase === 'answered' && choice === rounds[index]?.answer" icon="mdi-check" />
-          <v-icon v-else-if="phase === 'answered' && choice === picked" icon="mdi-close" />
-        </button>
+          {{ choice }}
+        </v-btn>
       </div>
       <p v-if="phase === 'answered'">
         {{ rounds[index]?.song.title }} — {{ rounds[index]?.song.artist }}
@@ -200,9 +199,5 @@ onBeforeUnmount(halt)
 .bt-score { font-size: 1.5rem; font-weight: 700; color: var(--music-accent); }
 .bt-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin-bottom: 16px; }
 .bt-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; margin: 12px 0; }
-.bt-choice { display: flex; flex-direction: column; align-items: flex-start; padding: 14px 16px; text-align: left; color: var(--ytm-text); background: var(--ytm-surface); border: 2px solid var(--ytm-border); border-radius: 12px; }
-.bt-choice:not(:disabled):hover { background: var(--ytm-hover); }
-.bt-choice small { color: var(--ytm-muted); }
-.bt-choice.right { border-color: rgb(var(--v-theme-success)); }
-.bt-choice.wrong { border-color: rgb(var(--v-theme-error)); }
+.bt-choice { height: auto; min-height: 56px; white-space: normal; text-transform: none; }
 </style>

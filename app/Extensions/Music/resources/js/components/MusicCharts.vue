@@ -82,25 +82,26 @@ onMounted(load)
         <v-btn variant="text" @click="load">{{ $t('music.ui.action.chart_retry', 'Réessayer') }}</v-btn>
       </template>
     </v-alert>
-    <ol v-else class="mc-list">
-      <li v-for="entry in items" :key="entry.rank">
-        <button
-          type="button"
-          class="mc-row"
-          :class="{ active: playing === `chart:${entry.artist}:${entry.title}` }"
-          @click="emit('pick', entry, items)"
-        >
+    <v-list v-else class="mc-list" lines="two" border rounded="lg">
+      <v-list-item
+        v-for="entry in items"
+        :key="entry.rank"
+        :title="entry.title"
+        :subtitle="entry.artist"
+        :active="playing === `chart:${entry.artist}:${entry.title}`"
+        color="var(--music-accent)"
+        append-icon="mdi-play"
+        @click="emit('pick', entry, items)"
+      >
+        <template #prepend>
           <span class="mc-rank">{{ entry.rank }}</span>
-          <img v-if="entry.image" :src="entry.image" alt="" width="40" height="40" loading="lazy">
-          <span v-else class="mc-noimg"><v-icon icon="mdi-music" size="20" /></span>
-          <span class="mc-text">
-            <strong>{{ entry.title }}</strong>
-            <small>{{ entry.artist }}</small>
-          </span>
-          <v-icon icon="mdi-play" class="mc-play" />
-        </button>
-      </li>
-    </ol>
+          <v-avatar rounded="sm" size="40" class="mr-3">
+            <v-img v-if="entry.image" :src="entry.image" alt="" />
+            <v-icon v-else icon="mdi-music" />
+          </v-avatar>
+        </template>
+      </v-list-item>
+    </v-list>
   </section>
 </template>
 
@@ -110,15 +111,6 @@ onMounted(load)
 .mc-year { max-width: 180px; }
 .mc-play-all { font-weight: 700; text-transform: none; }
 .mc-muted { color: var(--ytm-muted); font-size: .8125rem; margin: 6px 0 16px; }
-.mc-list { list-style: none; padding: 0; background: var(--ytm-surface); border: 1px solid var(--ytm-border); border-radius: 12px; overflow: hidden; }
-.mc-list li + li { border-top: 1px solid var(--ytm-border); }
-.mc-row { display: flex; align-items: center; gap: 16px; width: 100%; padding: 10px 16px; text-align: left; color: var(--ytm-text); }
-.mc-row:hover, .mc-row:focus-visible, .mc-row.active { background: var(--ytm-hover); }
-.mc-row.active strong, .mc-row.active .mc-play { color: var(--music-accent); }
-.mc-rank { width: 2em; text-align: right; color: var(--ytm-muted); font-size: .8125rem; }
-.mc-row img, .mc-noimg { width: 40px; height: 40px; border-radius: 4px; flex: none; display: grid; place-items: center; }
-.mc-noimg { background: var(--ytm-hover); }
-.mc-text { display: flex; flex: 1; flex-direction: column; min-width: 0; font-size: .875rem; }
-.mc-text small { color: var(--ytm-muted); }
-.mc-text strong, .mc-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-list { background: var(--ytm-surface); color: var(--ytm-text); }
+.mc-rank { width: 2em; margin-right: 8px; text-align: right; color: var(--ytm-muted); font-size: .8125rem; }
 </style>

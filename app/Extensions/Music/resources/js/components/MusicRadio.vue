@@ -84,30 +84,38 @@ onBeforeUnmount(stop)
     </header>
     <p v-if="current" role="status">
       {{ $t('music.ui.msg.radio_playing', 'En direct :') }} <strong>{{ current.name }}</strong>
-      <button type="button" class="mr-link" @click="stop">{{ $t('music.ui.action.radio_stop', 'Arrêter') }}</button>
+      <v-btn variant="text" size="small" @click="stop">{{ $t('music.ui.action.radio_stop', 'Arrêter') }}</v-btn>
     </p>
     <p v-if="playError" role="alert">{{ $t('music.ui.msg.radio_play_failed', 'Ce flux ne peut pas être lu.') }}</p>
     <p v-if="loading" role="status">{{ $t('music.ui.msg.radio_loading', 'Chargement des radios…') }}</p>
     <div v-else-if="failed" role="alert">
       <p>{{ $t('music.ui.msg.radio_failed', 'Radios indisponibles pour le moment.') }}</p>
-      <button type="button" class="mr-link" @click="load">{{ $t('music.ui.action.chart_retry', 'Réessayer') }}</button>
+      <v-btn variant="text" size="small" @click="load">{{ $t('music.ui.action.chart_retry', 'Réessayer') }}</v-btn>
     </div>
     <p v-else-if="!visible.length">{{ $t('music.ui.msg.radio_none', 'Aucune radio trouvée.') }}</p>
-    <ul v-else class="mr-list">
-      <li v-for="station in visible" :key="station.id">
-        <button
-          type="button"
-          class="mr-row"
+    <v-row v-else dense>
+      <v-col v-for="station in visible" :key="station.id" cols="12" sm="6" lg="4">
+        <v-card
+          class="mr-card"
+          variant="outlined"
+          :color="current?.id === station.id ? 'var(--music-accent)' : undefined"
           :aria-pressed="current?.id === station.id"
           @click="toggle(station)"
         >
-          <img v-if="station.logo" :src="station.logo" alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer">
-          <span v-else class="mr-noimg"><v-icon icon="mdi-radio" /></span>
-          <span class="mr-name">{{ station.name }}</span>
-          <v-icon :icon="current?.id === station.id ? 'mdi-stop' : 'mdi-play'" />
-        </button>
-      </li>
-    </ul>
+          <v-list-item
+            :title="station.name"
+            :append-icon="current?.id === station.id ? 'mdi-stop' : 'mdi-play'"
+          >
+            <template #prepend>
+              <v-avatar rounded="sm" size="40">
+                <img v-if="station.logo" :src="station.logo" alt="" width="40" height="40" loading="lazy" referrerpolicy="no-referrer">
+                <v-icon v-else icon="mdi-radio" />
+              </v-avatar>
+            </template>
+          </v-list-item>
+        </v-card>
+      </v-col>
+    </v-row>
   </section>
 </template>
 
@@ -116,12 +124,5 @@ onBeforeUnmount(stop)
 .mr-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
 .mr-title { flex: 1; font-size: 1.25rem; font-weight: 700; }
 .mr-search { max-width: 320px; min-width: 220px; }
-.mr-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 12px; }
-.mr-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; text-align: left; color: var(--ytm-text); background: var(--ytm-surface); border: 1px solid var(--ytm-border); border-radius: 12px; }
-.mr-row:hover, .mr-row:focus-visible { background: var(--ytm-hover); }
-.mr-row[aria-pressed='true'] { border-color: var(--music-accent); color: var(--music-accent); }
-.mr-row img, .mr-noimg { width: 40px; height: 40px; border-radius: 4px; flex: none; object-fit: contain; display: grid; place-items: center; }
-.mr-noimg { background: var(--ytm-hover); }
-.mr-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mr-link { margin-left: 8px; text-decoration: underline; color: inherit; }
+.mr-card { background: var(--ytm-surface); }
 </style>
