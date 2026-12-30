@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Extensions\IntegrationHub\Connectors;
 
 use App\Extensions\IntegrationHub\Security\SsrfProtector;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Pixely\SDK\IntegrationHub\Contracts\ExecutionReference;
 use Pixely\SDK\IntegrationHub\Contracts\IntegrationDispatchResult;
@@ -121,7 +122,8 @@ class HttpRestConnector
                 new IntegrationError(
                     code: 'HTTP_ERROR_' . $response->status(),
                     message: sprintf('Remote API returned HTTP status [%d]: %s', $response->status(), $response->body())
-                )
+                ),
+                $this->retryMetadata($response)
             );
         } catch (Throwable $e) {
             return IntegrationDispatchResult::refused(
@@ -131,6 +133,33 @@ class HttpRestConnector
                 )
             );
         }
+    }
+
+    /**
+     * Retry-After of a 429 or 503 response, in seconds (delta or HTTP date).
+     *
+     * @return array{retry_after?: int}
+     */
+    private function retryMetadata(Response $response): array
+    {
+        if (!in_array($response->status(), [429, 503], true)) {
+            return [];
+        }
+
+        $header = trim($response->header('Retry-After'));
+
+        if ($header === '') {
+            return [];
+        }
+
+        if (ctype_digit($header)) {
+            $seconds = (int) $header;
+        } else {
+            $timestamp = strtotime($header);
+            $seconds = $timestamp === false ? 0 : $timestamp - now()->getTimestamp();
+        }
+
+        return $seconds > 0 ? ['retry_after' => $seconds] : [];
     }
 
     private function sanitizeErrorMessage(string $message): string

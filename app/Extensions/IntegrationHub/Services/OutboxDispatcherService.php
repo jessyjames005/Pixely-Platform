@@ -10,13 +10,18 @@ use App\Extensions\IntegrationHub\Contracts\IntegrationExecutionCurrentAttemptRe
 use App\Extensions\IntegrationHub\Contracts\IntegrationOutboxMessageRepositoryInterface;
 use App\Extensions\IntegrationHub\Contracts\OutboxDispatcherServiceInterface;
 use App\Extensions\IntegrationHub\Enums\ExecutionStatus;
+use App\Extensions\IntegrationHub\Models\IntegrationConnection;
 use App\Extensions\IntegrationHub\Models\IntegrationExecution;
+use App\Extensions\IntegrationHub\Models\IntegrationExecutionAttempt;
 use App\Extensions\IntegrationHub\Models\IntegrationOutboxMessage;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Pixely\SDK\IntegrationHub\Contracts\ConnectionReference;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationAction;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationDispatchResult;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationError;
 use Pixely\SDK\IntegrationHub\Contracts\IntegrationRequest;
-use Pixely\SDK\IntegrationHub\Contracts\IntegrationConnectionRef;
 use Throwable;
 
 final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
@@ -31,7 +36,8 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
         private readonly IntegrationExecutionAttemptRepositoryInterface $attemptRepository,
         private readonly IntegrationExecutionCurrentAttemptRepositoryInterface $currentAttemptRepository,
         private readonly IntegrationHubClient $hubClient
-    ) {}
+    ) {
+    }
 
     public function claimBatch(int $limit = 10, ?string $workerToken = null): Collection
     {
@@ -47,8 +53,7 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
             if ($driver === 'mysql') {
                 $messages = $query->orderBy('available_at')
                     ->limit($limit)
-                    ->lockForUpdate()
-                    ->skipLocked()
+                    ->lock('for update skip locked')
                     ->get();
             } else {
                 $messages = $query->orderBy('available_at')
@@ -86,162 +91,262 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
         return DB::transaction($callback);
     }
 
+    /**
+     * Publish a claimed message. State changes happen in two short transactions
+     * around the HTTP call, both fenced by the worker token.
+     */
     public function dispatch(IntegrationOutboxMessage $message, string $workerToken): bool
     {
-        // 1. Verify lease ownership & fencing
-        if ($message->status !== 'running' || $message->relay_token !== $workerToken || ($message->relay_expires_at && $message->relay_expires_at->isPast())) {
+        $context = DB::transaction(fn (): ?array => $this->prepare($message->uuid, $workerToken), 3);
+
+        if ($context === null) {
             return false;
         }
 
-        $execution = $message->execution;
-        $now = now();
-
-        // 2. Transition execution to running if pending/queued/retrying
-        if ($execution && in_array($execution->status, ['pending', 'queued', 'retrying'], true)) {
-            try {
-                $this->lifecycleService->transition($execution, ExecutionStatus::Running);
-            } catch (Throwable) {
-                $this->outboxRepository->update($message, [
-                    'status' => 'failed',
-                    'relay_token' => null,
-                    'relay_expires_at' => null,
-                ]);
-                return false;
-            }
-        }
-
-        // 3. Create execution attempt
-        $attemptNumber = $message->attempt_count + 1;
-        $attemptUuid = (string) Str::uuid();
-        $attempt = null;
-
-        if ($execution) {
-            $attempt = $this->attemptRepository->create([
-                'uuid' => $attemptUuid,
-                'execution_uuid' => $execution->uuid,
-                'attempt_number' => $attemptNumber,
-                'status' => 'running',
-                'started_at' => $now,
-            ]);
-            $this->currentAttemptRepository->upsertPointer($execution->uuid, $attemptUuid);
-        }
-
-        // 4. Execute HTTP dispatch
-        $payload = $message->payload ?? [];
-        $connectionUuid = $payload['connection_uuid'] ?? $execution?->connection_uuid;
-        $actionName = $payload['action_name'] ?? $execution?->action_name ?? 'default';
-        $actionVersion = $payload['action_version'] ?? $execution?->action_version ?? '1.0';
-        $requestPayload = $payload['payload'] ?? [];
-
-        $request = new IntegrationRequest(
-            connection: new IntegrationConnectionRef((string) $connectionUuid),
-            action: $actionName,
-            version: $actionVersion,
-            payload: $requestPayload
-        );
-
-        $dispatchResult = null;
-        $dispatchError = null;
+        [$request, $attemptId, $messageAttempt] = $context;
+        $result = null;
 
         try {
-            $dispatchResult = $this->hubClient->dispatch($request);
+            $result = $this->hubClient->dispatch($request);
+            $error = $result->isAccepted() ? null : $result->getError();
         } catch (Throwable $e) {
-            $dispatchError = $e->getMessage();
+            // The exception message may carry sensitive data: keep the class only.
+            $error = new IntegrationError(code: 'DISPATCH_EXCEPTION', message: 'Dispatch raised ' . $e::class . '.');
         }
 
-        $finishedAt = now();
+        return DB::transaction(
+            fn (): bool => $this->finalize($message->uuid, $workerToken, $attemptId, $messageAttempt, $result, $error),
+            3
+        );
+    }
 
-        // Re-verify lease before recording completion
-        $currentMessage = $this->outboxRepository->findByUuid($message->uuid);
-        if (!$currentMessage || $currentMessage->relay_token !== $workerToken) {
+    /**
+     * Check the lease, move the execution to running and open an attempt.
+     *
+     * @return array{0: IntegrationRequest, 1: int|null, 2: int}|null Null when nothing must be sent.
+     */
+    private function prepare(string $uuid, string $workerToken): ?array
+    {
+        $message = $this->lockOwnedMessage($uuid, $workerToken);
+
+        if ($message === null || $message->relay_expires_at === null || $message->relay_expires_at->isPast()) {
+            return null;
+        }
+
+        $execution = $message->execution_uuid === null ? null : IntegrationExecution::query()
+            ->where('uuid', $message->execution_uuid)
+            ->lockForUpdate()
+            ->first();
+
+        if ($execution !== null && ExecutionStatus::from($execution->status)->isTerminal()) {
+            $this->closeMessage($message, 'failed');
+
+            return null;
+        }
+
+        $payload = $message->payload ?? [];
+        $connectionUuid = (string) ($payload['connection_uuid'] ?? $execution->connection_uuid ?? '');
+
+        if ($execution !== null) {
+            if (in_array($execution->status, ['pending', 'retrying'], true)) {
+                $execution = $this->lifecycleService->transition($execution, ExecutionStatus::Queued);
+            }
+            if ($execution->status === 'queued') {
+                $execution = $this->lifecycleService->transition($execution, ExecutionStatus::Running);
+            }
+            // Attempts left open by a crashed worker are closed before a new one starts.
+            $this->closeAbandonedAttempts($execution->uuid);
+
+            if ($execution->deadline_at !== null && $execution->deadline_at->isPast()) {
+                $this->closeMessage($message, 'failed');
+                $this->lifecycleService->transition($execution, ExecutionStatus::TimedOut);
+
+                return null;
+            }
+        }
+
+        $messageAttempt = $message->attempt_count + 1;
+
+        // Attempts are counted before the call, so a crashing message cannot loop forever.
+        if ($messageAttempt > self::MAX_ATTEMPTS || $connectionUuid === '') {
+            $this->closeMessage($message, 'failed');
+            if ($execution !== null) {
+                $this->lifecycleService->transition($execution, ExecutionStatus::Failed);
+            }
+
+            return null;
+        }
+
+        $this->outboxRepository->update($message, [
+            'attempt_count' => $messageAttempt,
+            'relay_expires_at' => now()->addMinutes(self::LEASE_MINUTES),
+        ]);
+
+        $attemptId = null;
+
+        if ($execution !== null) {
+            $attemptId = 1 + (int) $this->attemptRepository->getByExecutionUuid($execution->uuid)->max('id');
+            $this->attemptRepository->create([
+                'execution_uuid' => $execution->uuid,
+                'id' => $attemptId,
+                'status' => 'running',
+                'lease_token' => $workerToken,
+                'lease_expires_at' => now()->addMinutes(self::LEASE_MINUTES),
+                'started_at' => now(),
+            ]);
+            $this->currentAttemptRepository->upsert([
+                'execution_uuid' => $execution->uuid,
+                'attempt_id' => $attemptId,
+            ]);
+        }
+
+        // Execution payload keys read by the connector: method, headers, query, payload.
+        $parameters = $payload['payload'] ?? $execution->payload ?? [];
+        $provider = IntegrationConnection::query()->where('uuid', $connectionUuid)->value('connector_type');
+        $correlationId = $execution->uuid ?? $message->uuid;
+
+        $request = new IntegrationRequest(
+            correlationId: Str::isUuid($correlationId, 4) ? $correlationId : (string) Str::uuid(),
+            connection: new ConnectionReference($connectionUuid, (string) ($provider ?: 'http_rest')),
+            action: new IntegrationAction(
+                actionName: (string) ($payload['action_name'] ?? $execution->action_name ?? 'default'),
+                version: (string) ($payload['action_version'] ?? $execution->action_version ?? '1.0'),
+                parameters: $parameters,
+            ),
+            payload: $parameters,
+        );
+
+        return [$request, $attemptId, $messageAttempt];
+    }
+
+    /** Record the outcome, unless another worker took the message over. */
+    private function finalize(
+        string $uuid,
+        string $workerToken,
+        ?int $attemptId,
+        int $messageAttempt,
+        ?IntegrationDispatchResult $result,
+        ?IntegrationError $error
+    ): bool {
+        $message = $this->lockOwnedMessage($uuid, $workerToken);
+
+        if ($message === null) {
             return false;
         }
 
-        if ($dispatchResult && $dispatchResult->isSuccess()) {
-            $this->outboxRepository->update($message, [
-                'status' => 'published',
-                'relay_token' => null,
-                'relay_expires_at' => null,
-                'attempt_count' => $attemptNumber,
-                'published_at' => $finishedAt,
-            ]);
+        $execution = $message->execution_uuid === null ? null : IntegrationExecution::query()
+            ->where('uuid', $message->execution_uuid)
+            ->lockForUpdate()
+            ->first();
 
-            if ($execution) {
-                if ($attempt) {
-                    $this->attemptRepository->update($attempt, [
-                        'status' => 'succeeded',
-                        'completed_at' => $finishedAt,
-                        'response_payload' => $dispatchResult->data ?? [],
-                    ]);
-                }
-                $this->lifecycleService->transition($execution, ExecutionStatus::Succeeded);
+        // The execution may have been cancelled while the request was in flight.
+        $isOpen = $execution !== null && ! ExecutionStatus::from($execution->status)->isTerminal();
+        $attempt = $execution === null || $attemptId === null
+            ? null
+            : $this->attemptRepository->findByExecutionAndId($execution->uuid, $attemptId);
+
+        if ($error === null) {
+            $metadata = $result->getExecutionReference()->metadata ?? [];
+            // Response headers are not persisted: they may hold cookies or tokens.
+            $data = array_intersect_key($metadata, array_flip(['status', 'body']));
+
+            $this->closeMessage($message, 'published', ['published_at' => now()]);
+
+            if ($attempt !== null) {
+                $this->attemptRepository->update($attempt, [
+                    'status' => 'succeeded',
+                    'result' => json_encode($data, JSON_INVALID_UTF8_SUBSTITUTE),
+                    'completed_at' => now(),
+                ]);
             }
+            if ($isOpen) {
+                $this->lifecycleService->transition($execution, ExecutionStatus::Succeeded, null, ['result' => $data]);
+            }
+
             return true;
         }
 
-        // Failure handling & Retry policy
-        $errorMessage = $dispatchError ?? ($dispatchResult?->error?->message ?? 'Unknown dispatch failure');
-        $errorCode = $dispatchResult?->error?->code;
-        $isRetryable = true;
+        // Error messages may quote the remote response body: persist the code only.
+        $failure = ['code' => $error->code];
 
-        if ($errorCode && in_array((int) $errorCode, [400, 401, 403, 404, 422], true)) {
-            $isRetryable = false;
+        if ($attempt !== null) {
+            $this->attemptRepository->update($attempt, [
+                'status' => 'failed',
+                'error' => json_encode($failure),
+                'failed_at' => now(),
+            ]);
         }
 
-        if ($attemptNumber >= self::MAX_ATTEMPTS || !$isRetryable) {
-            $this->outboxRepository->update($message, [
-                'status' => 'failed',
-                'relay_token' => null,
-                'relay_expires_at' => null,
-                'attempt_count' => $attemptNumber,
-            ]);
+        if (! $isOpen && $execution !== null) {
+            $this->closeMessage($message, 'failed');
 
-            if ($execution) {
-                if ($attempt) {
-                    $this->attemptRepository->update($attempt, [
-                        'status' => 'failed',
-                        'failed_at' => $finishedAt,
-                        'error_message' => $errorMessage,
-                    ]);
-                }
-                $this->lifecycleService->transition($execution, ExecutionStatus::Failed);
-            }
             return false;
         }
 
-        // Calculate backoff with Retry-After support & 1-hour cap
-        $retryAfterHeader = null;
-        if ($dispatchResult && method_exists($dispatchResult, 'meta') && isset($dispatchResult->meta['retry_after'])) {
-            $retryAfterHeader = (int) $dispatchResult->meta['retry_after'];
+        if ($messageAttempt >= self::MAX_ATTEMPTS || ! $this->isRetryable($error->code)) {
+            $this->closeMessage($message, 'failed');
+            if ($execution !== null) {
+                $this->lifecycleService->transition($execution, ExecutionStatus::Failed, null, ['error' => $failure]);
+            }
+
+            return false;
         }
 
-        $backoffSeconds = $retryAfterHeader !== null && $retryAfterHeader > 0
-            ? $retryAfterHeader
-            : (50 * $attemptNumber);
+        $retryAfter = (int) ($result?->getMetadata()['retry_after'] ?? 0);
+        $delay = min($retryAfter > 0 ? $retryAfter : 50 * $messageAttempt, self::MAX_BACKOFF_SECONDS);
 
-        $backoffSeconds = min($backoffSeconds, self::MAX_BACKOFF_SECONDS);
-        $nextAvailable = now()->addSeconds($backoffSeconds);
+        $this->closeMessage($message, 'retrying', ['available_at' => now()->addSeconds($delay)]);
 
-        $this->outboxRepository->update($message, [
-            'status' => 'retrying',
-            'relay_token' => null,
-            'relay_expires_at' => null,
-            'attempt_count' => $attemptNumber,
-            'available_at' => $nextAvailable,
-        ]);
-
-        if ($execution) {
-            if ($attempt) {
-                $this->attemptRepository->update($attempt, [
-                    'status' => 'failed',
-                    'failed_at' => $finishedAt,
-                    'error_message' => $errorMessage,
-                ]);
-            }
-            $this->lifecycleService->transition($execution, ExecutionStatus::Retrying);
+        if ($execution !== null) {
+            $this->lifecycleService->transition($execution, ExecutionStatus::Retrying, null, ['error' => $failure]);
         }
 
         return false;
+    }
+
+    /** Lock the message only if this worker still owns it. */
+    private function lockOwnedMessage(string $uuid, string $workerToken): ?IntegrationOutboxMessage
+    {
+        return IntegrationOutboxMessage::query()
+            ->where('uuid', $uuid)
+            ->where('status', 'running')
+            ->where('relay_token', $workerToken)
+            ->lockForUpdate()
+            ->first();
+    }
+
+    /** Release the lease and set the message status. */
+    private function closeMessage(IntegrationOutboxMessage $message, string $status, array $attributes = []): void
+    {
+        $this->outboxRepository->update($message, array_merge($attributes, [
+            'status' => $status,
+            'relay_token' => null,
+            'relay_expires_at' => null,
+        ]));
+    }
+
+    private function closeAbandonedAttempts(string $executionUuid): void
+    {
+        /** @var IntegrationExecutionAttempt $attempt */
+        foreach ($this->attemptRepository->getByExecutionUuid($executionUuid)->where('status', 'running') as $attempt) {
+            $this->attemptRepository->update($attempt, [
+                'status' => 'failed',
+                'error' => json_encode(['code' => 'LEASE_EXPIRED']),
+                'failed_at' => now(),
+            ]);
+        }
+    }
+
+    /** Network failures, 408, 429 and 5xx are transient; everything else is final. */
+    private function isRetryable(string $code): bool
+    {
+        if (preg_match('/^HTTP_ERROR_(\d{3})$/', $code, $matches) === 1) {
+            $status = (int) $matches[1];
+
+            return $status === 408 || $status === 429 || $status >= 500;
+        }
+
+        return in_array($code, ['NETWORK_EXCEPTION', 'DISPATCH_EXCEPTION'], true);
     }
 
     public function recoverExpiredLeases(): int
@@ -259,6 +364,7 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
                 ->where('uuid', $msg->uuid)
                 ->where('status', 'running')
                 ->where('relay_token', $msg->relay_token)
+                ->where('relay_expires_at', '<', $now)
                 ->update([
                     'status' => $status,
                     'relay_token' => null,
