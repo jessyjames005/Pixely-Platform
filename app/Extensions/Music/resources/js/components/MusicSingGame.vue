@@ -309,15 +309,17 @@ onBeforeUnmount(() => {
     </template>
 
     <template v-if="phase === 'results'">
-      <v-list rounded="lg">
-        <v-list-item
-          v-for="(player, i) in ranking"
-          :key="player.name + i"
-          :title="`${i + 1}. ${player.name}`"
-          :subtitle="`${$t('music.ui.msg.sing_best', 'Meilleure série')} : ${player.best}`"
-        >
-          <template #append><strong>{{ player.score }} pts</strong></template>
-        </v-list-item>
+      <ol class="sg-podium">
+        <li v-for="(player, i) in ranking.slice(0, 3)" :key="player.name + i" :class="`place-${i + 1}`">
+          <v-icon icon="mdi-trophy" size="40" />
+          <strong>{{ player.name }}</strong>
+          <span>{{ player.score }} pts</span>
+          <small>{{ $t('music.ui.msg.sing_best', 'Meilleure série') }} : {{ player.best }}</small>
+          <b>{{ i + 1 }}</b>
+        </li>
+      </ol>
+      <v-list v-if="ranking.length > 3" rounded="lg">
+        <v-list-item v-for="(player, i) in ranking.slice(3)" :key="player.name + i" :title="`${i + 4}. ${player.name}`" :subtitle="`${player.score} pts`" />
       </v-list>
       <v-btn color="var(--music-accent)" rounded="pill" @click="reset">
         {{ $t('music.ui.action.sing_again', 'Nouvelle partie') }}
@@ -333,4 +335,15 @@ onBeforeUnmount(() => {
 .sg-lyrics { text-align: center; margin: 16px 0; }
 .sg-line { font-size: 1.75rem; font-weight: 700; }
 .sg-next { color: var(--ytm-muted); }
+.sg-lyrics { padding: 32px 16px; border-radius: 16px; background: radial-gradient(ellipse at top, #5b21b6, #12081f 75%); color: #fff; }
+.sg-line { color: #ffd60a; }
+.sg-podium { display: flex; justify-content: center; align-items: flex-end; gap: 12px; list-style: none; padding: 0; margin: 16px 0; text-align: center; }
+.sg-podium li { display: flex; flex: 1; max-width: 200px; flex-direction: column; align-items: center; }
+.sg-podium b { width: 100%; margin-top: 8px; font-size: 2.5rem; border-radius: 12px 12px 0 0; background: var(--ytm-surface); box-shadow: 0 0 16px var(--music-accent); }
+.sg-podium .place-1 { order: 2; color: #ffd60a; }
+.sg-podium .place-1 b { height: 140px; }
+.sg-podium .place-2 { order: 1; }
+.sg-podium .place-2 b { height: 100px; }
+.sg-podium .place-3 { order: 3; }
+.sg-podium .place-3 b { height: 72px; }
 </style>

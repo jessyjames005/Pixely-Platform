@@ -161,7 +161,18 @@ onBeforeUnmount(halt)
     </template>
     <v-progress-linear v-else-if="phase === 'loading'" indeterminate color="var(--music-accent)" />
     <template v-else>
-      <p>{{ index + 1 }} / {{ rounds.length }} · {{ score }} pts · {{ left }} s</p>
+      <div class="bt-head">
+        <strong>{{ $t('music.ui.title.bt_round', 'Manche') }} {{ index + 1 }} / {{ rounds.length }}</strong>
+        <v-chip color="success" variant="tonal">{{ score }} pts</v-chip>
+      </div>
+      <div class="bt-stage">
+        <p class="bt-timer" role="timer">{{ left }}</p>
+        <p class="bt-prompt">{{ $t('music.ui.msg.bt_guess', 'Devinez la chanson !') }}</p>
+        <!-- Decorative only: it does not analyse the audio. -->
+        <div class="bt-eq" :class="{ on: phase === 'playing' }" aria-hidden="true">
+          <i v-for="n in 16" :key="n" :style="{ animationDelay: `${(n % 5) * 0.13}s` }" />
+        </div>
+      </div>
       <v-progress-linear :model-value="(left / duration) * 100" color="var(--music-accent)" rounded />
       <v-btn variant="text" prepend-icon="mdi-replay" :disabled="phase !== 'playing'" @click="audio?.play()">
         {{ $t('music.ui.action.blindtest_replay', 'Écouter') }}
@@ -200,4 +211,15 @@ onBeforeUnmount(halt)
 .bt-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin-bottom: 16px; }
 .bt-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; margin: 12px 0; }
 .bt-choice { height: auto; min-height: 56px; white-space: normal; text-transform: none; }
+.bt { margin: 0 auto; }
+.bt-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.bt-stage { text-align: center; padding: 16px; margin-bottom: 12px; border-radius: 16px; background: var(--ytm-surface); }
+.bt-timer { font-size: 3.5rem; font-weight: 900; color: var(--music-accent); line-height: 1.1; }
+.bt-prompt { font-weight: 800; text-transform: uppercase; }
+.bt-eq { display: flex; justify-content: center; align-items: center; gap: 5px; height: 72px; }
+.bt-eq i { width: 6px; height: 12px; border-radius: 3px; background: var(--mx-violet, var(--music-accent)); }
+.bt-eq i:nth-child(even) { background: var(--mx-cyan, var(--music-accent)); }
+.bt-eq.on i { animation: bt-bounce .7s ease-in-out infinite alternate; }
+@keyframes bt-bounce { to { height: 68px; } }
+@media (prefers-reduced-motion: reduce) { .bt-eq.on i { animation: none; height: 36px; } }
 </style>

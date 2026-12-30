@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'games_choose' => 'Choisissez le jeu',
+        'bt_round' => 'Manche',
         'radio_history' => 'Titres diffusés',
         'radio_top' => 'Top des titres',
         'radio_podcasts' => 'Podcasts',
@@ -53,6 +55,10 @@ return [
         'delete_user' => 'Supprimer l\'utilisateur',
     ],
     'msg' => [
+        'games_slogan' => 'La musique, c’est encore mieux à plusieurs.',
+        'games_blindtest' => 'Testez vos connaissances musicales.',
+        'games_karaoke' => 'Prenez le micro, seul ou à plusieurs.',
+        'bt_guess' => 'Devinez la chanson !',
         'radio_no_history' => 'Aucun titre relevé pour le moment : certaines radios n’en publient pas.',
         'radio_top_note' => 'D’après les titres relevés sur ce site pendant les 7 derniers jours.',
         'radio_no_podcast' => 'Aucun podcast trouvé.',
@@ -203,6 +209,10 @@ return [
         ],
     ],
     'action' => [
+        'games' => 'Jeux',
+        'games_back' => 'Tous les jeux',
+        'games_blindtest' => 'Jouer au blind test',
+        'games_karaoke' => 'Faire un karaoké',
         'radio_back' => 'Toutes les radios',
         'radio_toggle' => 'Lecture ou arrêt',
         'radio_site' => 'Site de la radio',

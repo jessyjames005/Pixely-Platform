@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 return [
     'title' => [
+        'games_choose' => 'Choose a game',
+        'bt_round' => 'Round',
         'radio_history' => 'Recently played',
         'radio_top' => 'Top tracks',
         'radio_podcasts' => 'Podcasts',
@@ -53,6 +55,10 @@ return [
         'delete_user' => 'Delete user',
     ],
     'msg' => [
+        'games_slogan' => 'Music is even better together.',
+        'games_blindtest' => 'Test your music knowledge.',
+        'games_karaoke' => 'Grab the mic, alone or together.',
+        'bt_guess' => 'Guess the song!',
         'radio_no_history' => 'No title seen yet: some stations publish none.',
         'radio_top_note' => 'From titles seen by this site over the last 7 days.',
         'radio_no_podcast' => 'No podcast found.',
@@ -203,6 +209,10 @@ return [
         ],
     ],
     'action' => [
+        'games' => 'Games',
+        'games_back' => 'All games',
+        'games_blindtest' => 'Play the blind test',
+        'games_karaoke' => 'Sing karaoke',
         'radio_back' => 'All stations',
         'radio_toggle' => 'Play or stop',
         'radio_site' => 'Station website',

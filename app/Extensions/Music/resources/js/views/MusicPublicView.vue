@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import MusicBlindTest from '../components/MusicBlindTest.vue'
-import MusicKaraoke from '../components/MusicKaraoke.vue'
+import MusicGamesHub from '../components/MusicGamesHub.vue'
 import MusicRadio from '../components/MusicRadio.vue'
 import MusicCharts, { type ChartEntry } from '../components/MusicCharts.vue'
 import { onMounted, onUnmounted, ref, computed, watch, nextTick, reactive } from 'vue'
@@ -88,10 +87,9 @@ const route = useRoute()
 const authStore = useAuthStore()
 const engagementStore = useEngagementStore()
 
-const activeTab = ref<'videos' | 'musics' | 'albums' | 'top' | 'radio' | 'blindtest' | 'karaoke'>('videos')
-const blindTest = ref<InstanceType<typeof MusicBlindTest> | null>(null)
-const karaoke = ref<InstanceType<typeof MusicKaraoke> | null>(null)
-const karaokeOpened = ref(false)
+const activeTab = ref<'videos' | 'musics' | 'albums' | 'top' | 'radio' | 'games'>('videos')
+const games = ref<InstanceType<typeof MusicGamesHub> | null>(null)
+const gamesOpened = ref(false)
 // Once opened, the radio stays mounted so it keeps playing while browsing.
 const radioOpened = ref(false)
 // The "Musiques" tab lists the site's own library: shown only when it has content.
@@ -1154,8 +1152,7 @@ function silencePlayer(): void {
 
 watch(isPlaying, (playing) => {
   if (!playing) return
-  blindTest.value?.halt()
-  karaoke.value?.halt()
+  games.value?.halt()
 })
 
 // Phones: the header hides its tabs, so the same ones are listed in a scrollable bar.
@@ -1165,14 +1162,13 @@ const mobileTabs = [
   { value: 'albums', icon: 'mdi-album', label: 'music.ui.action.albums', fallback: 'Albums' },
   { value: 'top', icon: 'mdi-chart-line', label: 'music.ui.action.top_50', fallback: 'Top 50' },
   { value: 'radio', icon: 'mdi-radio', label: 'music.ui.action.radio', fallback: 'Radio' },
-  { value: 'karaoke', icon: 'mdi-microphone-variant', label: 'music.ui.action.karaoke', fallback: 'Karaoké' },
-  { value: 'blindtest', icon: 'mdi-head-question', label: 'music.ui.action.blindtest', fallback: 'Blind test' },
+  { value: 'games', icon: 'mdi-gamepad-variant', label: 'music.ui.action.games', fallback: 'Jeux' },
 ] as const
 
 function openTab(tab: (typeof mobileTabs)[number]['value']): void {
   activeTab.value = tab
   if (tab === 'radio') radioOpened.value = true
-  if (tab === 'karaoke') karaokeOpened.value = true
+  if (tab === 'games') gamesOpened.value = true
   closeCategory()
 }
 
@@ -1197,7 +1193,7 @@ const miniPlayer = computed(() => immersive.value && miniOpen.value && currentTr
 watch(isPlaying, (playing) => { if (playing) miniOpen.value = true })
 watch(activeTab, (tab, previous) => {
   if (tab === 'radio' || previous === 'radio') searchQuery.value = ''
-  if (['radio', 'karaoke', 'blindtest'].includes(tab)) silencePlayer()
+  if (['radio', 'games'].includes(tab)) silencePlayer()
 })
 
 function closeMini(): void {
@@ -1353,17 +1349,10 @@ onUnmounted(() => {
           </button>
           <button
             class="zm-nav-tab"
-            :class="{ active: activeTab === 'karaoke' && !selectedCategory }"
-            @click="activeTab = 'karaoke'; karaokeOpened = true; closeCategory()"
+            :class="{ active: activeTab === 'games' && !selectedCategory }"
+            @click="openTab('games')"
           >
-            {{ $t('music.ui.action.karaoke', 'Karaoké') }}
-          </button>
-          <button
-            class="zm-nav-tab"
-            :class="{ active: activeTab === 'blindtest' && !selectedCategory }"
-            @click="activeTab = 'blindtest'; closeCategory()"
-          >
-            {{ $t('music.ui.action.blindtest', 'Blind test') }}
+            {{ $t('music.ui.action.games', 'Jeux') }}
           </button>
         </div>
       </template>
@@ -1532,18 +1521,13 @@ onUnmounted(() => {
           :other-playing="isPlaying"
           :search="activeTab === 'radio' ? searchQuery : ''"
           :active="activeTab === 'radio'"
-          @start="silencePlayer(); karaoke?.halt()"
+          @start="silencePlayer(); games?.halt()"
           @open="openTab('radio')"
         />
-        <MusicKaraoke
-          v-if="karaokeOpened"
-          v-show="activeTab === 'karaoke' && !selectedCategory"
-          ref="karaoke"
-          @start="silencePlayer"
-        />
-        <MusicBlindTest
-          v-if="activeTab === 'blindtest' && !selectedCategory"
-          ref="blindTest"
+        <MusicGamesHub
+          v-if="gamesOpened"
+          v-show="activeTab === 'games' && !selectedCategory"
+          ref="games"
           @start="silencePlayer"
         />
         <v-alert
