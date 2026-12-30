@@ -18,6 +18,8 @@ use Carbon\Carbon;
  * @property array|null $config
  * @property array|null $credentials
  * @property bool $is_active
+ * @property string|null $consumer_key
+ * @property bool $allow_private_network
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -43,12 +45,15 @@ class IntegrationConnection extends Model
         'config',
         'credentials',
         'is_active',
+        'consumer_key',
+        'allow_private_network',
     ];
 
     protected $casts = [
         'config' => 'array',
         'credentials' => 'encrypted:array',
         'is_active' => 'boolean',
+        'allow_private_network' => 'boolean',
     ];
 
     public function executions(): \Illuminate\Database\Eloquent\Relations\HasMany

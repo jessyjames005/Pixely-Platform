@@ -28,7 +28,7 @@ class SsrfProtector
      * @return array{url: string, host: string, port: int, ip: string}
      * @throws InvalidArgumentException if the URL is invalid or unsafe.
      */
-    public function validateAndResolve(string $url): array
+    public function validateAndResolve(string $url, bool $allowPrivateNetwork = false): array
     {
         $parsed = parse_url($url);
         if ($parsed === false || !isset($parsed['scheme'], $parsed['host'])) {
@@ -55,7 +55,7 @@ class SsrfProtector
 
         // Reject if any resolved address violates SSRF policy (DNS rebinding / split-horizon defense)
         foreach ($resolvedIps as $ip) {
-            if ($this->isPrivateOrReservedIp($ip)) {
+            if ($this->isPrivateOrReservedIp($ip) && ! ($allowPrivateNetwork && $this->isLanAddress($ip))) {
                 throw new InvalidArgumentException(sprintf('Resolved IP [%s] for host [%s] is private or reserved (DNS rebinding protection).', $ip, $host));
             }
         }
@@ -101,6 +101,20 @@ class SsrfProtector
         }
 
         return array_unique($ips);
+    }
+
+    /**
+     * Addresses a connection may opt in to reach: RFC 1918 and IPv6 unique local.
+     * Loopback, link-local and multicast are never included.
+     */
+    private function isLanAddress(string $ip): bool
+    {
+        // The IPv6 cloud metadata endpoint sits inside the unique local range.
+        if (@inet_pton($ip) === inet_pton('fd00:ec2::254')) {
+            return false;
+        }
+
+        return $this->isIpInRanges($ip, ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', 'fc00::/7']);
     }
 
     /**

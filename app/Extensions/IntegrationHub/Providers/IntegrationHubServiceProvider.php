@@ -9,6 +9,8 @@ use App\Core\Extensions\Enum\ExtensionStatus;
 use App\Core\IntegrationHub\IntegrationHubLifecycleManager;
 use App\Extensions\IntegrationHub\Connectors\HttpRestConnector;
 use App\Extensions\IntegrationHub\Security\SsrfProtector;
+use App\Extensions\IntegrationHub\Services\ConnectionResolver;
+use App\Extensions\IntegrationHub\Services\IntegrationDownloadClient;
 use App\Extensions\IntegrationHub\Services\IntegrationHubClient;
 use App\Extensions\IntegrationHub\Contracts\ExecutionLifecycleServiceInterface;
 use App\Extensions\IntegrationHub\Services\ExecutionLifecycleService;
@@ -69,7 +71,11 @@ class IntegrationHubServiceProvider extends ServiceProvider
 
         if ($isEnabled && $this->app->bound(IntegrationHubLifecycleManager::class)) {
             $lifecycleManager = $this->app->make(IntegrationHubLifecycleManager::class);
-            $lifecycleManager->activate($this->app->make(IntegrationHubClient::class));
+            $lifecycleManager->activate(
+                $this->app->make(IntegrationHubClient::class),
+                $this->app->make(ConnectionResolver::class),
+                $this->app->make(IntegrationDownloadClient::class)
+            );
         }
     }
 }

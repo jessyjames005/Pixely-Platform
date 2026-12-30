@@ -9,6 +9,7 @@ use App\Extensions\IntegrationHub\Services\IntegrationHubClient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Pixely\SDK\IntegrationHub\Contracts\IntegrationAction;
 use Pixely\SDK\IntegrationHub\Contracts\IntegrationRequest;
@@ -26,6 +27,8 @@ class IntegrationConnectionController
                 'connector_type' => $c->connector_type,
                 'base_url' => $c->base_url,
                 'is_active' => $c->is_active,
+                'consumer_key' => $c->consumer_key,
+                'allow_private_network' => $c->allow_private_network,
                 'created_at' => $c->created_at?->toIso8601String(),
             ]),
         ]);
@@ -41,7 +44,11 @@ class IntegrationConnectionController
             'config' => 'nullable|array',
             'credentials' => 'nullable|array',
             'is_active' => 'boolean',
+            'consumer_key' => $this->consumerKeyRules(),
+            'allow_private_network' => 'boolean',
         ]);
+
+        $this->authorizePrivateNetwork($request);
 
         $connection = IntegrationConnection::create([
             'uuid' => (string) Str::uuid(),
@@ -52,6 +59,8 @@ class IntegrationConnectionController
             'config' => $validated['config'] ?? [],
             'credentials' => $validated['credentials'] ?? [],
             'is_active' => $validated['is_active'] ?? true,
+            'consumer_key' => $validated['consumer_key'] ?? null,
+            'allow_private_network' => $validated['allow_private_network'] ?? false,
         ]);
 
         return response()->json([
@@ -78,6 +87,8 @@ class IntegrationConnectionController
                 'base_url' => $connection->base_url,
                 'config' => $connection->config,
                 'is_active' => $connection->is_active,
+                'consumer_key' => $connection->consumer_key,
+                'allow_private_network' => $connection->allow_private_network,
                 // Note: credentials are never exposed in API responses
             ],
         ]);
@@ -95,18 +106,28 @@ class IntegrationConnectionController
             'config' => 'nullable|array',
             'credentials' => 'nullable|array',
             'is_active' => 'sometimes|boolean',
+            'consumer_key' => $this->consumerKeyRules($connection),
+            'allow_private_network' => 'sometimes|boolean',
         ]);
+
+        $this->authorizePrivateNetwork($request);
+        $destinationChanged = isset($validated['base_url'])
+            && $this->origin($validated['base_url']) !== $this->origin($connection->base_url);
 
         // Stored secrets must never follow the connection to another destination.
         if (
-            isset($validated['base_url'])
+            $destinationChanged
             && ! array_key_exists('credentials', $validated)
             && ! empty($connection->credentials)
-            && $this->origin($validated['base_url']) !== $this->origin($connection->base_url)
         ) {
             throw ValidationException::withMessages([
                 'credentials' => __('integration-hub::integration-hub.credentials_required'),
             ]);
+        }
+
+        // The private network opt-in applies to one destination only.
+        if ($destinationChanged && ! array_key_exists('allow_private_network', $validated)) {
+            $validated['allow_private_network'] = false;
         }
 
         $connection->update($validated);
@@ -148,6 +169,27 @@ class IntegrationConnectionController
                 'error' => $result->getError()?->toArray(),
             ],
         ]);
+    }
+
+    /** @return list<mixed> */
+    private function consumerKeyRules(?IntegrationConnection $connection = null): array
+    {
+        return [
+            'nullable',
+            'string',
+            'max:64',
+            'regex:/^[a-z0-9][a-z0-9._-]*$/',
+            Rule::unique('integration_connections', 'consumer_key')->ignore($connection?->id),
+        ];
+    }
+
+    private function authorizePrivateNetwork(Request $request): void
+    {
+        abort_if(
+            $request->boolean('allow_private_network')
+                && ! $request->user()?->can('integration-hub.connections.private-network'),
+            403
+        );
     }
 
     /** Scheme, host and port of a URL: the destination that receives the credentials. */

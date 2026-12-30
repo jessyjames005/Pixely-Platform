@@ -26,7 +26,7 @@ final class IntegrationHubExtension implements
         return new ExtensionManifest(
             id: 'integration-hub',
             name: 'IntegrationHub',
-            version: '1.0.0',
+            version: '1.1.0',
             minimum_kernel_version: '1.0.0',
             class: self::class,
             path: 'app/Extensions/IntegrationHub',
@@ -44,6 +44,7 @@ final class IntegrationHubExtension implements
             'integration-hub.connections.view',
             'integration-hub.connections.manage',
             'integration-hub.connections.delete',
+            'integration-hub.connections.private-network',
         ];
     }
 

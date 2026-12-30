@@ -33,7 +33,7 @@ test('http rest connector rejects private url via ssrf protector', function () {
 
 test('http rest connector injects api key into headers without query string leak', function () {
     $protector = new class extends SsrfProtector {
-        public function validateAndResolve(string $url): array
+        public function validateAndResolve(string $url, bool $allowPrivateNetwork = false): array
         {
             return [
                 'url' => $url,

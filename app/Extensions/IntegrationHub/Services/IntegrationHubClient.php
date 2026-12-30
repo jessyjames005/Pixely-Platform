@@ -47,6 +47,7 @@ class IntegrationHubClient implements IntegrationHubClientInterface
         $connectionArray = [
             'base_url' => $connection->base_url,
             'config' => $connection->config ?? [],
+            'allow_private_network' => $connection->allow_private_network,
             'credentials' => $connection->credentials ?? [],
         ];
 

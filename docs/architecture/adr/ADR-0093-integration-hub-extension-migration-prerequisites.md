@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (lot IH4-0). Complements ADR-0092.
+Accepted (lot IH4-0). Complements ADR-0092.
 
 ## Context
 

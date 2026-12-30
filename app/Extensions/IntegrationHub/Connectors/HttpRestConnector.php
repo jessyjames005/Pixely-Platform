@@ -28,7 +28,7 @@ class HttpRestConnector
         $url = $baseUrl !== '' ? "{$baseUrl}/{$actionPath}" : $actionPath;
 
         try {
-            $resolution = $this->ssrfProtector->validateAndResolve($url);
+            $resolution = $this->ssrfProtector->validateAndResolve($url, (bool) ($connection['allow_private_network'] ?? false));
             $validatedUrl = $resolution['url'];
             $host = $resolution['host'];
             $port = $resolution['port'];
@@ -122,7 +122,11 @@ class HttpRestConnector
                     code: 'HTTP_ERROR_' . $response->status(),
                     message: sprintf('Remote API returned HTTP status [%d]: %s', $response->status(), $response->body())
                 ),
-                $this->retryMetadata($response)
+                // Lets an extension map provider errors without parsing the message.
+                $this->retryMetadata($response) + [
+                    'status' => $response->status(),
+                    'body' => $response->json() ?? $response->body(),
+                ]
             );
         } catch (Throwable $e) {
             return IntegrationDispatchResult::refused(
