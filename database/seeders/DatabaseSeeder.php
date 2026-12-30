@@ -41,11 +41,13 @@ class DatabaseSeeder extends Seeder
         );
         $testUser->assignRole('admin');
 
-        foreach ([
+        foreach (
+            [
             'pixely-music@pixely.test' => 'Pixely Music User',
             'pixely-movies@pixely.test' => 'Pixely Movies User',
             'pixely-converter@pixely.test' => 'Pixely Converter User',
-        ] as $email => $name) {
+            ] as $email => $name
+        ) {
             User::query()->updateOrCreate(
                 ['email' => $email],
                 [

@@ -28,7 +28,7 @@ final class ProgressParser
         }
 
         $parts = explode(':', substr($line, strlen(self::YT_DLP_PREFIX)));
-        $downloaded = self::number($parts[0] ?? null);
+        $downloaded = self::number($parts[0]);
         $total = self::number($parts[1] ?? null) ?? self::number($parts[2] ?? null);
 
         if ($downloaded === null || $total === null || $total <= 0) {

@@ -42,6 +42,6 @@ final class TrackKindClassifier
             return self::VIDEO;
         }
 
-        return preg_match('/\b(?:'.self::NOISE.')\b/iu', $title) === 1 ? self::VIDEO : self::SONG;
+        return preg_match('/\b(?:' . self::NOISE . ')\b/iu', $title) === 1 ? self::VIDEO : self::SONG;
     }
 }

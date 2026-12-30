@@ -62,12 +62,13 @@ function fake_music_search(array $videos, int $searchStatus = 200): void
 const SEARCH_URL = '/api/v1/public/music/youtube-search';
 
 it('returns clean, classified results in relevance order for guests', function (): void {
+    /** @var TestCase $this */
     fake_music_search([
         ['firstvid001', 'Foster The People - Pumped Up Kicks (Official Video)', 'fosterthepeopleVEVO', 'PT4M13S'],
         ['secondvid02', 'Pumped Up Kicks (Live at Glastonbury)', 'BBC', 'PT5M'],
     ]);
 
-    $response = $this->getJson(SEARCH_URL.'?q=pumped+up+kicks')->assertOk();
+    $response = $this->getJson(SEARCH_URL . '?q=pumped+up+kicks')->assertOk();
 
     $response->assertJsonPath('data.0.id', 'firstvid001')
         ->assertJsonPath('data.0.title', 'Pumped Up Kicks')
@@ -82,23 +83,26 @@ it('returns clean, classified results in relevance order for guests', function (
 });
 
 it('asks YouTube only once for the same query (quota)', function (): void {
+    /** @var TestCase $this */
     fake_music_search([['firstvid001', 'A - B', 'A', 'PT3M']]);
 
-    $this->getJson(SEARCH_URL.'?q=Daft+Punk')->assertOk();
-    $this->getJson(SEARCH_URL.'?q=%20daft%20punk%20')->assertOk()->assertJsonCount(1, 'data');
+    $this->getJson(SEARCH_URL . '?q=Daft+Punk')->assertOk();
+    $this->getJson(SEARCH_URL . '?q=%20daft%20punk%20')->assertOk()->assertJsonCount(1, 'data');
 
     Http::assertSentCount(2); // one search + one details call
 });
 
 it('reports the provider as unavailable and caches nothing when the search fails', function (): void {
+    /** @var TestCase $this */
     fake_music_search([], 403);
 
-    $this->getJson(SEARCH_URL.'?q=anything')->assertStatus(503)->assertJsonPath('code', 'YOUTUBE_PROVIDER_UNAVAILABLE');
+    $this->getJson(SEARCH_URL . '?q=anything')->assertStatus(503)->assertJsonPath('code', 'YOUTUBE_PROVIDER_UNAVAILABLE');
 
     expect(TrackMeta::query()->count())->toBe(0);
 });
 
 it('says the site has no local library until a public non-YouTube track exists', function (): void {
+    /** @var TestCase $this */
     $this->getJson('/api/v1/public/music/capabilities')->assertOk()->assertJsonPath('data.local_library', false);
 
     $artist = Artist::query()->create(['name' => 'Local Artist']);

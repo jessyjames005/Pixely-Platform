@@ -8,6 +8,16 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Cached display metadata of a YouTube video played on Pixely Music.
+ *
+ * @property string $youtube_video_id
+ * @property string|null $title
+ * @property string|null $artist
+ * @property int|null $duration_ms
+ * @property int|null $release_year
+ * @property string|null $year_source
+ * @property string|null $artwork_url
+ * @property string|null $kind
+ * @property \Illuminate\Support\Carbon|null $resolved_at
  */
 final class TrackMeta extends Model
 {

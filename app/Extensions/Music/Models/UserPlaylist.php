@@ -11,6 +11,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A personal playlist owned by a signed-in Pixely Music listener.
+ *
+ * @property int $id
+ * @property int $user_id
+ * @property string $name
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Database\Eloquent\Collection<int, UserPlaylistItem> $items
  */
 final class UserPlaylist extends Model
 {
@@ -27,6 +33,7 @@ final class UserPlaylist extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** @return HasMany<UserPlaylistItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(UserPlaylistItem::class, 'playlist_id')->orderBy('position')->orderBy('id');

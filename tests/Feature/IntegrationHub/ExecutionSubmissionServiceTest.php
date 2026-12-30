@@ -71,7 +71,7 @@ test('submission defaults action version to 1.0 when omitted', function () {
     ]);
 
     expect($execution->action_version)->toBe('1.0');
-    
+
     $outbox = IntegrationOutboxMessage::query()->where('execution_uuid', $execution->uuid)->first();
     expect($outbox->payload['action_version'])->toBe('1.0');
 });

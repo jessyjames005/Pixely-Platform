@@ -21,7 +21,7 @@ use Carbon\Carbon;
  * @property Carbon|null $published_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
- * 
+ *
  * @property-read IntegrationExecution|null $execution
  */
 class IntegrationOutboxMessage extends Model

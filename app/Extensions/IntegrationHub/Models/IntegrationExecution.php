@@ -30,7 +30,7 @@ use Carbon\Carbon;
  * @property string|null $cancellation_reason
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
- * 
+ *
  * @property-read IntegrationConnection $connection
  * @property-read \Illuminate\Database\Eloquent\Collection|IntegrationExecutionAttempt[] $attempts
  * @property-read IntegrationExecutionCurrentAttempt|null $currentAttempt

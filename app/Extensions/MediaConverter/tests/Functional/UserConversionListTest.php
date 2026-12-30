@@ -49,10 +49,12 @@ function owned_conversion(User $user, string $status, array $overrides = []): Co
 }
 
 it('requires authentication', function (): void {
+    /** @var TestCase $this */
     $this->getJson(USER_CONVERSIONS_URL)->assertUnauthorized();
 });
 
 it('lists only the conversions of the signed-in user, newest first', function (): void {
+    /** @var TestCase $this */
     $me = User::factory()->create();
     $other = User::factory()->create();
     $old = owned_conversion($me, 'completed', ['title' => 'Old', 'created_at' => now()->subDay()]);
@@ -70,6 +72,7 @@ it('lists only the conversions of the signed-in user, newest first', function ()
 });
 
 it('offers a download only for finished conversions that have not expired', function (): void {
+    /** @var TestCase $this */
     $me = User::factory()->create();
     $done = owned_conversion($me, 'completed');
     $expired = owned_conversion($me, 'completed', ['expires_at' => now()->subMinute()]);
@@ -89,6 +92,7 @@ it('offers a download only for finished conversions that have not expired', func
 });
 
 it('returns at most the 50 latest conversions', function (): void {
+    /** @var TestCase $this */
     $me = User::factory()->create();
 
     foreach (range(1, 55) as $i) {
@@ -105,6 +109,7 @@ it('returns at most the 50 latest conversions', function (): void {
 });
 
 it('records who requested a conversion', function (): void {
+    /** @var TestCase $this */
     Queue::fake();
     Storage::fake('local');
     $me = User::factory()->create();

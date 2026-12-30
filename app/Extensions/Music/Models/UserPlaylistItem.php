@@ -9,6 +9,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A video stored in a personal playlist.
+ *
+ * @property int $id
+ * @property int $playlist_id
+ * @property string $youtube_video_id
+ * @property string $title
+ * @property string|null $artist
+ * @property string|null $artwork_url
+ * @property int|null $duration_ms
+ * @property int $position
  */
 final class UserPlaylistItem extends Model
 {

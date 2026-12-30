@@ -85,6 +85,7 @@ it('knows nothing about a conversion that never reported', function (): void {
 });
 
 it('exposes the progress in the conversion status payload', function (): void {
+    /** @var TestCase $this */
     $this->actingAs(User::factory()->create());
 
     $queued = make_conversion('queued');
@@ -105,6 +106,7 @@ it('exposes the progress in the conversion status payload', function (): void {
 });
 
 it('reports progress while really converting a file and ends at 100 %', function (): void {
+    /** @var TestCase $this */
     Storage::fake('local');
     $this->actingAs(User::factory()->create());
 

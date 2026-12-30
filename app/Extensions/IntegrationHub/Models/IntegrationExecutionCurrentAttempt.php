@@ -13,7 +13,7 @@ use Carbon\Carbon;
  * @property int $attempt_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
- * 
+ *
  * @property-read IntegrationExecution $execution
  * @property-read IntegrationExecutionAttempt|null $attempt
  */

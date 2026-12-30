@@ -38,13 +38,14 @@ const MUSIC_REGISTER_URL = '/api/v1/public/music/auth/register';
  */
 function music_invalid_attributes(\Illuminate\Testing\TestResponse $response): array
 {
-    return collect($response->json('errors', []))
+    return collect($response->json('errors') ?? [])
         ->map(static fn (array $error): string => basename((string) ($error['source']['pointer'] ?? '')))
         ->values()
         ->all();
 }
 
 it('creates a platform account and its Music listener profile', function (): void {
+    /** @var TestCase $this */
     $this->postJson(MUSIC_REGISTER_URL, [
         'name' => 'pixely_test',
         'email' => 'pixely.test@example.fr',
@@ -65,6 +66,7 @@ it('creates a platform account and its Music listener profile', function (): voi
 });
 
 it('lets the new listener sign in with the platform login', function (): void {
+    /** @var TestCase $this */
     $this->postJson(MUSIC_REGISTER_URL, [
         'name' => 'pixely_test',
         'email' => 'pixely.test@example.fr',
@@ -80,6 +82,7 @@ it('lets the new listener sign in with the platform login', function (): void {
 });
 
 it('rejects an email already used by a platform account', function (): void {
+    /** @var TestCase $this */
     User::factory()->create(['email' => 'taken@example.fr']);
 
     $response = $this->postJson(MUSIC_REGISTER_URL, [
@@ -94,6 +97,7 @@ it('rejects an email already used by a platform account', function (): void {
 });
 
 it('rejects an email already registered as a listener', function (): void {
+    /** @var TestCase $this */
     $payload = ['name' => 'First', 'email' => 'dup@example.fr', 'password' => 'password-123'];
 
     $this->postJson(MUSIC_REGISTER_URL, $payload)->assertCreated();
@@ -105,6 +109,7 @@ it('rejects an email already registered as a listener', function (): void {
 });
 
 it('validates name, email and password', function (): void {
+    /** @var TestCase $this */
     $response = $this->postJson(MUSIC_REGISTER_URL, [
         'name' => '',
         'email' => 'not-an-email',

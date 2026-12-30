@@ -42,6 +42,7 @@ function music_video(array $overrides = []): array
 }
 
 it('requires authentication for every playlist endpoint', function (): void {
+    /** @var TestCase $this */
     $this->getJson(PLAYLISTS_URL)->assertUnauthorized();
     $this->postJson(PLAYLISTS_URL, ['name' => 'Mix'])->assertUnauthorized();
     $this->getJson(PLAYLISTS_URL . '/1')->assertUnauthorized();
@@ -52,6 +53,7 @@ it('requires authentication for every playlist endpoint', function (): void {
 });
 
 it('creates, lists, renames and deletes the own playlists', function (): void {
+    /** @var TestCase $this */
     $this->actingAs(User::factory()->create());
 
     $created = $this->postJson(PLAYLISTS_URL, ['name' => '  Road trip  '])
@@ -71,6 +73,7 @@ it('creates, lists, renames and deletes the own playlists', function (): void {
 });
 
 it('validates the playlist name', function (): void {
+    /** @var TestCase $this */
     $this->actingAs(User::factory()->create());
 
     $this->postJson(PLAYLISTS_URL, ['name' => ''])->assertUnprocessable();
@@ -78,6 +81,7 @@ it('validates the playlist name', function (): void {
 });
 
 it('limits the number of playlists per user', function (): void {
+    /** @var TestCase $this */
     $user = User::factory()->create();
     $this->actingAs($user);
 
@@ -89,6 +93,7 @@ it('limits the number of playlists per user', function (): void {
 });
 
 it('adds videos, ignores duplicates and removes them', function (): void {
+    /** @var TestCase $this */
     $this->actingAs(User::factory()->create());
     $id = $this->postJson(PLAYLISTS_URL, ['name' => 'Mix'])->json('data.id');
 
@@ -119,6 +124,7 @@ it('adds videos, ignores duplicates and removes them', function (): void {
 });
 
 it('validates the video payload', function (): void {
+    /** @var TestCase $this */
     $this->actingAs(User::factory()->create());
     $id = $this->postJson(PLAYLISTS_URL, ['name' => 'Mix'])->json('data.id');
 
@@ -128,6 +134,7 @@ it('validates the video payload', function (): void {
 });
 
 it('hides the playlists of other users', function (): void {
+    /** @var TestCase $this */
     $owner = User::factory()->create();
     $playlist = UserPlaylist::create(['user_id' => $owner->id, 'name' => 'Private']);
     $item = $playlist->items()->create(music_video() + ['position' => 1]);

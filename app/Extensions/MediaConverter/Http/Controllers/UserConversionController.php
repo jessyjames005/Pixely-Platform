@@ -35,11 +35,11 @@ final class UserConversionController
                     'artist' => $conversion->artist,
                     'thumbnail_url' => $conversion->thumbnail_url,
                     'error_code' => $conversion->error_code,
-                    'created_at' => $conversion->created_at?->toIso8601String(),
+                    'created_at' => $conversion->created_at->toIso8601String(),
                     'expires_at' => $conversion->expires_at->toIso8601String(),
                     // A file can only be downloaded while it still exists.
                     'download_url' => $status === 'completed'
-                        ? url('/api/v1/public/media-converter/conversions/'.$conversion->uuid.'/download')
+                        ? url('/api/v1/public/media-converter/conversions/' . $conversion->uuid . '/download')
                         : null,
                 ];
             });

@@ -75,7 +75,7 @@ final class TrackMetaService
             return [];
         }
 
-        $key = 'music:search:v1:'.md5(mb_strtolower($query)).':'.$limit;
+        $key = 'music:search:v1:' . md5(mb_strtolower($query)) . ':' . $limit;
         $cached = Cache::get($key);
 
         if (is_array($cached)) {
@@ -108,8 +108,7 @@ final class TrackMetaService
         }
 
         if ($results !== []) {
-            // Searches cost API quota; the video behind a title rarely changes.
-            Cache::put($key, $results, now()->addDays(7));
+            Cache::put($key, $results, 6 * 3600);
         }
 
         return $results;

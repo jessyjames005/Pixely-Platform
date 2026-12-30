@@ -58,10 +58,12 @@ function fake_youtube(array $items, int $status = 200): void
 }
 
 it('requires authentication', function (): void {
+    /** @var TestCase $this */
     $this->getJson(TRACK_META_URL . '?ids=dQw4w9WgXcQ')->assertUnauthorized();
 });
 
 it('returns clean title, artist, duration and year, then serves them from the cache', function (): void {
+    /** @var TestCase $this */
     fake_youtube([
         youtube_video_item('dQw4w9WgXcQ', 'Rick Astley - Never Gonna Give You Up (Official Video)', 'Rick Astley', '2009-10-25T06:57:33Z', 'PT3M33S'),
         youtube_video_item('abcdefghijk', 'Hello', 'Adele - Topic', '2015-10-23T00:00:00Z', 'PT1H2M3S'),
@@ -86,6 +88,7 @@ it('returns clean title, artist, duration and year, then serves them from the ca
 });
 
 it('only asks YouTube for the videos it does not know yet', function (): void {
+    /** @var TestCase $this */
     TrackMeta::create(['youtube_video_id' => 'knownvideo1', 'title' => 'Known', 'artist' => 'Someone']);
     fake_youtube([youtube_video_item('newvideo001', 'New Song', 'New Artist')]);
     $this->actingAs(User::factory()->create());
@@ -100,6 +103,7 @@ it('only asks YouTube for the videos it does not know yet', function (): void {
 });
 
 it('answers with an empty result, and stores nothing, when YouTube fails', function (): void {
+    /** @var TestCase $this */
     fake_youtube([], 500);
     $this->actingAs(User::factory()->create());
 
@@ -109,6 +113,7 @@ it('answers with an empty result, and stores nothing, when YouTube fails', funct
 });
 
 it('skips videos YouTube does not return', function (): void {
+    /** @var TestCase $this */
     fake_youtube([]);
     $this->actingAs(User::factory()->create());
 
@@ -116,6 +121,7 @@ it('skips videos YouTube does not return', function (): void {
 });
 
 it('validates the ids parameter', function (): void {
+    /** @var TestCase $this */
     $this->actingAs(User::factory()->create());
 
     $this->getJson(TRACK_META_URL)->assertUnprocessable();
