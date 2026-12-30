@@ -9,11 +9,15 @@ use App\Extensions\IntegrationHub\Contracts\IntegrationExecutionRepositoryInterf
 use App\Extensions\IntegrationHub\Enums\ExecutionStatus;
 use App\Extensions\IntegrationHub\Exceptions\InvalidExecutionTransitionException;
 use App\Extensions\IntegrationHub\Models\IntegrationExecution;
+use App\Extensions\IntegrationHub\Services\Concerns\RunsLockedTransactions;
+use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 final class ExecutionLifecycleService implements ExecutionLifecycleServiceInterface
 {
+    use RunsLockedTransactions;
+
     private const ALLOWED_TRANSITIONS = [
         'pending' => ['queued', 'cancelled'],
         'queued' => ['running', 'cancelled'],
@@ -27,7 +31,8 @@ final class ExecutionLifecycleService implements ExecutionLifecycleServiceInterf
 
     public function __construct(
         private readonly IntegrationExecutionRepositoryInterface $executionRepository
-    ) {}
+    ) {
+    }
 
     public function canTransition(
         ExecutionStatus|string $fromStatus,
@@ -52,7 +57,7 @@ final class ExecutionLifecycleService implements ExecutionLifecycleServiceInterf
         $uuid = $execution instanceof IntegrationExecution ? $execution->uuid : $execution;
         $target = $targetStatus instanceof ExecutionStatus ? $targetStatus : ExecutionStatus::from($targetStatus);
 
-        return DB::transaction(function () use ($uuid, $target, $cancellationReason, $additionalAttributes) {
+        return $this->lockedTransaction(function () use ($uuid, $target, $cancellationReason, $additionalAttributes) {
             // Fetch execution with row lock for concurrency protection where supported
             $execution = IntegrationExecution::query()
                 ->where('uuid', $uuid)
@@ -97,7 +102,28 @@ final class ExecutionLifecycleService implements ExecutionLifecycleServiceInterf
                 }
             }
 
-            return $this->executionRepository->update($execution, $attributes);
+            $updated = $this->executionRepository->update($execution, $attributes);
+
+            if ($target->isTerminal()) {
+                $this->closeIdempotencyKeys($uuid, $target, $now);
+            }
+
+            return $updated;
         });
+    }
+
+    /**
+     * Settle the idempotency record in the same transaction as the execution.
+     * Resubmitting the key still returns the original execution.
+     */
+    private function closeIdempotencyKeys(string $executionUuid, ExecutionStatus $status, DateTimeInterface $now): void
+    {
+        DB::table('integration_idempotency_keys')
+            ->where('execution_uuid', $executionUuid)
+            ->update([
+                'status' => $status === ExecutionStatus::Succeeded ? 'completed' : 'failed',
+                'completed_at' => $now,
+                'updated_at' => $now,
+            ]);
     }
 }

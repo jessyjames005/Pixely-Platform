@@ -222,3 +222,13 @@ test('a cancellation during the request is not overwritten by the response', fun
 
     expect($execution->refresh()->status)->toBe('cancelled');
 });
+
+test('concurrent idempotent submissions create one execution per key', function (int $round): void {
+    $workers = array_map(fn (int $id): Process => startWorker('submit', $id, 4), range(1, 4));
+    $results = array_map(workerOutput(...), $workers);
+
+    $shared = array_map(fn (array $result): string => $result['results']['shared'], $results);
+    expect(array_unique($shared))->toHaveCount(1);
+    expect(IntegrationExecution::query()->count())->toBe(17);
+    expect(IntegrationOutboxMessage::query()->count())->toBe(17);
+})->with([1, 2, 3]);

@@ -164,3 +164,19 @@ test('a recovered message is sent again and the abandoned attempt is closed', fu
     expect(IntegrationExecutionAttempt::orderBy('id')->pluck('status')->all())->toBe(['failed', 'succeeded']);
     expect($execution->refresh()->status)->toBe('succeeded');
 });
+
+test('the idempotency record follows the outcome of its execution', function (int $http, string $expected): void {
+    Http::fake(['*' => Http::response('', $http)]);
+    $execution = submitExecution(['idempotency_key' => 'order-1']);
+    $record = fn (): object => Illuminate\Support\Facades\DB::table('integration_idempotency_keys')->first();
+
+    runDispatch();
+
+    expect($record()->status)->toBe($expected);
+    expect($record()->completed_at === null)->toBe($expected === 'processing');
+    expect($record()->execution_uuid)->toBe($execution->uuid);
+})->with([
+    'success' => [200, 'completed'],
+    'final failure' => [400, 'failed'],
+    'retry pending' => [500, 'processing'],
+]);

@@ -9,15 +9,16 @@ use App\Extensions\IntegrationHub\Contracts\IntegrationExecutionRepositoryInterf
 use App\Extensions\IntegrationHub\Contracts\IntegrationOutboxMessageRepositoryInterface;
 use App\Extensions\IntegrationHub\Enums\ExecutionStatus;
 use App\Extensions\IntegrationHub\Exceptions\IdempotencyConflictException;
-use App\Extensions\IntegrationHub\Exceptions\IdempotencyRaceException;
 use App\Extensions\IntegrationHub\Models\IntegrationExecution;
-use Illuminate\Database\QueryException;
+use App\Extensions\IntegrationHub\Services\Concerns\RunsLockedTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 final class ExecutionSubmissionService implements ExecutionSubmissionServiceInterface
 {
+    use RunsLockedTransactions;
+
     public function __construct(
         private readonly IntegrationExecutionRepositoryInterface $executionRepository,
         private readonly IntegrationOutboxMessageRepositoryInterface $outboxMessageRepository
@@ -49,132 +50,87 @@ final class ExecutionSubmissionService implements ExecutionSubmissionServiceInte
 
     private function submitWithoutIdempotency(array $data): IntegrationExecution
     {
-        return DB::transaction(function () use ($data) {
-            $executionUuid = (string) Str::uuid();
-            $outboxUuid = (string) Str::uuid();
-            $actionVersion = $data['action_version'] ?? '1.0';
-
-            $execution = $this->executionRepository->create([
-                'uuid' => $executionUuid,
-                'connection_uuid' => $data['connection_uuid'],
-                'action_name' => $data['action_name'],
-                'action_version' => $actionVersion,
-                'status' => ExecutionStatus::Pending->value,
-                'payload' => $data['payload'] ?? null,
-                'idempotency_key' => null,
-                'deadline_at' => $data['deadline_at'] ?? null,
-            ]);
-
-            $this->outboxMessageRepository->create([
-                'uuid' => $outboxUuid,
-                'execution_uuid' => $executionUuid,
-                'status' => 'pending',
-                'available_at' => now(),
-                'attempt_count' => 0,
-                'payload' => [
-                    'execution_uuid' => $executionUuid,
-                    'connection_uuid' => $execution->connection_uuid,
-                    'action_name' => $execution->action_name,
-                    'action_version' => $execution->action_version,
-                ],
-            ]);
-
-            return $execution;
-        });
+        return $this->lockedTransaction(fn (): IntegrationExecution => $this->createExecution($data, null));
     }
 
+    /** Create the execution and its outbox message. Must run inside a transaction. */
+    private function createExecution(array $data, ?string $idempotencyKey): IntegrationExecution
+    {
+        $execution = $this->executionRepository->create([
+            'uuid' => (string) Str::uuid(),
+            'connection_uuid' => $data['connection_uuid'],
+            'action_name' => $data['action_name'],
+            'action_version' => $data['action_version'] ?? '1.0',
+            'status' => ExecutionStatus::Pending->value,
+            'payload' => $data['payload'] ?? null,
+            'idempotency_key' => $idempotencyKey,
+            'deadline_at' => $data['deadline_at'] ?? null,
+        ]);
+
+        $this->outboxMessageRepository->create([
+            'uuid' => (string) Str::uuid(),
+            'execution_uuid' => $execution->uuid,
+            'status' => 'pending',
+            'available_at' => now(),
+            'attempt_count' => 0,
+            'payload' => [
+                'execution_uuid' => $execution->uuid,
+                'connection_uuid' => $execution->connection_uuid,
+                'action_name' => $execution->action_name,
+                'action_version' => $execution->action_version,
+            ],
+        ]);
+
+        return $execution;
+    }
+
+    /**
+     * The key is reserved before it is read. Locking a row that does not exist
+     * yet would take a gap lock on MySQL, and concurrent inserts would deadlock.
+     */
     private function submitWithIdempotency(array $data, string $idempotencyKey): IntegrationExecution
     {
         $payloadHash = self::generateFingerprint($data);
 
-        try {
-            return DB::transaction(function () use ($data, $idempotencyKey, $payloadHash) {
-                $existing = DB::table('integration_idempotency_keys')
-                    ->where('connection_uuid', $data['connection_uuid'])
-                    ->where('key', $idempotencyKey)
-                    ->lockForUpdate()
-                    ->first();
+        return $this->lockedTransaction(function () use ($data, $idempotencyKey, $payloadHash): IntegrationExecution {
+            $record = fn () => DB::table('integration_idempotency_keys')
+                ->where('connection_uuid', $data['connection_uuid'])
+                ->where('key', $idempotencyKey);
 
-                if ($existing !== null) {
-                    if ($existing->payload_hash !== $payloadHash) {
-                        throw new IdempotencyConflictException($data['connection_uuid'], $idempotencyKey);
-                    }
-
-                    if ($existing->execution_uuid !== null) {
-                        $execution = $this->executionRepository->findByUuid($existing->execution_uuid);
-                        if ($execution !== null) {
-                            return $execution;
-                        }
-                    }
-                }
-
-                $executionUuid = (string) Str::uuid();
-                $outboxUuid = (string) Str::uuid();
-                $actionVersion = $data['action_version'] ?? '1.0';
-
-                $execution = $this->executionRepository->create([
-                    'uuid' => $executionUuid,
+            // Insert the key, or lock the existing row without changing it.
+            DB::table('integration_idempotency_keys')->upsert(
+                [[
                     'connection_uuid' => $data['connection_uuid'],
-                    'action_name' => $data['action_name'],
-                    'action_version' => $actionVersion,
-                    'status' => ExecutionStatus::Pending->value,
-                    'payload' => $data['payload'] ?? null,
-                    'idempotency_key' => $idempotencyKey,
-                    'deadline_at' => $data['deadline_at'] ?? null,
-                ]);
+                    'key' => $idempotencyKey,
+                    'execution_uuid' => null,
+                    'payload_hash' => $payloadHash,
+                    'status' => 'processing',
+                    'expires_at' => null,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]],
+                ['connection_uuid', 'key'],
+                ['payload_hash' => DB::raw('integration_idempotency_keys.payload_hash')],
+            );
 
-                $this->outboxMessageRepository->create([
-                    'uuid' => $outboxUuid,
-                    'execution_uuid' => $executionUuid,
-                    'status' => 'pending',
-                    'available_at' => now(),
-                    'attempt_count' => 0,
-                    'payload' => [
-                        'execution_uuid' => $executionUuid,
-                        'connection_uuid' => $execution->connection_uuid,
-                        'action_name' => $execution->action_name,
-                        'action_version' => $execution->action_version,
-                    ],
-                ]);
+            $existing = $record()->lockForUpdate()->first();
 
-                try {
-                    DB::table('integration_idempotency_keys')->insert([
-                        'connection_uuid' => $data['connection_uuid'],
-                        'key' => $idempotencyKey,
-                        'execution_uuid' => $executionUuid,
-                        'payload_hash' => $payloadHash,
-                        'status' => 'processing',
-                        'expires_at' => null,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                } catch (QueryException $e) {
-                    $existing = DB::table('integration_idempotency_keys')
-                        ->where('connection_uuid', $data['connection_uuid'])
-                        ->where('key', $idempotencyKey)
-                        ->first();
+            if ($existing->payload_hash !== $payloadHash) {
+                throw new IdempotencyConflictException($data['connection_uuid'], $idempotencyKey);
+            }
 
-                    if ($existing !== null) {
-                        if ($existing->payload_hash !== $payloadHash) {
-                            throw new IdempotencyConflictException($data['connection_uuid'], $idempotencyKey);
-                        }
-
-                        if ($existing->execution_uuid !== null) {
-                            $winningExecution = $this->executionRepository->findByUuid($existing->execution_uuid);
-                            if ($winningExecution !== null) {
-                                throw new IdempotencyRaceException($winningExecution);
-                            }
-                        }
-                    }
-
-                    throw $e;
+            if ($existing->execution_uuid !== null) {
+                $execution = $this->executionRepository->findByUuid($existing->execution_uuid);
+                if ($execution !== null) {
+                    return $execution;
                 }
+            }
 
-                return $execution;
-            });
-        } catch (IdempotencyRaceException $e) {
-            return $e->execution;
-        }
+            $execution = $this->createExecution($data, $idempotencyKey);
+            $record()->update(['execution_uuid' => $execution->uuid, 'status' => 'processing', 'completed_at' => null]);
+
+            return $execution;
+        });
     }
 
     public static function generateFingerprint(array $data): string
