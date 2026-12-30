@@ -9,6 +9,7 @@ use App\Extensions\IntegrationHub\Services\IntegrationHubClient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Pixely\SDK\IntegrationHub\Contracts\IntegrationAction;
 use Pixely\SDK\IntegrationHub\Contracts\IntegrationRequest;
 
@@ -96,6 +97,18 @@ class IntegrationConnectionController
             'is_active' => 'sometimes|boolean',
         ]);
 
+        // Stored secrets must never follow the connection to another destination.
+        if (
+            isset($validated['base_url'])
+            && ! array_key_exists('credentials', $validated)
+            && ! empty($connection->credentials)
+            && $this->origin($validated['base_url']) !== $this->origin($connection->base_url)
+        ) {
+            throw ValidationException::withMessages([
+                'credentials' => __('integration-hub::integration-hub.credentials_required'),
+            ]);
+        }
+
         $connection->update($validated);
 
         return response()->json([
@@ -135,5 +148,14 @@ class IntegrationConnectionController
                 'error' => $result->getError()?->toArray(),
             ],
         ]);
+    }
+
+    /** Scheme, host and port of a URL: the destination that receives the credentials. */
+    private function origin(string $url): string
+    {
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        $port = parse_url($url, PHP_URL_PORT) ?? ($scheme === 'https' ? 443 : 80);
+
+        return $scheme . '://' . strtolower((string) parse_url($url, PHP_URL_HOST)) . ':' . $port;
     }
 }

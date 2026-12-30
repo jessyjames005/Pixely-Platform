@@ -73,12 +73,11 @@ class HttpRestConnector
             $pendingRequest = Http::withHeaders($headers)
                 ->timeout($timeout)
                 ->connectTimeout(10)
+                // Redirects would bypass the SSRF check of the initial URL.
                 ->withOptions([
-                    'follow_location' => false, // Disable automatic redirects for SSRF safety
-                    'resolve' => [
-                        $host => $pinnedIp,
-                        "{$host}:{$port}" => $pinnedIp,
-                    ],
+                    'allow_redirects' => false,
+                    // Pin the connection to the validated address (DNS rebinding).
+                    'curl' => [CURLOPT_RESOLVE => ["{$host}:{$port}:{$pinnedIp}"]],
                 ]);
 
             if (!empty($queryParams)) {

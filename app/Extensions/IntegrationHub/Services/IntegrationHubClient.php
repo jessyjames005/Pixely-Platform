@@ -22,8 +22,8 @@ class IntegrationHubClient implements IntegrationHubClientInterface
     public function dispatch(IntegrationRequest $request): IntegrationDispatchResult
     {
         $connectionId = $request->connection->connectionId;
-        $connection = IntegrationConnection::where('uuid', $connectionId)
-            ->orWhere('id', $connectionId)
+        // One column only: MySQL would cast a UUID such as "1abc..." to the id 1.
+        $connection = IntegrationConnection::where(ctype_digit($connectionId) ? 'id' : 'uuid', $connectionId)
             ->first();
 
         if (!$connection) {
