@@ -88,7 +88,19 @@ test('transient errors are retried with the expected delay', function (int $stat
     [500, [], 50],
     [429, ['Retry-After' => '120'], 120],
     [503, ['Retry-After' => '99999'], 3600],
+    [429, [], 50],
+    [502, [], 50],
 ]);
+
+test('a network failure is retried', function (): void {
+    Http::fake(['*' => Http::failedConnection()]);
+    $execution = submitExecution();
+
+    expect(runDispatch())->toBeFalse();
+
+    expect(IntegrationOutboxMessage::first()->status)->toBe('retrying');
+    expect($execution->refresh()->error)->toBe(['code' => 'NETWORK_EXCEPTION']);
+});
 
 test('five failed attempts end in a permanent failure with full history', function (): void {
     Http::fake(['*' => Http::response('', 500)]);

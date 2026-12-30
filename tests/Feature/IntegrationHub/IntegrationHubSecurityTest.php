@@ -41,7 +41,7 @@ function hubSend(string $connectionId): Pixely\SDK\IntegrationHub\Contracts\Inte
 
 test('a uuid starting with a digit never resolves to the connection with that id', function (): void {
     $first = hubConnection('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a01', '93.184.216.34');
-    $second = hubConnection($first->id . 'aaaaaaa-9c0b-4ef8-bb6d-6bb9bd380a02', '93.184.216.35');
+    $second = hubConnection(str_pad((string) $first->id, 8, 'a') . '-9c0b-4ef8-bb6d-6bb9bd380a02', '93.184.216.35');
     Http::fake(['*' => Http::response()]);
 
     hubSend($second->uuid);

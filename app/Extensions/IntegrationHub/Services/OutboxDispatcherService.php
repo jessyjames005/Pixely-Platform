@@ -14,6 +14,7 @@ use App\Extensions\IntegrationHub\Models\IntegrationConnection;
 use App\Extensions\IntegrationHub\Models\IntegrationExecution;
 use App\Extensions\IntegrationHub\Models\IntegrationExecutionAttempt;
 use App\Extensions\IntegrationHub\Models\IntegrationOutboxMessage;
+use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -27,6 +28,7 @@ use Throwable;
 final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
 {
     private const MAX_ATTEMPTS = 5;
+    private const TRANSACTION_ATTEMPTS = 5;
     private const LEASE_MINUTES = 5;
     private const MAX_BACKOFF_SECONDS = 3600; // 1 hour
 
@@ -84,11 +86,7 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
             return $claimed;
         };
 
-        if ($driver === 'sqlite') {
-            return DB::transaction($callback, 3);
-        }
-
-        return DB::transaction($callback);
+        return $this->transaction($callback);
     }
 
     /**
@@ -97,7 +95,7 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
      */
     public function dispatch(IntegrationOutboxMessage $message, string $workerToken): bool
     {
-        $context = DB::transaction(fn (): ?array => $this->prepare($message->uuid, $workerToken), 3);
+        $context = $this->transaction(fn (): ?array => $this->prepare($message->uuid, $workerToken));
 
         if ($context === null) {
             return false;
@@ -114,9 +112,8 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
             $error = new IntegrationError(code: 'DISPATCH_EXCEPTION', message: 'Dispatch raised ' . $e::class . '.');
         }
 
-        return DB::transaction(
-            fn (): bool => $this->finalize($message->uuid, $workerToken, $attemptId, $messageAttempt, $result, $error),
-            3
+        return $this->transaction(
+            fn (): bool => $this->finalize($message->uuid, $workerToken, $attemptId, $messageAttempt, $result, $error)
         );
     }
 
@@ -302,6 +299,25 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
         }
 
         return false;
+    }
+
+    /**
+     * Run a claim or fencing transaction, retried on deadlocks and lock conflicts.
+     *
+     * SQLite ignores row locks, and a deferred transaction that reads before it
+     * writes fails at once with "database is locked" when another process wrote
+     * in between. A first statement that writes nothing takes the write lock up
+     * front, so concurrent workers wait for each other instead.
+     */
+    private function transaction(Closure $callback): mixed
+    {
+        return DB::transaction(function () use ($callback): mixed {
+            if (DB::connection()->getDriverName() === 'sqlite') {
+                DB::table('integration_outbox_messages')->whereRaw('0 = 1')->update(['status' => 'pending']);
+            }
+
+            return $callback();
+        }, self::TRANSACTION_ATTEMPTS);
     }
 
     /** Lock the message only if this worker still owns it. */

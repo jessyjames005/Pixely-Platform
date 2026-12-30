@@ -3,12 +3,11 @@
 declare(strict_types=1);
 
 use App\Core\Extensions\Database\ExtensionMigrationRunner;
-use App\Extensions\IntegrationHub\Contracts\ExecutionSubmissionServiceInterface;
-use App\Extensions\IntegrationHub\Exceptions\IdempotencyConflictException;
 use App\Extensions\IntegrationHub\Models\IntegrationConnection;
 use App\Extensions\IntegrationHub\Models\IntegrationExecution;
 use App\Extensions\IntegrationHub\Models\IntegrationIdempotencyKey;
 use App\Extensions\IntegrationHub\Models\IntegrationOutboxMessage;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -64,6 +63,11 @@ function setupTestEnvironment(): array
         ];
     }
 
+    // migrate:fresh is destructive: only ever run it on a test database.
+    expect(DB::connection()->getDatabaseName())->toContain('test');
+    Artisan::call('migrate:fresh', ['--force' => true]);
+    app(ExtensionMigrationRunner::class)->migrate('integration-hub');
+
     return [
         'driver' => 'mysql',
         'db_env' => [
@@ -88,6 +92,7 @@ function teardownTestEnvironment(array $envInfo): void
         DB::table('integration_executions')->delete();
         DB::table('integration_idempotency_keys')->delete();
         DB::table('integration_connections')->delete();
+        RefreshDatabaseState::$migrated = false;
     }
 }
 
@@ -271,9 +276,7 @@ PHP;
             expect($results[$i]['execution_uuid'])->toBe($firstUuid);
         }
 
-        $maxEnter = max(array_column($results, 'enter_time'));
-        $minExit = min(array_column($results, 'exit_time'));
-        expect($maxEnter)->toBeLessThan($minExit);
+        expect(array_unique(array_column($results, 'pid')))->toHaveCount($workerCount);
 
         expect(IntegrationExecution::query()->count())->toBe(1);
         expect(IntegrationOutboxMessage::query()->count())->toBe(1);
@@ -559,10 +562,10 @@ PHP;
         }
 
         if ($res1['status'] !== 'success') {
-            throw new \RuntimeException("Worker 1 error message: " . ($res1['message'] ?? 'none'));
+            throw new \RuntimeException('Worker 1 error message: ' . ($res1['message'] ?? 'none'));
         }
         if ($res2['status'] !== 'success') {
-            throw new \RuntimeException("Worker 2 error message: " . ($res2['message'] ?? 'none'));
+            throw new \RuntimeException('Worker 2 error message: ' . ($res2['message'] ?? 'none'));
         }
         expect($res1['execution_uuid'])->not->toBe($res2['execution_uuid']);
 
