@@ -6,6 +6,8 @@ namespace App\Extensions\IntegrationHub\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Extensions\IntegrationHub\Vault\CredentialAudit;
+use App\Extensions\IntegrationHub\Vault\VaultCredentials;
 use Carbon\Carbon;
 
 /**
@@ -20,6 +22,8 @@ use Carbon\Carbon;
  * @property bool $is_active
  * @property string|null $consumer_key
  * @property bool $allow_private_network
+ * @property Carbon|null $credentials_rotated_at
+ * @property Carbon|null $credentials_revoked_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -27,13 +31,6 @@ class IntegrationConnection extends Model
 {
     use HasFactory;
 
-    /**
-     * Storage limitations note:
-     * Credentials are currently stored using Laravel's native 'encrypted:array' Eloquent cast
-     * (AES-256-CBC via APP_KEY). This is an explicit temporary mechanism for IH2.
-     * Future iterations will integrate a dedicated Credential Vault with granular RBAC,
-     * audit logging, and automated secret rotation. Secrets are never exposed in API responses.
-     */
     protected $table = 'integration_connections';
 
     protected $fillable = [
@@ -51,10 +48,59 @@ class IntegrationConnection extends Model
 
     protected $casts = [
         'config' => 'array',
-        'credentials' => 'encrypted:array',
+        'credentials' => VaultCredentials::class,
+        'credentials_rotated_at' => 'datetime',
+        'credentials_revoked_at' => 'datetime',
         'is_active' => 'boolean',
         'allow_private_network' => 'boolean',
     ];
+
+    /** The vault authenticates the UUID, so it must be set before the credentials. */
+    public function fill(array $attributes): static
+    {
+        if (array_key_exists('credentials', $attributes)) {
+            $credentials = $attributes['credentials'];
+            unset($attributes['credentials']);
+            $attributes['credentials'] = $credentials;
+        }
+
+        return parent::fill($attributes);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     *
+     * @throws \Throwable When the vault or the key provider cannot open the value.
+     */
+    public function decryptCredentials(): ?array
+    {
+        return $this->credentials;
+    }
+
+    public function hasCredentials(): bool
+    {
+        return ($this->attributes['credentials'] ?? null) !== null;
+    }
+
+    /** Every change of the stored secret leaves a trace, whatever the code path. */
+    protected static function booted(): void
+    {
+        static::created(function (self $connection): void {
+            if ($connection->hasCredentials()) {
+                CredentialAudit::record($connection->uuid, 'created');
+            }
+        });
+        static::updated(function (self $connection): void {
+            if ($connection->wasChanged('credentials')) {
+                CredentialAudit::record($connection->uuid, $connection->hasCredentials() ? 'rotated' : 'revoked');
+            }
+        });
+        static::deleted(function (self $connection): void {
+            if ($connection->hasCredentials()) {
+                CredentialAudit::record($connection->uuid, 'deleted');
+            }
+        });
+    }
 
     public function executions(): \Illuminate\Database\Eloquent\Relations\HasMany
     {

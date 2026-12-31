@@ -26,7 +26,7 @@ final class IntegrationHubExtension implements
         return new ExtensionManifest(
             id: 'integration-hub',
             name: 'IntegrationHub',
-            version: '1.1.0',
+            version: '1.2.0',
             minimum_kernel_version: '1.0.0',
             class: self::class,
             path: 'app/Extensions/IntegrationHub',

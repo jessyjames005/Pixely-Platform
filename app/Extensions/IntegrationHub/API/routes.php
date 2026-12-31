@@ -18,4 +18,8 @@ Route::prefix('integration-hub')->middleware(['web', 'auth'])->group(function ()
         ->middleware('permission:integration-hub.connections.delete');
     Route::post('connections/{uuid}/test', [IntegrationConnectionController::class, 'test'])
         ->middleware('permission:integration-hub.connections.manage');
+    Route::delete('connections/{uuid}/credentials', [IntegrationConnectionController::class, 'revokeCredentials'])
+        ->middleware('permission:integration-hub.connections.manage');
+    Route::get('connections/{uuid}/credentials/audit', [IntegrationConnectionController::class, 'credentialAudit'])
+        ->middleware('permission:integration-hub.connections.manage');
 });

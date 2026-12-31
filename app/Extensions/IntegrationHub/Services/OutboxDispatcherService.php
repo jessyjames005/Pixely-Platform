@@ -344,7 +344,7 @@ final class OutboxDispatcherService implements OutboxDispatcherServiceInterface
             return $status === 408 || $status === 429 || $status >= 500;
         }
 
-        return in_array($code, ['NETWORK_EXCEPTION', 'DISPATCH_EXCEPTION'], true);
+        return in_array($code, ['NETWORK_EXCEPTION', 'DISPATCH_EXCEPTION', 'CREDENTIALS_UNAVAILABLE'], true);
     }
 
     public function recoverExpiredLeases(): int

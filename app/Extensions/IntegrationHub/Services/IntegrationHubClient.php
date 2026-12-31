@@ -6,6 +6,7 @@ namespace App\Extensions\IntegrationHub\Services;
 
 use App\Extensions\IntegrationHub\Connectors\HttpRestConnector;
 use App\Extensions\IntegrationHub\Models\IntegrationConnection;
+use Throwable;
 use Pixely\SDK\IntegrationHub\Contracts\IntegrationAvailability;
 use Pixely\SDK\IntegrationHub\Contracts\IntegrationDispatchResult;
 use Pixely\SDK\IntegrationHub\Contracts\IntegrationError;
@@ -44,11 +45,20 @@ class IntegrationHubClient implements IntegrationHubClientInterface
             );
         }
 
+        try {
+            $credentials = $connection->decryptCredentials() ?? [];
+        } catch (Throwable) {
+            return IntegrationDispatchResult::refused(new IntegrationError(
+                code: 'CREDENTIALS_UNAVAILABLE',
+                message: 'The credentials of this connection cannot be decrypted.'
+            ));
+        }
+
         $connectionArray = [
             'base_url' => $connection->base_url,
             'config' => $connection->config ?? [],
             'allow_private_network' => $connection->allow_private_network,
-            'credentials' => $connection->credentials ?? [],
+            'credentials' => $credentials,
         ];
 
         return match ($connection->connector_type) {

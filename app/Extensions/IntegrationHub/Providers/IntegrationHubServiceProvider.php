@@ -56,6 +56,7 @@ class IntegrationHubServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 \App\Extensions\IntegrationHub\Console\Commands\DispatchOutboxCommand::class,
+                \App\Extensions\IntegrationHub\Console\Commands\VaultCommand::class,
             ]);
         }
 

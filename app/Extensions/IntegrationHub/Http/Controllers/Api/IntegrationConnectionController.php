@@ -6,6 +6,8 @@ namespace App\Extensions\IntegrationHub\Http\Controllers\Api;
 
 use App\Extensions\IntegrationHub\Models\IntegrationConnection;
 use App\Extensions\IntegrationHub\Services\IntegrationHubClient;
+use App\Extensions\IntegrationHub\Vault\CredentialAudit;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -89,6 +91,9 @@ class IntegrationConnectionController
                 'is_active' => $connection->is_active,
                 'consumer_key' => $connection->consumer_key,
                 'allow_private_network' => $connection->allow_private_network,
+                'has_credentials' => $connection->hasCredentials(),
+                'credentials_rotated_at' => $connection->credentials_rotated_at?->toIso8601String(),
+                'credentials_revoked_at' => $connection->credentials_revoked_at?->toIso8601String(),
                 // Note: credentials are never exposed in API responses
             ],
         ]);
@@ -118,7 +123,7 @@ class IntegrationConnectionController
         if (
             $destinationChanged
             && ! array_key_exists('credentials', $validated)
-            && ! empty($connection->credentials)
+            && $connection->hasCredentials()
         ) {
             throw ValidationException::withMessages([
                 'credentials' => __('integration-hub::integration-hub.credentials_required'),
@@ -128,6 +133,11 @@ class IntegrationConnectionController
         // The private network opt-in applies to one destination only.
         if ($destinationChanged && ! array_key_exists('allow_private_network', $validated)) {
             $validated['allow_private_network'] = false;
+        }
+
+        if (array_key_exists('credentials', $validated)) {
+            $connection->credentials_rotated_at = now();
+            $connection->credentials_revoked_at = null;
         }
 
         $connection->update($validated);
@@ -148,6 +158,34 @@ class IntegrationConnectionController
         $connection->delete();
 
         return response()->json(null, 204);
+    }
+
+    public function revokeCredentials(string $uuid): JsonResponse
+    {
+        $connection = IntegrationConnection::where('uuid', $uuid)->firstOrFail();
+
+        // Written without reading the old secret, so it works while the key provider is down.
+        $revoked = DB::table('integration_connections')
+            ->where('id', $connection->id)
+            ->whereNotNull('credentials')
+            ->update(['credentials' => null, 'credentials_revoked_at' => now(), 'updated_at' => now()]);
+
+        if ($revoked === 1) {
+            CredentialAudit::record($connection->uuid, 'revoked');
+        }
+
+        return response()->json(null, 204);
+    }
+
+    public function credentialAudit(string $uuid): JsonResponse
+    {
+        return response()->json([
+            'data' => DB::table('integration_credential_audits')
+                ->where('connection_uuid', $uuid)
+                ->orderByDesc('id')
+                ->limit(100)
+                ->get(['action', 'user_id', 'created_at']),
+        ]);
     }
 
     public function test(Request $request, string $uuid, IntegrationHubClient $client): JsonResponse
