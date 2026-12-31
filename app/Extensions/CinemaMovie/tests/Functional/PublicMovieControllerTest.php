@@ -9,6 +9,7 @@ use App\Extensions\CinemaMovie\Models\Movie;
 use App\Extensions\CinemaMovie\Models\MovieTranslation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Tests\Support\IntegrationHub\UsesHubConnection;
 use Tests\TestCase;
 
 /**
@@ -17,6 +18,7 @@ use Tests\TestCase;
 final class PublicMovieControllerTest extends TestCase
 {
     use RefreshDatabase;
+    use UsesHubConnection;
 
     protected function setUp(): void
     {
@@ -66,7 +68,7 @@ final class PublicMovieControllerTest extends TestCase
      */
     public function test_it_returns_trending_movies(): void
     {
-        config(['services.tmdb.key' => 'mock-api-key']);
+        $this->useHubConnection('tmdb', 'https://api.themoviedb.org/3', ['type' => 'bearer', 'token' => 'mock-token']);
 
         Http::fake([
             'api.themoviedb.org/3/trending/movie/day*' => Http::response([
@@ -97,7 +99,7 @@ final class PublicMovieControllerTest extends TestCase
      */
     public function test_it_rejects_page_above_maximum(): void
     {
-        config(['services.tmdb.key' => 'mock-api-key']);
+        $this->useHubConnection('tmdb', 'https://api.themoviedb.org/3', ['type' => 'bearer', 'token' => 'mock-token']);
 
         Http::fake();
 
@@ -115,7 +117,7 @@ final class PublicMovieControllerTest extends TestCase
      */
     public function test_it_requires_a_search_query(): void
     {
-        config(['services.tmdb.key' => 'mock-api-key']);
+        $this->useHubConnection('tmdb', 'https://api.themoviedb.org/3', ['type' => 'bearer', 'token' => 'mock-token']);
 
         Http::fake();
 

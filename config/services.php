@@ -44,38 +44,8 @@ return [
         'url' => env('TULEAP_URL'),
     ],
 
-    'tmdb' => [
-        'key' => env('TMDB_API_KEY'),
-    ],
-
     'youtube' => [
         'key' => env('YOUTUBE_API_KEY'),
-    ],
-
-    'lastfm' => [
-        'key' => env('LASTFM_API_KEY'),
-    ],
-
-    'libretranslate' => [
-        'url' => env('LIBRETRANSLATE_URL'),
-        'key' => env('LIBRETRANSLATE_API_KEY'),
-    ],
-
-    'mymemory' => [
-        'email' => env('MYMEMORY_EMAIL'),
-    ],
-
-    'lyrics_translation' => [
-        'allow_paid' => (bool) env('LYRICS_TRANSLATION_ALLOW_PAID', false),
-    ],
-
-    'anthropic' => [
-        'key' => env('ANTHROPIC_API_KEY'),
-        'model' => env('LYRICS_TRANSLATION_MODEL', 'claude-haiku-5-5'),
-    ],
-
-    'google_translate' => [
-        'key' => env('GOOGLE_TRANSLATE_API_KEY'),
     ],
 
     'lrclib' => [
