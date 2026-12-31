@@ -31,7 +31,7 @@ final class MusicExtension implements
         return new ExtensionManifest(
             id: 'music',
             name: 'Music',
-            version: '1.0.0',
+            version: '1.1.0',
             minimum_kernel_version: '1.0.0',
             class: self::class,
             path: 'app/Extensions/Music',

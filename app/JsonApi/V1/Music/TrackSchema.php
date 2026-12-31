@@ -73,6 +73,9 @@ final class TrackSchema extends Schema
     public function filters(): array
     {
         return [
+            // Partial match used by the admin catalogue search box.
+            Where::make('search', 'title')->using('like')
+                ->deserializeUsing(static fn ($value): string => '%' . $value . '%'),
             Where::make('title')
                 ->using('like')
                 ->deserializeUsing(static fn (string $value): string => '%' . $value . '%'),

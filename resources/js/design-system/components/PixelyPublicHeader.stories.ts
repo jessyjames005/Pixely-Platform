@@ -28,7 +28,6 @@ export const Default: Story = {
     extensionAccent: '#032541',
     showSearch: true,
     searchPlaceholder: 'Rechercher des films...',
-    language: 'FR',
     isAuthenticated: false,
     navLinks: [
       { label: 'Accueil', to: '/', active: true },
@@ -42,10 +41,9 @@ export const Default: Story = {
 export const AuthenticatedUser: Story = {
   args: {
     extensionName: 'Music',
-    extensionAccent: '#168A58',
+    extensionAccent: '#0E7C86',
     showSearch: true,
     searchPlaceholder: 'Rechercher des artistes ou morceaux...',
-    language: 'EN',
     isAuthenticated: true,
     userName: 'Jean Dupont',
     userEmail: 'jean.dupont@pixely.test',

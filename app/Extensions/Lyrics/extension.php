@@ -11,7 +11,7 @@ use App\Extensions\Lyrics\LyricsExtension;
 return [
     'id' => 'lyrics',
     'name' => 'Lyrics',
-    'version' => '1.0.0',
+    'version' => '1.1.0',
     'minimum_kernel_version' => '1.0.0',
     'surfaces' => ['admin', 'api', 'public'],
     'requires' => ['files'],

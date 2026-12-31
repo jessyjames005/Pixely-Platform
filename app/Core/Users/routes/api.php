@@ -6,7 +6,10 @@
  * Registered under api/v1 by UserServiceProvider, following the
  * same per-module routing convention as extensions and Core Auth.
  *
- * All operations require an authenticated administrator.
+ * Every operation requires authentication AND the matching permission
+ * (users.view / users.manage / users.delete). Changing a user's roles
+ * additionally requires roles.manage, otherwise users.manage alone would
+ * be a privilege-escalation path.
  */
 
 declare(strict_types=1);
@@ -24,9 +27,19 @@ JsonApiRoute::server('v1')
     ->middleware(EnsureJsonApiMediaType::class)
     ->resources(function (ResourceRegistrar $server): void {
         $server->resource('users', UserController::class)
-            ->middleware('auth:sanctum')
+            ->middleware([
+                '*' => ['auth:sanctum'],
+                'index' => ['permission:users.view'],
+                'show' => ['permission:users.view'],
+                'store' => ['permission:users.manage'],
+                'update' => ['permission:users.manage'],
+                'destroy' => ['permission:users.delete'],
+            ])
             ->relationships(function (Relationships $relationships): void {
-                $relationships->hasMany('roles')->only('show', 'update');
+                $relationships->hasMany('roles')->only('show', 'update')->middleware([
+                    'show' => ['permission:users.view'],
+                    'update' => ['permission:users.manage', 'permission:roles.manage'],
+                ]);
             });
 
         Route::middleware('auth:sanctum')->group(function (): void {

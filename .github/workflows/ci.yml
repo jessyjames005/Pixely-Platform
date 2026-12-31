@@ -471,6 +471,20 @@ jobs:
           mkdir -p build/coverage
           php artisan test "${test_paths[@]}" --coverage-clover=build/coverage/functional.xml
 
+      # The suite above runs on SQLite (phpunit.xml). Row locks, SKIP LOCKED and
+      # type casting only show on MySQL. A dedicated database is required: these
+      # tests run migrate:fresh.
+      - name: Run Integration Hub tests on MySQL
+        env:
+          DB_CONNECTION: mysql
+          DB_DATABASE: pixely_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+        run: |
+          mysql --host=127.0.0.1 --port=3306 --user=root --password=root \
+            -e "CREATE DATABASE IF NOT EXISTS pixely_test;"
+          php artisan test tests/Feature/IntegrationHub tests/Feature/Core/IntegrationHub
+
       - name: Upload coverage report
         uses: actions/upload-artifact@v4
         with:

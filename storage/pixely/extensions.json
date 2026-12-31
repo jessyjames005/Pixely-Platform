@@ -61,5 +61,19 @@
         "version": "1.0.0",
         "class": "App\\Extensions\\ExamplePage\\ExamplePageExtension",
         "status": "enabled"
+    },
+    "integration-hub": {
+        "id": "integration-hub",
+        "name": "IntegrationHub",
+        "version": "1.0.0",
+        "class": "App\\Extensions\\IntegrationHub\\IntegrationHubExtension",
+        "status": "enabled"
+    },
+    "media-converter": {
+        "id": "media-converter",
+        "name": "Media Converter",
+        "version": "1.0.0",
+        "class": "App\\Extensions\\MediaConverter\\MediaConverterExtension",
+        "status": "enabled"
     }
 }

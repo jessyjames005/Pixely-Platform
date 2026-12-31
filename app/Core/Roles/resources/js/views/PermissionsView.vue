@@ -7,6 +7,7 @@ import { useConfirmDialog } from '@shared/composables/useConfirmDialog'
 import { useNotify } from '@shared/composables/useNotify'
 import { translate as t } from '@shared/plugins/i18n'
 import type { Permission } from '../models/Role'
+import { PixelyPageHeader, PixelyCard } from '@design-system'
 
 const authStore = useAuthStore()
 const rolesStore = useRolesStore()
@@ -158,36 +159,33 @@ async function handleDelete(permission: Permission): Promise<void> {
 </script>
 
 <template>
-  <div>
-    <div class="d-flex align-center justify-space-between mb-4">
-      <div>
-        <h1 class="text-h5 mb-1">
-          {{ $t('core.roles.permission_ui.title.permissions_list', 'Permissions') }}
-        </h1>
-        <p class="text-medium-emphasis mb-0">
-          {{ $t('core.roles.permission_ui.msg.permissions_description', 'Seeded permissions available for role assignment.') }}
-        </p>
-      </div>
-      <div class="d-flex align-center gap-3">
-        <v-chip
-          color="primary"
-          variant="tonal"
-          size="small"
-        >
-          {{ $t('core.roles.permission_ui.msg.permission_count', ':count permission(s)', { count: permissionCount }) }}
-        </v-chip>
-        <v-btn
-          v-if="authStore.can('roles.manage')"
-          color="primary"
-          prepend-icon="mdi-plus"
-          @click="openCreateDialog"
-        >
-          {{ $t('core.roles.permission_ui.action.add_permission', 'Add Permission') }}
-        </v-btn>
-      </div>
-    </div>
+  <div class="permissions-view">
+    <PixelyPageHeader
+      :title="$t('core.roles.permission_ui.title.permissions_list', 'Permissions')"
+      :description="$t('core.roles.permission_ui.msg.permissions_description', 'Seeded permissions available for role assignment.')"
+    >
+      <template #actions>
+        <div class="d-flex align-center ga-3">
+          <v-chip
+            color="primary"
+            variant="tonal"
+            size="small"
+          >
+            {{ $t('core.roles.permission_ui.msg.permission_count', ':count permission(s)', { count: permissionCount }) }}
+          </v-chip>
+          <v-btn
+            v-if="authStore.can('roles.manage')"
+            color="primary"
+            prepend-icon="mdi-plus"
+            @click="openCreateDialog"
+          >
+            {{ $t('core.roles.permission_ui.action.add_permission', 'Add Permission') }}
+          </v-btn>
+        </div>
+      </template>
+    </PixelyPageHeader>
 
-    <v-card>
+    <PixelyCard accent="core">
       <v-card-text class="pb-0">
         <v-text-field
           v-model="search"
@@ -231,6 +229,7 @@ async function handleDelete(permission: Permission): Promise<void> {
             <v-btn
               v-if="authStore.can('roles.manage')"
               icon="mdi-pencil"
+              :aria-label="$t('core.common.action.edit', 'Edit')"
               size="small"
               variant="text"
               @click="openEditDialog(item)"
@@ -255,7 +254,7 @@ async function handleDelete(permission: Permission): Promise<void> {
           @update:model-value="setPage"
         />
       </v-card-actions>
-    </v-card>
+    </PixelyCard>
 
     <!-- Add / edit permission dialog -->
     <v-dialog

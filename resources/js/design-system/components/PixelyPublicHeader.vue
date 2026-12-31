@@ -9,7 +9,7 @@ import { ref, computed, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import PixelyLogo from './PixelyLogo.vue'
 import { translate as t } from '@shared/plugins/i18n'
-import { PUBLIC_LOCALES, useI18nStore } from '@shared/store/i18n.store'
+import PixelyLanguageSwitcher from './PixelyLanguageSwitcher.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -20,13 +20,12 @@ const props = withDefaults(
     showSearch?: boolean
     searchPlaceholder?: string
     searchQuery?: string
+    searchSuggestions?: string[]
     isAuthenticated?: boolean
     userName?: string
     userEmail?: string
     userAvatar?: string
     userLoading?: boolean
-    /** Optional label override; by default the active locale is shown. */
-    language?: string
   }>(),
   {
     extensionAccent: '#032541',
@@ -35,12 +34,12 @@ const props = withDefaults(
     showSearch: true,
     searchPlaceholder: undefined,
     searchQuery: '',
+    searchSuggestions: () => [],
     isAuthenticated: false,
     userName: '',
     userEmail: '',
     userAvatar: '',
     userLoading: false,
-    language: undefined,
   },
 )
 
@@ -82,22 +81,40 @@ const localQuery = computed({
 
 const searchPlaceholderText = computed(() => props.searchPlaceholder ?? t('core.ui_design.msg.search', 'Rechercher...'))
 
+// Autocomplete: open while the field is focused; arrows pick, Enter searches.
+const suggestOpen = ref(false)
+const highlighted = ref(-1)
+watch(() => props.searchSuggestions, () => { highlighted.value = -1 })
+
 function submitSearch(): void {
+  suggestOpen.value = false
   emit('search', localQuery.value.trim())
 }
 
-// Language switcher shared by every public site: applies the locale app-wide and remembers it.
-const i18n = useI18nStore()
-const currentLanguage = computed(() => props.language ?? i18n.locale.toUpperCase())
+function chooseSuggestion(value: string): void {
+  localQuery.value = value
+  submitSearch()
+}
 
-async function changeLanguage(code: string): Promise<void> {
-  if (code === i18n.locale) return
-  try {
-    await i18n.setLocale(code)
-    emit('language-change', code)
-  } catch {
-    // The catalog could not be loaded; keep the current language.
+function onSearchKey(event: KeyboardEvent): void {
+  const count = props.searchSuggestions.length
+  if (event.key === 'Escape') {
+    suggestOpen.value = false
+  } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && count) {
+    event.preventDefault()
+    suggestOpen.value = true
+    const step = event.key === 'ArrowDown' ? 1 : -1
+    highlighted.value = highlighted.value < 0 && step < 0 ? count - 1 : (highlighted.value + step + count) % count
+  } else if (event.key === 'Enter') {
+    const choice = suggestOpen.value ? props.searchSuggestions[highlighted.value] : undefined
+    if (choice) chooseSuggestion(choice)
+    else submitSearch()
   }
+}
+
+// The language switcher applies the locale app-wide; parents may still react to it.
+function onLanguageChange(code: string): void {
+  emit('language-change', code)
 }
 </script>
 
@@ -171,60 +188,47 @@ async function changeLanguage(code: string): Promise<void> {
               class="search-icon"
             />
           </button>
-          <input
-            v-model="localQuery"
-            type="search"
-            class="pixely-search-input"
-            :placeholder="searchPlaceholderText"
-            :aria-label="searchPlaceholderText"
-            @keyup.enter="submitSearch"
-          >
+          <div class="pixely-search-combo">
+            <input
+              v-model="localQuery"
+              type="search"
+              class="pixely-search-input"
+              autocomplete="off"
+              role="combobox"
+              aria-autocomplete="list"
+              :aria-expanded="suggestOpen && props.searchSuggestions.length > 0"
+              :placeholder="searchPlaceholderText"
+              :aria-label="searchPlaceholderText"
+              @input="suggestOpen = true"
+              @focus="suggestOpen = true"
+              @blur="suggestOpen = false"
+              @keydown="onSearchKey"
+            >
+            <ul
+              v-if="suggestOpen && props.searchSuggestions.length"
+              class="pixely-search-suggestions"
+              role="listbox"
+            >
+              <li
+                v-for="(item, i) in props.searchSuggestions.slice(0, 10)"
+                :key="item"
+                role="option"
+                :aria-selected="i === highlighted"
+                @mousedown.prevent="chooseSuggestion(item)"
+                @mouseenter="highlighted = i"
+              >
+                <v-icon icon="mdi-magnify" size="18" />
+                <span>{{ item }}</span>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
 
       <div class="pixely-public-header__right">
         <slot name="actions" />
 
-        <v-menu location="bottom end">
-          <template #activator="{ props: languageMenuProps }">
-            <button
-              v-bind="languageMenuProps"
-              type="button"
-              class="pixely-lang-badge pixely-lang-btn"
-              aria-label="Langue / Language"
-              data-testid="public-language-switch"
-            >
-              {{ currentLanguage }}
-              <v-icon
-                icon="mdi-chevron-down"
-                size="14"
-              />
-            </button>
-          </template>
-          <v-list
-            density="compact"
-            min-width="160"
-          >
-            <v-list-item
-              v-for="locale in PUBLIC_LOCALES"
-              :key="locale.code"
-              :active="locale.code === i18n.locale"
-              @click="changeLanguage(locale.code)"
-            >
-              <template #prepend>
-                <span class="pixely-lang-flag">{{ locale.flag }}</span>
-              </template>
-              <v-list-item-title>{{ locale.label }}</v-list-item-title>
-              <template #append>
-                <v-icon
-                  v-if="locale.code === i18n.locale"
-                  icon="mdi-check"
-                  size="small"
-                />
-              </template>
-            </v-list-item>
-          </v-list>
-        </v-menu>
+        <PixelyLanguageSwitcher @change="onLanguageChange" />
 
         <template v-if="props.isAuthenticated">
           <v-menu
@@ -440,28 +444,6 @@ async function changeLanguage(code: string): Promise<void> {
 .pixely-search-input::placeholder {
   color: rgba(255, 255, 255, 0.6);
 }
-.pixely-lang-badge {
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 4px;
-  padding: 2px 6px;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-.pixely-lang-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  background: transparent;
-  color: #ffffff;
-  cursor: pointer;
-}
-.pixely-lang-btn:hover,
-.pixely-lang-btn:focus-visible {
-  background: rgba(255, 255, 255, 0.15);
-}
-.pixely-lang-flag {
-  margin-right: 8px;
-}
 .pixely-search-submit {
   display: inline-flex;
   background: none;
@@ -525,4 +507,10 @@ async function changeLanguage(code: string): Promise<void> {
   font-weight: 600;
   font-size: 1.05rem;
 }
+
+.pixely-search-combo { position: relative; flex: 1; min-width: 0; display: flex; }
+.pixely-search-combo .pixely-search-input { width: 100%; }
+.pixely-search-suggestions { position: absolute; top: calc(100% + 10px); left: 0; right: 0; z-index: 2400; list-style: none; margin: 0; padding: 6px 0; border-radius: 12px; background: rgb(var(--v-theme-surface)); color: rgb(var(--v-theme-on-surface)); border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); box-shadow: 0 8px 24px rgba(var(--v-theme-on-surface), .18); }
+.pixely-search-suggestions li { display: flex; align-items: center; gap: 12px; padding: 9px 16px; cursor: pointer; text-align: left; }
+.pixely-search-suggestions li[aria-selected='true'] { background: rgba(var(--v-theme-on-surface), .08); }
 </style>

@@ -45,4 +45,17 @@ class ResourceRequest
     {
         return false;
     }
+
+    public function json(mixed $key = null, mixed $default = null): mixed
+    {
+        return $default;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function all(): array
+    {
+        return [];
+    }
 }

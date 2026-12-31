@@ -10,7 +10,7 @@ it('declares the cinema-movie extension manifest', function () {
 
     expect($manifest->id)->toBe('cinema-movie')
         ->and($manifest->name)->toBe('CinemaMovie')
-        ->and($manifest->version)->toBe('1.2.0')
+        ->and($manifest->version)->toBe('1.3.0')
         ->and($manifest->dependencies)->toBe(['files'])
         ->and($manifest->minimum_kernel_version)->toBe('1.0.0');
 });

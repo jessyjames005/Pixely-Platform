@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Extensions\CinemaMovie\Services;
 
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Pixely\SDK\IntegrationHub\Contracts\ConnectionResolverInterface;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationAction;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationHubClientInterface;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationRequest;
 
 /**
  * Service responsible for interacting with the complete TMDB v3 API,
@@ -17,16 +21,13 @@ use Illuminate\Support\Facades\Log;
  */
 final class TmdbImportService
 {
-    /**
-     * Base URL for the TMDB v3 API.
-     */
-    private string $baseUrl = 'https://api.themoviedb.org/3';
+    /** Consumer key of the Integration Hub connection; its base URL includes "/3". */
+    private const CONNECTION_KEY = 'tmdb';
 
-    /**
-     * Create a new TmdbImportService instance.
-     */
-    public function __construct()
-    {
+    public function __construct(
+        private readonly IntegrationHubClientInterface $hub,
+        private readonly ConnectionResolverInterface $connections,
+    ) {
     }
 
     /**
@@ -38,29 +39,7 @@ final class TmdbImportService
      */
     private function get(string $endpoint, array $params = []): array
     {
-        /** @var string|null $apiKey */
-        $apiKey = config('services.tmdb.key');
-
-        if (empty($apiKey)) {
-            return ['error' => 'TMDB API key not configured.'];
-        }
-
-        $params['api_key'] = $apiKey;
-        if (!isset($params['language'])) {
-            $params['language'] = 'fr-FR';
-        }
-
-        $response = Http::get("{$this->baseUrl}{$endpoint}", $params);
-
-        if ($response->failed()) {
-            Log::error("TMDB API GET failed: {$endpoint}", ['status' => $response->status(), 'body' => $response->body()]);
-            return ['error' => "Failed to connect to TMDB API: {$endpoint}"];
-        }
-
-        /** @var array<string, mixed>|null $data */
-        $data = $response->json();
-
-        return $data ?? [];
+        return $this->send('GET', $endpoint, $params + ['language' => 'fr-FR']);
     }
 
     /**
@@ -73,26 +52,7 @@ final class TmdbImportService
      */
     private function post(string $endpoint, array $data = [], array $params = []): array
     {
-        /** @var string|null $apiKey */
-        $apiKey = config('services.tmdb.key');
-
-        if (empty($apiKey)) {
-            return ['error' => 'TMDB API key not configured.'];
-        }
-
-        $params['api_key'] = $apiKey;
-
-        $response = Http::withQueryParameters($params)->post("{$this->baseUrl}{$endpoint}", $data);
-
-        if ($response->failed()) {
-            Log::error("TMDB API POST failed: {$endpoint}", ['status' => $response->status(), 'body' => $response->body()]);
-            return ['error' => "Failed to post to TMDB API: {$endpoint}"];
-        }
-
-        /** @var array<string, mixed>|null $responseData */
-        $responseData = $response->json();
-
-        return $responseData ?? [];
+        return $this->send('POST', $endpoint, $params, $data);
     }
 
     /**
@@ -105,26 +65,52 @@ final class TmdbImportService
      */
     private function delete(string $endpoint, array $data = [], array $params = []): array
     {
-        /** @var string|null $apiKey */
-        $apiKey = config('services.tmdb.key');
+        return $this->send('DELETE', $endpoint, $params, $data);
+    }
 
-        if (empty($apiKey)) {
-            return ['error' => 'TMDB API key not configured.'];
+    /**
+     * Call TMDB through the Integration Hub, which holds the access token.
+     *
+     * @param array<string, mixed> $query
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function send(string $method, string $endpoint, array $query, array $data = []): array
+    {
+        $connection = $this->connections->resolve(self::CONNECTION_KEY);
+
+        if ($connection === null) {
+            return ['error' => 'TMDB connection not configured.'];
         }
 
-        $params['api_key'] = $apiKey;
+        $result = $this->hub->dispatch(new IntegrationRequest(
+            correlationId: (string) Str::uuid(),
+            connection: $connection,
+            action: new IntegrationAction(actionName: ltrim($endpoint, '/'), parameters: [
+                'method' => $method,
+                'query' => $query,
+                'payload' => $data,
+                'headers' => ['Accept' => 'application/json'],
+            ]),
+        ));
 
-        $response = Http::withQueryParameters($params)->delete("{$this->baseUrl}{$endpoint}", $data);
+        if (! $result->isAccepted()) {
+            // The response body is not logged: it may echo the request.
+            Log::error("TMDB API {$method} failed: {$endpoint}", [
+                'status' => $result->getMetadata()['status'] ?? null,
+                'code' => $result->getError()?->code,
+            ]);
 
-        if ($response->failed()) {
-            Log::error("TMDB API DELETE failed: {$endpoint}", ['status' => $response->status(), 'body' => $response->body()]);
-            return ['error' => "Failed to delete from TMDB API: {$endpoint}"];
+            return ['error' => match ($method) {
+                'GET' => "Failed to connect to TMDB API: {$endpoint}",
+                'POST' => "Failed to post to TMDB API: {$endpoint}",
+                default => "Failed to delete from TMDB API: {$endpoint}",
+            }];
         }
 
-        /** @var array<string, mixed>|null $responseData */
-        $responseData = $response->json();
+        $body = $result->getExecutionReference()->metadata['body'] ?? null;
 
-        return $responseData ?? [];
+        return is_array($body) ? $body : [];
     }
 
     // ==========================================
@@ -1062,7 +1048,7 @@ final class TmdbImportService
 
     public function getTvEpisodeTranslations(int $seriesId, int $seasonNumber, int $episodeNumber): array
     {
-        return $this->get("/tv/{$seriesId}/season/{$seasonNumber}/episode/{$seasonNumber}/translations");
+        return $this->get("/tv/{$seriesId}/season/{$seasonNumber}/episode/{$episodeNumber}/translations");
     }
 
     public function getTvEpisodeVideos(int $seriesId, int $seasonNumber, int $episodeNumber): array

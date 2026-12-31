@@ -5,6 +5,7 @@
 // Extensions are discovered from the application and grouped by their
 // operational state: enabled or disabled.
 import { computed, onMounted, reactive, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useApi } from "@shared/composables/useApi";
 import { useConfirmDialog } from "@shared/composables/useConfirmDialog";
 import { useNotify } from "@shared/composables/useNotify";
@@ -13,7 +14,7 @@ import type { ExtensionSummary, ExtensionDetail } from "../models/Extension";
 import ExtensionDependencyGraph from "../components/ExtensionDependencyGraph.vue";
 import { useAuthStore } from '@core/auth/store/auth.store'
 import { translate as t } from '@shared/plugins/i18n'
-import { PixelyPageHeader } from '@design-system'
+import { PixelyPageHeader, PixelyCard } from '@design-system'
 
 const headers = computed(() => [
   { title: t("core.extensions.msg.name_column", "Name"), key: "name" },
@@ -148,11 +149,37 @@ const { loading: loadingDetails, execute: fetchDetail } = useApi(
 
 const { execute: submitUninstall } = useApi(extensionsStore.uninstall);
 
-onMounted(() => {
-  if (authStore.can('system.extensions.view')) {
-    fetchExtensions();
-    extensionsStore.fetchNavigation(true);
+const route = useRoute();
+const router = useRouter();
+
+// The Marketplace links here with ?install=1 or ?update=<extensionId> so the
+// matching upload dialog opens directly. The query is cleared once handled.
+function applyRouteIntent(): void {
+  const { install, update } = route.query;
+  if (install === undefined && update === undefined) return;
+
+  if (authStore.can('system.extensions.install')) {
+    const target = typeof update === 'string'
+      ? extensionsStore.extensions.find((extension) => extension.id === update)
+      : undefined;
+
+    if (target) {
+      openUpdateDialog(target);
+    } else if (install !== undefined) {
+      openInstallDialog();
+    }
   }
+
+  void router.replace({ query: {} });
+}
+
+onMounted(async () => {
+  if (authStore.can('system.extensions.view')) {
+    const loaded = fetchExtensions();
+    extensionsStore.fetchNavigation(true);
+    await loaded;
+  }
+  applyRouteIntent();
 });
 
 function getSelectedFile(fileRef: File | File[] | null): File | undefined {
@@ -285,10 +312,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
       </template>
     </PixelyPageHeader>
 
-    <v-card
-      elevation="0"
-      border
-    >
+    <PixelyCard accent="core">
       <v-card-title class="d-flex align-center justify-space-between py-3">
         <span class="text-subtitle-1 font-weight-bold">{{ $t('core.ui_extensions.msg.installed_extensions', 'Installed Extensions') }}</span>
         <div class="d-flex align-center ga-4">
@@ -414,7 +438,7 @@ async function openDetailsDialog(extension: ExtensionSummary): Promise<void> {
           />
         </template>
       </v-data-table>
-    </v-card>
+    </PixelyCard>
 
     <!-- Install dialog -->
     <v-dialog

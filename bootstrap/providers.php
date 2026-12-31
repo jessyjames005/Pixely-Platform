@@ -7,6 +7,7 @@ return [
     // Global search owns its explicit Core provider registry and API route.
     App\Core\AdminSearch\Providers\AdminSearchServiceProvider::class,
     App\Core\Extensions\Providers\ExtensionManagementServiceProvider::class,
+    App\Core\IntegrationHub\Providers\PlatformIntegrationHubServiceProvider::class,
     App\Core\Providers\PixelyServiceProvider::class,
     App\Core\Registry\Providers\RegistryServiceProvider::class,
     App\Core\Surface\Providers\SurfaceServiceProvider::class,

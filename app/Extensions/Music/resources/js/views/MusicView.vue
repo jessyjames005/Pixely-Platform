@@ -8,7 +8,8 @@ import { useApi } from '@shared/composables/useApi'
 import { useConfirmDialog } from '@shared/composables/useConfirmDialog'
 import { useNotify } from '@shared/composables/useNotify'
 import { useAuthStore } from '@core/auth/store/auth.store'
-import MusicCatalogGrid from '../components/MusicCatalogGrid.vue'
+import MusicCatalogManager from '../components/MusicCatalogManager.vue'
+import { PixelyPageHeader, PixelyCard, PixelyEmptyState } from '@design-system'
 import { translate } from '@shared/plugins/i18n'
 
 const authStore = useAuthStore()
@@ -18,10 +19,6 @@ const { confirm } = useConfirmDialog()
 const activeTab = ref<'tracks' | 'albums' | 'artists' | 'genres' | 'users'>('tracks')
 
 // State
-const tracks = ref<any[]>([])
-const albums = ref<any[]>([])
-const artists = ref<any[]>([])
-const genres = ref<any[]>([])
 const users = ref<any[]>([])
 const loading = ref(false)
 const error = ref<any>(null)
@@ -48,19 +45,9 @@ async function fetchData(): Promise<void> {
   loading.value = true
   error.value = null
   try {
-    const [tRes, aRes, arRes, gRes, uRes] = await Promise.all([
-      fetch('/api/v1/music-tracks', { headers: { 'Accept': 'application/vnd.api+json' } }),
-      fetch('/api/v1/music-albums', { headers: { 'Accept': 'application/vnd.api+json' } }),
-      fetch('/api/v1/music-artists', { headers: { 'Accept': 'application/vnd.api+json' } }),
-      fetch('/api/v1/music-genres', { headers: { 'Accept': 'application/vnd.api+json' } }),
-      fetch('/api/v1/music-users', { headers: { 'Accept': 'application/vnd.api+json' } }),
-    ])
-
-    if (tRes.ok) { const d = await tRes.json(); tracks.value = d.data ?? [] }
-    if (aRes.ok) { const d = await aRes.json(); albums.value = d.data ?? [] }
-    if (arRes.ok) { const d = await arRes.json(); artists.value = d.data ?? [] }
-    if (gRes.ok) { const d = await gRes.json(); genres.value = d.data ?? [] }
-    if (uRes.ok) { const d = await uRes.json(); users.value = d.data ?? [] }
+    const uRes = await fetch('/api/v1/music-users', { headers: { 'Accept': 'application/vnd.api+json' } })
+    if (!uRes.ok) throw new Error(translate('music.ui.msg.load_failed', 'Chargement impossible.'))
+    users.value = (await uRes.json()).data ?? []
   } catch (err: any) {
     error.value = err
   } finally {
@@ -137,36 +124,40 @@ onMounted(() => {
 
 <template>
   <div class="music-admin-view">
-    <div class="d-flex align-center justify-between mb-6">
-      <h1 class="text-h5 font-weight-bold">
-        Music
-      </h1>
-      <v-btn
-        color="success"
-        variant="tonal"
-        size="small"
-        @click="fetchData"
-      >
-        {{ $t('music.ui.action.refresh', 'Actualiser') }}
-      </v-btn>
-    </div>
+    <PixelyPageHeader
+      title="Music Catalog"
+      :subtitle="$t('music.ui.msg.admin_subtitle', 'Morceaux, albums, artistes, genres et utilisateurs.')"
+      icon="mdi-music"
+    >
+      <template #actions>
+        <v-btn
+          color="primary"
+          variant="tonal"
+          size="small"
+          prepend-icon="mdi-refresh"
+          @click="fetchData"
+        >
+          {{ $t('music.ui.action.refresh', 'Actualiser') }}
+        </v-btn>
+      </template>
+    </PixelyPageHeader>
 
     <v-tabs
       v-model="activeTab"
-      color="success"
+      color="primary"
       class="mb-4"
     >
       <v-tab value="tracks">
-        {{ $t('music.ui.tab.tracks_count', 'Morceaux (:count)', { count: tracks.length }) }}
+        {{ $t('music.ui.tab.tracks', 'Morceaux') }}
       </v-tab>
       <v-tab value="albums">
-        {{ $t('music.ui.tab.albums_count', 'Albums (:count)', { count: albums.length }) }}
+        {{ $t('music.ui.tab.albums', 'Albums') }}
       </v-tab>
       <v-tab value="artists">
-        {{ $t('music.ui.tab.artists_count', 'Artistes (:count)', { count: artists.length }) }}
+        {{ $t('music.ui.tab.artists', 'Artistes') }}
       </v-tab>
       <v-tab value="genres">
-        {{ $t('music.ui.tab.genres_count', 'Genres (:count)', { count: genres.length }) }}
+        {{ $t('music.ui.tab.genres', 'Genres') }}
       </v-tab>
       <v-tab value="users">
         {{ $t('music.ui.tab.music_users_count', 'Utilisateurs Music (:count)', { count: users.length }) }}
@@ -182,108 +173,42 @@ onMounted(() => {
       {{ error.message }}
     </v-alert>
 
-    <!-- Tracks Tab -->
-    <div v-if="activeTab === 'tracks'">
-      <MusicCatalogGrid
-        :items="tracks.map(t => ({ id: t.id, title: t.attributes?.title, artwork_url: t.attributes?.artworkUrl, duration_ms: t.attributes?.durationMs }))"
-        :loading="loading"
-        :title="$t('music.ui.title.track_management', 'Gestion des Pistes')"
-      />
-    </div>
-
-    <!-- Albums Tab -->
-    <div v-if="activeTab === 'albums'">
-      <v-card class="pa-4">
-        <h3 class="text-subtitle-1 font-weight-bold mb-3">
-          {{ $t('music.ui.title.extension_albums', 'Albums de l\'extension') }}
-        </h3>
-        <v-list density="compact">
-          <v-list-item
-            v-for="album in albums"
-            :key="album.id"
-            :title="album.attributes?.title"
-            :subtitle="`Année: ${album.attributes?.releaseYear || '—'}`"
-          />
-        </v-list>
-        <p
-          v-if="albums.length === 0"
-          class="text-medium-emphasis"
-        >
-          {{ $t('music.ui.msg.no_albums_saved', 'Aucun album enregistré.') }}
-        </p>
-      </v-card>
-    </div>
-
-    <!-- Artists Tab -->
-    <div v-if="activeTab === 'artists'">
-      <v-card class="pa-4">
-        <h3 class="text-subtitle-1 font-weight-bold mb-3">
-          {{ $t('music.ui.title.artists', 'Artistes') }}
-        </h3>
-        <v-list density="compact">
-          <v-list-item
-            v-for="artist in artists"
-            :key="artist.id"
-            :title="artist.attributes?.name"
-            :subtitle="artist.attributes?.slug"
-          />
-        </v-list>
-        <p
-          v-if="artists.length === 0"
-          class="text-medium-emphasis"
-        >
-          {{ $t('music.ui.msg.no_artists_saved', 'Aucun artiste enregistré.') }}
-        </p>
-      </v-card>
-    </div>
-
-    <!-- Genres Tab -->
-    <div v-if="activeTab === 'genres'">
-      <v-card class="pa-4">
-        <h3 class="text-subtitle-1 font-weight-bold mb-3">
-          {{ $t('music.ui.title.music_genres', 'Genres musicaux') }}
-        </h3>
-        <v-chip-group>
-          <v-chip
-            v-for="genre in genres"
-            :key="genre.id"
-            class="ma-1"
-          >
-            {{ genre.attributes?.name }}
-          </v-chip>
-        </v-chip-group>
-        <p
-          v-if="genres.length === 0"
-          class="text-medium-emphasis"
-        >
-          {{ $t('music.ui.msg.no_genres_saved', 'Aucun genre enregistré.') }}
-        </p>
-      </v-card>
-    </div>
+    <!-- Catalogue tabs: one manager, recreated per resource. -->
+    <MusicCatalogManager
+      v-if="activeTab !== 'users'"
+      :key="activeTab"
+      :resource="activeTab"
+    />
 
     <!-- Users Tab (Specific to Music Extension) -->
     <div v-if="activeTab === 'users'">
-      <v-card>
-        <v-card-title class="d-flex align-center justify-space-between">
-          <span>{{ $t('music.ui.msg.music_extension_user_management', 'Gestion des Utilisateurs de l\'extension Music') }}</span>
+      <PixelyCard accent="extension" extension="music">
+        <div class="d-flex align-center justify-space-between mb-4">
+          <span class="text-subtitle-1 font-weight-bold">{{ $t('music.ui.msg.music_extension_user_management', 'Gestion des Utilisateurs de l\'extension Music') }}</span>
           <v-btn
-            color="success"
+            color="primary"
             size="small"
             prepend-icon="mdi-plus"
             @click="openCreateUserDialog"
           >
             {{ $t('music.ui.action.add_a_user', 'Ajouter un utilisateur') }}
           </v-btn>
-        </v-card-title>
+        </div>
         <v-data-table
           :headers="userHeaders"
           :items="users.map(u => ({ id: u.id, name: u.attributes?.name, email: u.attributes?.email, role: u.attributes?.role, status: u.attributes?.status }))"
           :loading="loading"
         >
+          <template #no-data>
+            <PixelyEmptyState
+              icon="mdi-account-group-outline"
+              title="No users found"
+            />
+          </template>
           <template #item.role="{ item }">
             <v-chip
               size="small"
-              color="success"
+              color="primary"
               variant="tonal"
             >
               {{ item.role }}
@@ -314,7 +239,7 @@ onMounted(() => {
             />
           </template>
         </v-data-table>
-      </v-card>
+      </PixelyCard>
     </div>
 
     <!-- User Edit Dialog -->
@@ -356,7 +281,7 @@ onMounted(() => {
             {{ $t('music.ui.action.cancel', 'Annuler') }}
           </v-btn>
           <v-btn
-            color="success"
+            color="primary"
             @click="saveUser"
           >
             {{ $t('music.ui.action.save', 'Enregistrer') }}

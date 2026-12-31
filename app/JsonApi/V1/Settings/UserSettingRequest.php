@@ -21,6 +21,7 @@ final class UserSettingRequest extends ResourceRequest
             'theme' => ['sometimes', Rule::in(['system', 'light', 'dark'])],
             'density' => ['sometimes', Rule::in(['default', 'comfortable', 'compact'])],
             'email_notifications' => ['sometimes', 'boolean'],
+            'convert_rights_confirmed' => ['sometimes', 'boolean'],
         ];
     }
 }

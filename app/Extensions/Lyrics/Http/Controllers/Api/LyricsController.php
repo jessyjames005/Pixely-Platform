@@ -12,6 +12,9 @@ use App\Extensions\Lyrics\Services\LyricsAggregatorService;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+use App\Extensions\Lyrics\Services\LyricsTranslator;
 
 /**
  * Handles Lyrica-compatible lyrics aggregation, sync, translation, romanization, suggestions, and availability check.
@@ -75,6 +78,35 @@ final class LyricsController
         );
 
         return $this->lyricsResponse($result);
+    }
+
+    /** Translates the public lyrics of a song; arbitrary text is never accepted. */
+    public function publicTranslation(Request $request, LyricsTranslator $translator): JsonResponse
+    {
+        $data = $request->validate([
+            'artist' => ['required', 'string', 'max:200'],
+            'song' => ['required', 'string', 'max:200'],
+            'language' => ['required', 'in:' . implode(',', array_keys(LyricsTranslator::LANGUAGES))],
+        ]);
+
+        if (! $this->aggregator->translationEnabled() || ! $translator->available()) {
+            return response()->json(['code' => 'translation_not_configured'], 503);
+        }
+
+        $result = $this->aggregator->fetch($data['artist'], $data['song'], public: true);
+        if ($result['status'] !== 'success') {
+            return $this->lyricsResponse($result);
+        }
+
+        try {
+            $text = $translator->translate($result['data']['lyrics'], $data['language']);
+        } catch (Throwable $exception) {
+            Log::warning('Lyrics translation failed.', ['exception' => $exception::class]);
+
+            return response()->json(['code' => 'translation_unavailable'], 503);
+        }
+
+        return response()->json(['status' => 'success', 'data' => ['lyrics' => $text]]);
     }
 
     /**

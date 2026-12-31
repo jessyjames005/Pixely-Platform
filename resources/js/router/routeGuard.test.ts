@@ -34,6 +34,13 @@ const router = createRouter({
   history: createMemoryHistory(),
   routes: [
     { path: '/login', name: 'login', component: EmptyView },
+    { path: '/zone/login', name: 'zone.login', component: EmptyView },
+    {
+      path: '/zone/account',
+      name: 'zone.account',
+      component: EmptyView,
+      meta: { requiresAuth: true, loginRoute: 'zone.login', surface: 'user' },
+    },
     {
       path: '/admin',
       name: 'admin.layout',
@@ -65,6 +72,16 @@ describe('router authorization redirects', () => {
     authState.initialized = true
     authState.user = null
     authState.permissions.clear()
+  })
+
+  it('sends a visitor of a zone with its own sign-in page to that page', async () => {
+    expect(await guard(router.resolve('/zone/account') as unknown as Parameters<typeof guard>[0])).toEqual({ name: 'zone.login' })
+  })
+
+  it('lets a signed-in user into that zone', async () => {
+    authState.user = { id: 'user-1' }
+
+    expect(await guard(router.resolve('/zone/account') as unknown as Parameters<typeof guard>[0])).toBe(true)
   })
 
   it('sends an authenticated user without admin access to the account dashboard', async () => {

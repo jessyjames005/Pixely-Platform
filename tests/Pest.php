@@ -26,3 +26,41 @@ uses(TestCase::class)
 beforeEach(function (): void {
     $this->withHeader('Referer', 'http://localhost/');
 })->in('Feature/Core/Auth');
+
+
+if (! function_exists('userWithPermissions')) {
+    /**
+     * Create a user holding exactly the given direct permissions (guard "web").
+     *
+     * @param  list<string>  $permissions
+     */
+    function userWithPermissions(array $permissions = []): \App\Models\User
+    {
+        $user = \App\Models\User::factory()->create();
+
+        foreach ($permissions as $permission) {
+            \Spatie\Permission\Models\Permission::firstOrCreate(
+                ['name' => $permission, 'guard_name' => 'web'],
+            );
+        }
+
+        if ($permissions !== []) {
+            $user->givePermissionTo($permissions);
+        }
+
+        return $user;
+    }
+}
+
+if (! function_exists('apiAdminUser')) {
+    /**
+     * A user allowed to use the whole users/roles/permissions API.
+     */
+    function apiAdminUser(): \App\Models\User
+    {
+        return userWithPermissions([
+            'users.view', 'users.manage', 'users.delete',
+            'roles.view', 'roles.manage', 'roles.delete',
+        ]);
+    }
+}

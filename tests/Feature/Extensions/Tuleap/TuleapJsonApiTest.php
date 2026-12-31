@@ -54,10 +54,9 @@ it('renders Tuleap proxy failures as JSON:API errors', function () use ($jsonApi
         ->assertJsonPath('errors.0.detail', 'Upstream rejected the request.');
 });
 
-it('serializes config without exposing the Tuleap token', function () use ($jsonApiHeaders) {
+it('reports only whether the Tuleap connection is configured', function () use ($jsonApiHeaders) {
     $service = \Mockery::mock(TuleapServiceInterface::class);
-    $service->shouldReceive('getAppConfig')->once()->with('tuleap_token')->andReturn('secret-token');
-    $service->shouldReceive('getAppConfig')->once()->with('tuleap_user_id')->andReturn('user-8');
+    $service->shouldReceive('isConnected')->once()->andReturn(true);
     app()->instance(TuleapServiceInterface::class, $service);
     $this->actingAs(User::factory()->create());
 
@@ -67,8 +66,6 @@ it('serializes config without exposing the Tuleap token', function () use ($json
         ->assertJsonStructure(['links' => ['self']])
         ->assertJsonPath('data.type', 'tuleap-configs')
         ->assertJsonPath('data.attributes.tuleap_logged_in', true)
-        ->assertJsonPath('data.attributes.tuleap_user_id', 'user-8')
-        ->assertJsonMissing(['secret-token'])
         ->assertJsonMissingPath('data.attributes.tuleap_token');
 });
 
@@ -97,27 +94,12 @@ it('requires JSON:API negotiation and validates typed mutation documents', funct
         ->assertJsonPath('errors.0.code', 'UNSUPPORTED_MEDIA_TYPE');
 });
 
-it('accepts the Tuleap token in a config document but only returns logged-in state', function () use ($jsonApiHeaders) {
-    $service = \Mockery::mock(TuleapServiceInterface::class);
-    $service->shouldReceive('setAppConfig')->once()->with('tuleap_token', 'secret-token');
-    $service->shouldReceive('setAppConfig')->once()->with('tuleap_user_id', 'user-8');
-    $service->shouldReceive('getAppConfig')->once()->with('tuleap_token')->andReturn('secret-token');
-    $service->shouldReceive('getAppConfig')->once()->with('tuleap_user_id')->andReturn('user-8');
-    app()->instance(TuleapServiceInterface::class, $service);
+it('no longer accepts credentials in the extension configuration', function () use ($jsonApiHeaders) {
     $this->actingAs(User::factory()->create());
 
     $this->json('PUT', '/api/v1/config', [
-        'data' => [
-            'type' => 'tuleap-configs',
-            'attributes' => ['tuleap_token' => 'secret-token', 'tuleap_user_id' => 'user-8'],
-        ],
-    ], $jsonApiHeaders)
-        ->assertOk()
-        ->assertHeader('Content-Type', 'application/vnd.api+json')
-        ->assertJsonPath('data.attributes.tuleap_logged_in', true)
-        ->assertJsonPath('data.attributes.tuleap_user_id', 'user-8')
-        ->assertJsonMissing(['secret-token'])
-        ->assertJsonMissingPath('data.attributes.tuleap_token');
+        'data' => ['type' => 'tuleap-configs', 'attributes' => ['tuleap_token' => 'secret-token']],
+    ], $jsonApiHeaders)->assertMethodNotAllowed();
 });
 
 it('preserves authentication and accepts a JSON:API team-member mutation', function () use ($jsonApiHeaders) {

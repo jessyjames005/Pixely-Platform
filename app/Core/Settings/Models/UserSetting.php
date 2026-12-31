@@ -36,6 +36,8 @@ final class UserSetting extends Model
             'theme' => 'system', // 'system' | 'light' | 'dark'
             'density' => 'default', // 'default' | 'comfortable' | 'compact'
             'email_notifications' => true,
+            // Opt-in: pre-tick the "I have the right to convert" box.
+            'convert_rights_confirmed' => false,
         ];
     }
 

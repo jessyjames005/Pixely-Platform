@@ -23,12 +23,12 @@ it('requires authentication for role and permission resources', function () use 
 });
 
 it('lists roles and permissions as JSON:API resources with allowlisted fields', function () use ($jsonApiHeaders) {
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(apiAdminUser());
     $permission = Permission::create(['name' => 'gallery.photos.manage', 'guard_name' => 'web']);
     $role = Role::create(['name' => 'editor', 'guard_name' => 'web']);
     $role->givePermissionTo($permission);
     Role::create(['name' => 'viewer', 'guard_name' => 'web']);
-    Permission::create(['name' => 'users.manage', 'guard_name' => 'web']);
+    Permission::firstOrCreate(['name' => 'users.manage', 'guard_name' => 'web']);
 
     $roleResponse = $this->json('GET', '/api/v1/roles?include=permissions&page[size]=1', [], $jsonApiHeaders);
     $roleResponse
@@ -48,14 +48,14 @@ it('lists roles and permissions as JSON:API resources with allowlisted fields', 
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.type', 'permissions')
         ->assertJsonPath('data.0.attributes.name', 'gallery.photos.manage')
-        ->assertJsonPath('meta.page.lastPage', 2)
+        ->assertJsonPath('meta.page.lastPage', Permission::count())
         ->assertJsonStructure(['links' => ['next']])
         ->assertJsonPath('data.0.attributes.isCore', false);
     expect(array_keys($permissionResponse->json('data.0.attributes')))->toBe(['name', 'isCore']);
 });
 
 it('creates, reads, updates, and deletes roles using JSON:API documents', function () use ($jsonApiHeaders) {
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(apiAdminUser());
     $created = $this->json('POST', '/api/v1/roles', [
         'data' => ['type' => 'roles', 'attributes' => ['name' => 'editor']],
     ], $jsonApiHeaders)
@@ -84,7 +84,7 @@ it('creates, reads, updates, and deletes roles using JSON:API documents', functi
 });
 
 it('rejects duplicate role names and protects the admin role', function () use ($jsonApiHeaders) {
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(apiAdminUser());
     Role::create(['name' => 'editor', 'guard_name' => 'web']);
     $admin = Role::create(['name' => 'admin', 'guard_name' => 'web']);
 
@@ -102,9 +102,9 @@ it('rejects duplicate role names and protects the admin role', function () use (
 });
 
 it('syncs role permissions through the JSON:API relationship endpoint', function () use ($jsonApiHeaders) {
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(apiAdminUser());
     $first = Permission::create(['name' => 'gallery.photos.manage', 'guard_name' => 'web']);
-    $next = Permission::create(['name' => 'users.manage', 'guard_name' => 'web']);
+    $next = Permission::firstOrCreate(['name' => 'users.manage', 'guard_name' => 'web']);
     $created = $this->json('POST', '/api/v1/roles', [
         'data' => [
             'type' => 'roles',
@@ -132,7 +132,7 @@ it('syncs role permissions through the JSON:API relationship endpoint', function
 });
 
 it('creates, reads, updates, and deletes permissions using JSON:API documents', function () use ($jsonApiHeaders) {
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(apiAdminUser());
     $created = $this->json('POST', '/api/v1/permissions', [
         'data' => [
             'type' => 'permissions',
@@ -164,7 +164,7 @@ it('creates, reads, updates, and deletes permissions using JSON:API documents', 
 });
 
 it('protects core permissions and validates permission attributes', function () use ($jsonApiHeaders) {
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(apiAdminUser());
     $corePermission = Permission::create([
         'name' => 'system.extensions.manage',
         'guard_name' => 'web',
@@ -183,7 +183,7 @@ it('protects core permissions and validates permission attributes', function () 
 });
 
 it('assigns user roles through JSON:API and removes the legacy action', function () use ($jsonApiHeaders) {
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(apiAdminUser());
     $targetUser = User::factory()->create();
     $role = Role::create(['name' => 'editor', 'guard_name' => 'web']);
 
@@ -200,7 +200,7 @@ it('assigns user roles through JSON:API and removes the legacy action', function
 });
 
 it('enforces JSON:API negotiation and returns canonical not-found errors', function () use ($jsonApiHeaders) {
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(apiAdminUser());
 
     $this->json('GET', '/api/v1/permissions', [], ['Accept' => 'application/json'])
         ->assertNotAcceptable()

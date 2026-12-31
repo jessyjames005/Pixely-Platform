@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { PixelyPageHeader, PixelyCard, PixelyEmptyState } from '@design-system'
 
 const items = ref<any[]>([])
 const loading = ref(false)
@@ -25,25 +26,30 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="pa-4">
-    <h1 class="text-h5 font-weight-bold mb-4">
-      {{ $t('lyrics.ui.title.administration_lyrics_lyrica_engine', 'Administration - Lyrics (Lyrica Engine)') }}
-    </h1>
-    <v-card class="pa-4">
-      <v-card-title>{{ $t('lyrics.ui.title.cached_aggregated_lyrics', 'Paroles en cache / agrégées') }}</v-card-title>
-      <v-card-text>
-        <p v-if="loading">
-          {{ $t('lyrics.ui.msg.loading', 'Chargement...') }}
-        </p>
-        <div
-          v-for="(item, idx) in items"
-          :key="idx"
-          class="mb-4"
-        >
-          <h3>{{ $t('lyrics.ui.title.title_artist_source_source', ':title - :artist (Source: :source)', { title: item.title, artist: item.artist, source: item.source }) }}</h3>
-          <pre style="white-space: pre-wrap; font-family: inherit;">{{ item.lyrics }}</pre>
-        </div>
-      </v-card-text>
-    </v-card>
+  <div>
+    <PixelyPageHeader
+      :title="$t('lyrics.ui.title.administration_lyrics_lyrica_engine', 'Administration - Lyrics (Lyrica Engine)')"
+    />
+
+    <PixelyCard accent="core">
+      <div class="text-subtitle-1 font-weight-bold mb-3">{{ $t('lyrics.ui.title.cached_aggregated_lyrics', 'Paroles en cache / agrégées') }}</div>
+      <p v-if="loading" class="text-medium-emphasis py-4 text-center">
+        {{ $t('lyrics.ui.msg.loading', 'Chargement...') }}
+      </p>
+      <PixelyEmptyState
+        v-else-if="items.length === 0"
+        icon="mdi-music-note-outline"
+        title="No cached lyrics found"
+      />
+      <div
+        v-else
+        v-for="(item, idx) in items"
+        :key="idx"
+        class="mb-4"
+      >
+        <h3 class="text-subtitle-2 font-weight-bold mb-2">{{ $t('lyrics.ui.title.title_artist_source_source', ':title - :artist (Source: :source)', { title: item.title, artist: item.artist, source: item.source }) }}</h3>
+        <pre style="white-space: pre-wrap; font-family: inherit;" class="text-body-2">{{ item.lyrics }}</pre>
+      </div>
+    </PixelyCard>
   </div>
 </template>

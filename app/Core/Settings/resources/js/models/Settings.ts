@@ -18,4 +18,5 @@ export interface UserSettings {
   theme: 'system' | 'light' | 'dark'
   density: 'default' | 'comfortable' | 'compact'
   email_notifications: boolean
+  convert_rights_confirmed?: boolean
 }

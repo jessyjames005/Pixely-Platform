@@ -8,11 +8,13 @@ use App\Extensions\Music\Models\Album;
 use App\Extensions\Music\Models\Artist;
 use App\Extensions\Music\Models\Genre;
 use App\Extensions\Music\Models\Track;
+use App\Extensions\Music\Services\TrackMetaService;
 use App\Extensions\Music\Services\YouTubeImportService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
@@ -175,15 +177,32 @@ final class PublicMusicController extends Controller
     /**
      * Search YouTube music videos using YouTube API key.
      */
-    public function youtubeSearch(Request $request, YouTubeImportService $youtubeService): JsonResponse
+    public function youtubeSearch(Request $request, TrackMetaService $trackMeta): JsonResponse
     {
         $query = $request->input('q', 'music hits');
+
         try {
-            $videos = $youtubeService->searchVideos(is_string($query) ? $query : 'music hits');
-            return response()->json(['data' => $videos]);
+            return response()->json(['data' => $trackMeta->search(is_string($query) ? $query : 'music hits')]);
         } catch (ConnectionException | RuntimeException $exception) {
             return $this->youtubeUnavailable('search', $exception);
         }
+    }
+
+    /**
+     * What the public site can offer right now. The "Musiques" tab shows the
+     * site's own library, so it only makes sense once at least one non-YouTube
+     * track is public (an administrator shared a folder or uploaded files).
+     */
+    public function capabilities(): JsonResponse
+    {
+        $hasLibrary = Cache::remember('music:capabilities:library', 60, static fn (): bool => Track::query()
+            ->where('visibility', 'public')
+            ->where('rights_status', '!=', 'unknown')
+            ->where('status', 'ready')
+            ->where('source_type', '!=', 'youtube')
+            ->exists());
+
+        return response()->json(['data' => ['local_library' => $hasLibrary]]);
     }
 
     /**

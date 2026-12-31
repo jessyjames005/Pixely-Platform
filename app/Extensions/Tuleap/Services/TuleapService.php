@@ -12,10 +12,13 @@ use App\Extensions\Tuleap\Models\CafRecord;
 use App\Extensions\Tuleap\Models\RetroAction;
 use App\Extensions\Tuleap\Models\SprintConfig;
 use App\Extensions\Tuleap\Models\TeamMember;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Pixely\SDK\IntegrationHub\Contracts\ConnectionReference;
+use Pixely\SDK\IntegrationHub\Contracts\ConnectionResolverInterface;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationAction;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationHubClientInterface;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationRequest;
 use Throwable;
 
 /**
@@ -33,82 +36,81 @@ final class TuleapService implements TuleapServiceInterface
 
     private const PROJECTS_CACHE_DAYS = 30;
 
-    public function __construct(private readonly TuleapRepositoryInterface $repository)
-    {
+    /** Consumer key of the Hub connection; its base URL ends with "/api/v1". */
+    private const CONNECTION_KEY = 'tuleap';
+
+    public function __construct(
+        private readonly TuleapRepositoryInterface $repository,
+        private readonly IntegrationHubClientInterface $hub,
+        private readonly ConnectionResolverInterface $connections,
+    ) {
     }
 
-    // ─── Connection helpers ─────────────────────────────────────────────
-
-    private function getTuleapUrl(): ?string
+    public function isConnected(): bool
     {
-        return config('services.tuleap.url') ?? env('TULEAP_URL');
+        return $this->connections->resolve(self::CONNECTION_KEY) !== null;
     }
 
-    private function getTuleapToken(): ?string
-    {
-        return $this->repository->getAppConfig('tuleap_token');
-    }
-
-    private function getTuleapUserId(): ?string
-    {
-        return $this->repository->getAppConfig('tuleap_user_id');
-    }
+    // ─── Calls through the Integration Hub ──────────────────────────────
 
     /**
-     * @return array<string, string>
-     */
-    private function buildHeaders(): array
-    {
-        $token = $this->getTuleapToken();
-        $userId = $this->getTuleapUserId();
-
-        $headers = ['Content-Type' => 'application/json'];
-
-        if ($token) {
-            if (str_starts_with($token, 'tlp-k')) {
-                $headers['X-Auth-AccessKey'] = $token;
-            } else {
-                $headers['X-Auth-Token'] = $token;
-                if ($userId) {
-                    $headers['X-Auth-UserId'] = $userId;
-                }
-            }
-        }
-
-        return $headers;
-    }
-
-    private function createHttpClient(): \Illuminate\Http\Client\PendingRequest
-    {
-        $url = $this->getTuleapUrl();
-
-        return Http::baseUrl("{$url}/api/v1")
-            ->withHeaders($this->buildHeaders())
-            ->timeout(15)
-            ->throw(false);
-    }
-
-    /**
-     * GET against the Tuleap API. Throws TuleapUnavailableException on
-     * network failure (VPN down, timeout) and TuleapApiException on a
-     * non-2xx response, mirroring the original `tuleapGet()` helper.
+     * GET a Tuleap resource. The Hub connection holds the URL and the access key.
      *
-     * @param array<string, mixed> $params
+     * @param array<string, int|string> $query
+     * @return array{accepted: bool, status: int|null, data: mixed, headers: array<string, mixed>}
      */
-    private function tuleapRequest(string $path, array $params = []): Response
+    private function send(ConnectionReference $connection, string $path, array $query, int $timeout): array
     {
-        try {
-            $response = $this->createHttpClient()->get($path, $params);
-        } catch (ConnectionException $e) {
-            throw new TuleapUnavailableException(previous: $e);
+        $result = $this->hub->dispatch(new IntegrationRequest(
+            correlationId: (string) Str::uuid(),
+            connection: $connection,
+            action: new IntegrationAction(actionName: ltrim($path, '/'), parameters: [
+                'query' => $query,
+                'headers' => ['Accept' => 'application/json'],
+                'timeout' => $timeout,
+            ]),
+        ));
+
+        $metadata = $result->isAccepted()
+            ? ($result->getExecutionReference()->metadata ?? [])
+            : $result->getMetadata();
+
+        return [
+            'accepted' => $result->isAccepted(),
+            'status' => $metadata['status'] ?? null,
+            'data' => $metadata['body'] ?? null,
+            'headers' => array_change_key_case($metadata['headers'] ?? []),
+        ];
+    }
+
+    /**
+     * GET against the Tuleap API. Throws TuleapUnavailableException when no
+     * answer was received (not configured, VPN down, timeout) and
+     * TuleapApiException on a non-2xx response, mirroring the original
+     * `tuleapGet()` helper.
+     *
+     * @param array<string, int|string> $params
+     * @return array{data: mixed, headers: array<string, mixed>}
+     */
+    private function tuleapRequest(string $path, array $params = []): array
+    {
+        $connection = $this->connections->resolve(self::CONNECTION_KEY)
+            ?? throw new TuleapUnavailableException('Connexion Tuleap non configurée');
+
+        $response = $this->send($connection, $path, $params, 15);
+
+        if (! $response['accepted']) {
+            if ($response['status'] === null) {
+                throw new TuleapUnavailableException();
+            }
+
+            $data = $response['data'];
+            $message = is_array($data) ? ($data['error']['message'] ?? null) : null;
+
+            throw new TuleapApiException((string) ($message ?? 'Tuleap API error'), $response['status']);
         }
 
-        if (!$response->successful()) {
-            $message = $response->json('error.message') ?? $response->reason() ?? 'Tuleap API error';
-            throw new TuleapApiException((string) $message, $response->status());
-        }
-
-        return $response;
+        return ['data' => $response['data'], 'headers' => $response['headers']];
     }
 
     /**
@@ -135,21 +137,21 @@ final class TuleapService implements TuleapServiceInterface
 
     public function ping(): array
     {
-        if (!$this->getTuleapUrl()) {
-            return ['ok' => false, 'status' => 'not_configured', 'message' => 'TULEAP_URL non configuré'];
+        $connection = $this->connections->resolve(self::CONNECTION_KEY);
+
+        if ($connection === null) {
+            return ['ok' => false, 'status' => 'not_configured', 'message' => 'Connexion Tuleap non configurée'];
         }
 
-        try {
-            $response = $this->createHttpClient()->timeout(5)->get('/projects', ['limit' => 1, 'offset' => 0]);
-        } catch (Throwable) {
-            return ['ok' => false, 'status' => 'unreachable', 'message' => 'Tuleap inaccessible — vérifiez le VPN'];
+        $response = $this->send($connection, 'projects', ['limit' => 1, 'offset' => 0], 5);
+
+        if ($response['accepted']) {
+            return ['ok' => true, 'status' => 'connected'];
         }
 
-        if (!$response->successful()) {
-            return ['ok' => false, 'status' => 'error', 'httpStatus' => $response->status()];
-        }
-
-        return ['ok' => true, 'status' => 'connected'];
+        return $response['status'] === null
+            ? ['ok' => false, 'status' => 'unreachable', 'message' => 'Tuleap inaccessible — vérifiez le VPN']
+            : ['ok' => false, 'status' => 'error', 'httpStatus' => $response['status']];
     }
 
     public function getProjectsFromTuleap(): array
@@ -162,13 +164,13 @@ final class TuleapService implements TuleapServiceInterface
         $pageSize = 50;
 
         $first = $this->tuleapRequest('/projects', ['limit' => $pageSize, 'offset' => 0]);
-        $total = (int) ($first->header('X-Pagination-Size') ?: 0);
-        $allProjects = $this->extractItems($first->json());
+        $total = (int) ($first['headers']['x-pagination-size'][0] ?? 0);
+        $allProjects = $this->extractItems($first['data']);
 
         $offset = $pageSize;
         while ($offset < $total) {
             $page = $this->tuleapRequest('/projects', ['limit' => $pageSize, 'offset' => $offset]);
-            $allProjects = array_merge($allProjects, $this->extractItems($page->json()));
+            $allProjects = array_merge($allProjects, $this->extractItems($page['data']));
             $offset += $pageSize;
         }
 
@@ -196,7 +198,7 @@ final class TuleapService implements TuleapServiceInterface
 
     public function getProjectFromTuleap(int $projectId): array
     {
-        return $this->tuleapRequest("/projects/{$projectId}")->json() ?? [];
+        return $this->tuleapRequest("/projects/{$projectId}")['data'] ?? [];
     }
 
     public function getProjectMembersFromTuleap(int $projectId): array
@@ -209,7 +211,7 @@ final class TuleapService implements TuleapServiceInterface
             'offset' => 0,
             'order' => 'desc',
         ]);
-        $milestones = $this->extractItems($milestonesResponse->json());
+        $milestones = $this->extractItems($milestonesResponse['data']);
 
         if (empty($milestones)) {
             return [];
@@ -217,7 +219,7 @@ final class TuleapService implements TuleapServiceInterface
 
         $milestoneId = $milestones[0]['id'];
         $contentResponse = $this->tuleapRequest("/milestones/{$milestoneId}/content", ['limit' => 100, 'offset' => 0]);
-        $items = $this->extractItems($contentResponse->json());
+        $items = $this->extractItems($contentResponse['data']);
 
         $assignees = [];
         foreach ($items as $item) {
@@ -245,13 +247,13 @@ final class TuleapService implements TuleapServiceInterface
             'order' => 'desc',
         ]);
 
-        return $this->extractItems($response->json());
+        return $this->extractItems($response['data']);
     }
 
     public function getMilestoneBurndown(int $milestoneId): array
     {
-        $milestone = $this->tuleapRequest("/milestones/{$milestoneId}")->json() ?? [];
-        $burndownData = $this->tuleapRequest("/milestones/{$milestoneId}/burndown")->json() ?? [];
+        $milestone = $this->tuleapRequest("/milestones/{$milestoneId}")['data'] ?? [];
+        $burndownData = $this->tuleapRequest("/milestones/{$milestoneId}/burndown")['data'] ?? [];
 
         $capacity = (float) ($milestone['capacity'] ?? 0);
         $points = $burndownData['points_with_date'] ?? [];
@@ -312,7 +314,7 @@ final class TuleapService implements TuleapServiceInterface
 
     public function getMilestoneStats(int $milestoneId): array
     {
-        $milestoneInfo = $this->tuleapRequest("/milestones/{$milestoneId}")->json() ?? [];
+        $milestoneInfo = $this->tuleapRequest("/milestones/{$milestoneId}")['data'] ?? [];
         $sprintStartDate = !empty($milestoneInfo['start_date']) ? Carbon::parse($milestoneInfo['start_date']) : null;
 
         $contentItems = $this->fetchAllContent($milestoneId);
@@ -349,7 +351,7 @@ final class TuleapService implements TuleapServiceInterface
                     'nature' => '_is_child',
                     'limit' => 50,
                 ]);
-                $children = $this->extractItems($response->json());
+                $children = $this->extractItems($response['data']);
                 if (!empty($children)) {
                     $linkedChildrenByStory[$item['id']] = $children;
                 }
@@ -399,7 +401,7 @@ final class TuleapService implements TuleapServiceInterface
                 'offset' => $offset,
                 'order' => 'desc',
             ]);
-            $items = $this->extractItems($response->json());
+            $items = $this->extractItems($response['data']);
             $milestones = array_merge($milestones, $items);
             if (count($items) < $limit) {
                 break;
@@ -1043,7 +1045,7 @@ final class TuleapService implements TuleapServiceInterface
         $items = [];
         while (true) {
             $response = $this->tuleapRequest("/milestones/{$milestoneId}/content", ['limit' => $limit, 'offset' => $offset]);
-            $page = $this->extractItems($response->json());
+            $page = $this->extractItems($response['data']);
             $items = array_merge($items, $page);
             if (count($page) < $limit) {
                 break;
@@ -1074,7 +1076,7 @@ final class TuleapService implements TuleapServiceInterface
     private function fetchArtifactDetailSafely(int $artifactId): ?array
     {
         try {
-            return $this->tuleapRequest("/artifacts/{$artifactId}")->json();
+            return $this->tuleapRequest("/artifacts/{$artifactId}")['data'];
         } catch (Throwable) {
             return null;
         }

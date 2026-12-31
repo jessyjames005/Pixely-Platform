@@ -56,6 +56,7 @@ return [
         ],
     ],
     'msg' => [
+        'sign_in_required' => 'Sign in or create an account to start a conversion.',
         'source_required' => 'Please enter a link or choose a file.',
         'source_exclusive' => 'Use either a link or a file, not both.',
         'conversion_failed' => 'The conversion failed.',

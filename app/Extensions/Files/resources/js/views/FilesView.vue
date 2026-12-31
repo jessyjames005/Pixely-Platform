@@ -8,6 +8,7 @@ import { useNotify } from '@shared/composables/useNotify'
 import { useConfirmDialog } from '@shared/composables/useConfirmDialog'
 import { useFilesStore } from '../store/files.store'
 import type { FileRecord } from '../models/FileRecord'
+import { PixelyPageHeader, PixelyCard, PixelyEmptyState } from '@design-system'
 import { translate as t } from '@shared/plugins/i18n'
 
 const filesStore = useFilesStore()
@@ -85,38 +86,35 @@ const totalLabel = computed(() => t('files.files.msg.total_files', ':count file(
 </script>
 
 <template>
-  <div>
-    <div class="d-flex align-center justify-space-between mb-4 flex-wrap ga-3">
-      <div>
-        <h1 class="text-h5 font-weight-bold">
-          {{ $t('files.files.title.files_list', 'Files') }}
-        </h1>
-        <p class="text-body-2 text-medium-emphasis mt-1">
-          {{ totalLabel }}
-        </p>
-      </div>
+  <PixelyPageHeader
+    :title="$t('files.files.title.files_list', 'Files')"
+    :subtitle="totalLabel"
+  >
+    <template #actions>
+      <v-file-input
+        v-model="pendingFile"
+        :label="$t('files.files.action.choose_file', 'Choose a file')"
+        density="compact"
+        variant="outlined"
+        hide-details
+        style="max-width: 260px"
+        :disabled="uploading"
+        prepend-inner-icon="mdi-upload"
+      />
+      <v-btn
+        color="primary"
+        :loading="uploading"
+        :disabled="!getSelectedFile()"
+        variant="flat"
+        prepend-icon="mdi-upload"
+        @click="handleUpload"
+      >
+        {{ $t('files.files.action.upload', 'Upload') }}
+      </v-btn>
+    </template>
+  </PixelyPageHeader>
 
-      <div class="d-flex align-center ga-2">
-        <v-file-input
-          v-model="pendingFile"
-          :label="$t('files.files.action.choose_file', 'Choose a file')"
-          density="compact"
-          variant="outlined"
-          hide-details
-          style="max-width: 260px"
-          :disabled="uploading"
-        />
-        <v-btn
-          color="primary"
-          :loading="uploading"
-          :disabled="!getSelectedFile()"
-          @click="handleUpload"
-        >
-          {{ $t('files.files.action.upload', 'Upload') }}
-        </v-btn>
-      </div>
-    </div>
-
+  <PixelyCard accent="core">
     <v-alert
       v-if="error"
       type="error"
@@ -146,13 +144,12 @@ const totalLabel = computed(() => t('files.files.msg.total_files', ':count file(
       {{ $t('files.files.msg.loading_files', 'Loading files…') }}
     </div>
 
-    <v-alert
-      v-else-if="!filesStore.files.length"
-      type="info"
-      variant="tonal"
-    >
-      {{ $t('files.files.msg.no_files_yet', 'No files yet — upload one above.') }}
-    </v-alert>
+    <template v-else-if="!filesStore.files.length">
+      <PixelyEmptyState
+        icon="mdi-folder-music-outline"
+        :title="$t('files.files.msg.no_files_yet', 'No files yet — upload one above.')"
+      />
+    </template>
 
     <v-row v-else>
       <v-col
@@ -232,5 +229,5 @@ const totalLabel = computed(() => t('files.files.msg.total_files', ':count file(
         @update:model-value="handlePageChange"
       />
     </div>
-  </div>
+  </PixelyCard>
 </template>

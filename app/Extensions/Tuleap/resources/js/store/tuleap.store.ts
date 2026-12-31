@@ -411,15 +411,6 @@ export const useTuleapStore = defineStore('tuleap', {
       this.appConfig = requiredResource(await apiClient.getResource<Omit<AppConfig, 'id' | 'type'>>('/config'))
     },
 
-    async saveAppConfig(data: { tuleap_token?: string; tuleap_user_id?: string }): Promise<void> {
-      this.appConfig = requiredResource(await apiClient.putResource<Omit<AppConfig, 'id' | 'type'>>(
-        '/config',
-        'tuleap-configs',
-        data,
-        this.appConfig?.id,
-      ))
-    },
-
     async fetchCacheInfo(): Promise<void> {
       this.cacheInfo = (await apiClient.getCollection<Omit<CacheEntry, 'id' | 'type'>>('/cache-info')).resources
     },
