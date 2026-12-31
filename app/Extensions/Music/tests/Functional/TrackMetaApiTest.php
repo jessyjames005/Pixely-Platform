@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Tests\Support\IntegrationHub\HubFixture;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -30,7 +31,7 @@ beforeEach(function (): void {
         app(ExtensionMigrationRunner::class)->migrate('music');
     }
 
-    config(['services.youtube.key' => 'test-key']);
+    HubFixture::youtube();
 });
 
 /**

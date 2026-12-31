@@ -10,7 +10,8 @@
  * and `visibility = 'private'`; an administrator must review and license them
  * before they can ever become public.
  *
- * The API key is read from services.youtube.key (YOUTUBE_API_KEY in .env).
+ * Calls go through the Integration Hub connection carrying the "youtube" consumer
+ * key, which holds the API key.
  */
 
 declare(strict_types=1);
@@ -18,15 +19,25 @@ declare(strict_types=1);
 namespace App\Extensions\Music\Services;
 
 use App\Extensions\Music\Models\Track;
-use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Pixely\SDK\IntegrationHub\Contracts\ConnectionResolverInterface;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationAction;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationHubClientInterface;
+use Pixely\SDK\IntegrationHub\Contracts\IntegrationRequest;
 use RuntimeException;
 
 final class YouTubeImportService
 {
-    private const VIDEOS_ENDPOINT = 'https://www.googleapis.com/youtube/v3/videos';
+    /** Consumer key of the connection; its base URL ends with "/youtube/v3". */
+    private const CONNECTION_KEY = 'youtube';
 
-    private const PLAYLIST_ITEMS_ENDPOINT = 'https://www.googleapis.com/youtube/v3/playlistItems';
+    private const TIMEOUT_SECONDS = 15;
+
+    public function __construct(
+        private readonly IntegrationHubClientInterface $hub,
+        private readonly ConnectionResolverInterface $connections,
+    ) {
+    }
 
     /**
      * Import a single YouTube video as a music track.
@@ -131,20 +142,19 @@ final class YouTubeImportService
         $videos = [];
 
         foreach (array_chunk($videoIds, 50) as $chunk) {
-            $response = $this->client()->get(self::VIDEOS_ENDPOINT, [
+            $response = $this->send('videos', [
                 'part' => 'snippet,contentDetails',
                 'id' => implode(',', $chunk),
-                'key' => $this->apiKey(),
             ]);
 
-            if ($response->failed()) {
+            if ($response['failed']) {
                 throw new RuntimeException(sprintf(
                     'YouTube videos.list request failed with status %d.',
-                    $response->status(),
+                    $response['status'],
                 ));
             }
 
-            foreach ($response->json('items', []) as $item) {
+            foreach ($response['body']['items'] ?? [] as $item) {
                 $videos[(string) $item['id']] = $item;
             }
         }
@@ -202,20 +212,19 @@ final class YouTubeImportService
      */
     public function searchPlaylists(string $query = 'musique playlist', int $maxResults = 20): array
     {
-        $response = $this->client()->get('https://www.googleapis.com/youtube/v3/search', [
+        $response = $this->send('search', [
             'part' => 'snippet',
             'q' => $query,
             'type' => 'playlist',
             'maxResults' => $maxResults,
-            'key' => $this->apiKey(),
         ]);
 
-        if ($response->failed()) {
-            throw new RuntimeException('YouTube playlists search request failed: ' . $response->body());
+        if ($response['failed']) {
+            throw new RuntimeException('YouTube playlists search request failed: ' . $response['status']);
         }
 
         $items = [];
-        foreach ($response->json('items', []) as $item) {
+        foreach ($response['body']['items'] ?? [] as $item) {
             $playlistId = $item['id']['playlistId'] ?? null;
             $snippet = $item['snippet'] ?? [];
             if ($playlistId) {
@@ -248,30 +257,29 @@ final class YouTubeImportService
                 'part' => 'snippet',
                 'playlistId' => $playlistId,
                 'maxResults' => 50,
-                'key' => $this->apiKey(),
             ];
 
             if ($pageToken !== null) {
                 $query['pageToken'] = $pageToken;
             }
 
-            $response = $this->client()->get(self::PLAYLIST_ITEMS_ENDPOINT, $query);
+            $response = $this->send('playlistItems', $query);
 
-            if ($response->failed()) {
+            if ($response['failed']) {
                 throw new RuntimeException(sprintf(
                     'YouTube playlistItems.list request failed with status %d.',
-                    $response->status(),
+                    $response['status'],
                 ));
             }
 
-            foreach ($response->json('items', []) as $item) {
+            foreach ($response['body']['items'] ?? [] as $item) {
                 $videoId = $item['snippet']['resourceId']['videoId'] ?? null;
                 if (is_string($videoId) && $videoId !== '') {
                     $videoIds[] = $videoId;
                 }
             }
 
-            $pageToken = $response->json('nextPageToken');
+            $pageToken = $response['body']['nextPageToken'] ?? null;
         } while (is_string($pageToken) && $pageToken !== '');
 
         return array_values(array_unique($videoIds));
@@ -301,31 +309,24 @@ final class YouTubeImportService
      */
     public function searchVideos(string $query = 'music hits', int $maxResults = 20): array
     {
-        $response = $this->client()->get('https://www.googleapis.com/youtube/v3/search', [
+        $search = [
             'part' => 'snippet',
             'q' => $query,
             'type' => 'video',
-            'videoCategoryId' => '10',
             'maxResults' => $maxResults,
-            'key' => $this->apiKey(),
-        ]);
+        ];
+        $response = $this->send('search', $search + ['videoCategoryId' => '10']);
 
-        if ($response->failed()) {
-            $response = $this->client()->get('https://www.googleapis.com/youtube/v3/search', [
-                'part' => 'snippet',
-                'q' => $query,
-                'type' => 'video',
-                'maxResults' => $maxResults,
-                'key' => $this->apiKey(),
-            ]);
+        if ($response['failed']) {
+            $response = $this->send('search', $search);
 
-            if ($response->failed()) {
-                throw new RuntimeException('YouTube search request failed: ' . $response->body());
+            if ($response['failed']) {
+                throw new RuntimeException('YouTube search request failed: ' . $response['status']);
             }
         }
 
         $items = [];
-        foreach ($response->json('items', []) as $item) {
+        foreach ($response['body']['items'] ?? [] as $item) {
             $videoId = $item['id']['videoId'] ?? null;
             $snippet = $item['snippet'] ?? [];
             if ($videoId) {
@@ -353,21 +354,20 @@ final class YouTubeImportService
      */
     public function searchVideoIds(string $query, int $maxResults = 25): array
     {
-        $response = $this->client()->get('https://www.googleapis.com/youtube/v3/search', [
+        $response = $this->send('search', [
             'part' => 'snippet',
             'q' => $query,
             'type' => 'video',
             'videoEmbeddable' => 'true',
             'regionCode' => (string) config('services.youtube.region', 'FR'),
             'maxResults' => $maxResults,
-            'key' => $this->apiKey(),
         ]);
 
-        if ($response->failed()) {
-            throw new RuntimeException('YouTube search request failed: ' . $response->status());
+        if ($response['failed']) {
+            throw new RuntimeException('YouTube search request failed: ' . $response['status']);
         }
 
-        return collect($response->json('items', []))
+        return collect($response['body']['items'] ?? [])
             ->map(static fn (array $item): ?string => $item['id']['videoId'] ?? null)
             ->filter()
             ->values()
@@ -375,26 +375,42 @@ final class YouTubeImportService
     }
 
     /**
-     * Build the HTTP client used for YouTube API calls (short timeout, JSON).
+     * GET a Data API resource through the Integration Hub. A missing connection
+     * fails fast so that misconfiguration never silently yields empty imports.
+     * The provider's error body is deliberately not propagated.
+     *
+     * @param array<string, int|string> $query
+     * @return array{failed: bool, status: int, body: array<string, mixed>}
      */
-    private function client(): PendingRequest
+    private function send(string $resource, array $query): array
     {
-        return Http::acceptJson()->timeout(15);
-    }
+        $connection = $this->connections->resolve(self::CONNECTION_KEY);
 
-    /**
-     * Resolve the configured YouTube API key, failing fast when it is absent
-     * so misconfiguration never silently produces empty imports.
-     */
-    private function apiKey(): string
-    {
-        $key = (string) config('services.youtube.key', '');
-
-        if ($key === '') {
-            throw new RuntimeException('The YouTube API key is not configured (services.youtube.key).');
+        if ($connection === null) {
+            throw new RuntimeException('The YouTube connection is not configured.');
         }
 
-        return $key;
+        $result = $this->hub->dispatch(new IntegrationRequest(
+            correlationId: (string) Str::uuid(),
+            connection: $connection,
+            action: new IntegrationAction(actionName: $resource, parameters: [
+                'query' => $query,
+                'headers' => ['Accept' => 'application/json'],
+                'timeout' => self::TIMEOUT_SECONDS,
+            ]),
+        ));
+
+        $metadata = $result->isAccepted()
+            ? ($result->getExecutionReference()->metadata ?? [])
+            : $result->getMetadata();
+        $body = $metadata['body'] ?? null;
+
+        return [
+            'failed' => ! $result->isAccepted(),
+            // Zero when no HTTP response was received.
+            'status' => (int) ($metadata['status'] ?? 0),
+            'body' => is_array($body) ? $body : [],
+        ];
     }
 
     /**

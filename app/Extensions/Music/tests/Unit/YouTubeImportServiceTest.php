@@ -6,24 +6,26 @@
  * Every YouTube Data API v3 call is faked so no network access or real API key
  * is required. These tests prove that videos and playlists are imported as
  * `youtube` tracks with unknown rights and private visibility, and that the
- * service fails fast when no API key is configured.
+ * service fails fast when no connection is configured.
  */
 
 declare(strict_types=1);
 
+use App\Extensions\IntegrationHub\Models\IntegrationConnection;
 use App\Extensions\Music\Models\Track;
 use App\Extensions\Music\Services\CatalogIngestionService;
 use App\Extensions\Music\Services\YouTubeImportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Config;
+use Tests\Support\IntegrationHub\HubFixture;
 use Tests\TestCase;
 
 uses(TestCase::class);
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
-    Config::set('services.youtube.key', 'test-youtube-api-key');
+    Http::preventStrayRequests();
+    HubFixture::youtube();
     if (! \Illuminate\Support\Facades\Schema::hasTable('files')) {
         app(\App\Core\Extensions\Database\ExtensionMigrationRunner::class)->migrate('files');
     }
@@ -153,10 +155,20 @@ it('applies extra attributes such as album_id to every imported track', function
         ->and($tracks[0]->album_id)->toBe($album->id);
 });
 
-it('fails fast when the YouTube API key is missing', function (): void {
-    Config::set('services.youtube.key', null);
+it('fails fast when the YouTube connection is missing', function (): void {
+    IntegrationConnection::query()->delete();
 
     $service = app(YouTubeImportService::class);
 
     expect(fn () => $service->importVideo('abc123'))->toThrow(\RuntimeException::class);
+});
+
+it('sends the API key in a header, never in the URL', function (): void {
+    Http::fake(['www.googleapis.com/*' => Http::response(['items' => []])]);
+
+    app(YouTubeImportService::class)->fetchVideos(['abc123']);
+
+    Http::assertSent(fn (Illuminate\Http\Client\Request $request): bool => $request->hasHeader('X-Goog-Api-Key', 'test-youtube-api-key')
+        && str_starts_with($request->url(), 'https://www.googleapis.com/youtube/v3/videos?')
+        && ! str_contains($request->url(), 'key='));
 });

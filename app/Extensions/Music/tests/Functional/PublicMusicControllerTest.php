@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Tests\Support\IntegrationHub\HubFixture;
 use Tests\TestCase;
 
 /**
@@ -139,7 +140,7 @@ final class PublicMusicControllerTest extends TestCase
     public function test_youtube_search_failure_is_not_reported_as_catalog_search_success(): void
     {
         // A provider outage must not substitute unrelated catalogue tracks.
-        config(['services.youtube.key' => 'test-key']);
+        HubFixture::youtube();
         Http::fake(['https://www.googleapis.com/youtube/v3/search*' => Http::response([], 503)]);
         Log::shouldReceive('warning')
             ->once()
@@ -156,7 +157,7 @@ final class PublicMusicControllerTest extends TestCase
     public function test_playlist_search_failure_returns_a_provider_error(): void
     {
         // No empty success-shaped sections are returned when playlist search fails.
-        config(['services.youtube.key' => 'test-key']);
+        HubFixture::youtube();
         Http::fake(['https://www.googleapis.com/youtube/v3/search*' => Http::response([], 503)]);
         Log::shouldReceive('warning')->once();
 
@@ -170,7 +171,7 @@ final class PublicMusicControllerTest extends TestCase
     public function test_playlist_video_failure_returns_a_provider_error(): void
     {
         // Playlist videos remain YouTube results and are never replaced with catalogue records.
-        config(['services.youtube.key' => 'test-key']);
+        HubFixture::youtube();
         Http::fake(['https://www.googleapis.com/youtube/v3/playlistItems*' => Http::response([], 503)]);
         Log::shouldReceive('warning')->once();
 
