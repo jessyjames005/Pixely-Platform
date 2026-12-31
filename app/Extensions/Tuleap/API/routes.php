@@ -57,8 +57,6 @@ Route::middleware([EnsureJsonApiMediaType::class, BindJsonApiServer::class])->gr
 
     // Config
         Route::get('/config', [ConfigController::class, 'getConfig']);
-        Route::put('/config', [ConfigController::class, 'saveConfig'])
-            ->middleware(EnsureJsonApiContentType::class);
         Route::get('/cache-info', [ConfigController::class, 'getCacheInfo']);
         Route::delete('/cache', [ConfigController::class, 'clearCache'])->middleware(EnsureJsonApiContentType::class);
     });

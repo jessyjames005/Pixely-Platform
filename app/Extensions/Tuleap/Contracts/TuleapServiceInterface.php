@@ -16,6 +16,7 @@ use App\Extensions\Tuleap\Models\Milestone;
 interface TuleapServiceInterface
 {
     // Tuleap API Proxy
+    public function isConnected(): bool;
     public function ping(): array;
     public function getProjectsFromTuleap(): array;
     public function getProjectFromTuleap(int $projectId): array;

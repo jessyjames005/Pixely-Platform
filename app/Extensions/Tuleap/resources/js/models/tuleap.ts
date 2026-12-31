@@ -58,7 +58,7 @@ export type RetroAction = JsonApiModel<{
   created_at?: string
 }>
 
-export type AppConfig = JsonApiModel<{ tuleap_logged_in: boolean; tuleap_user_id: string | null }>
+export type AppConfig = JsonApiModel<{ tuleap_logged_in: boolean }>
 export type CacheEntry = JsonApiModel<{ key: string; cached_at: string; expires_at: string; expired: boolean }>
 
 export interface ArtifactAvatar { name: string }

@@ -24,38 +24,14 @@ final class ConfigController
     }
 
     /**
-     * Get the Tuleap extension configuration.
+     * Get the Tuleap extension configuration. The connection itself is managed
+     * in the Integration Hub: the extension never sees the access key.
      */
     public function getConfig(Server $server): DataResponse
     {
         return TuleapJsonApiResponse::one($server, 'tuleap-configs', [
-            'tuleap_logged_in' => (bool) $this->service->getAppConfig('tuleap_token'),
-            'tuleap_user_id' => $this->service->getAppConfig('tuleap_user_id'),
+            'tuleap_logged_in' => $this->service->isConnected(),
         ], 'current');
-    }
-
-    /**
-     * Update the Tuleap extension configuration (Tuleap token and/or Tuleap user id).
-     */
-    public function saveConfig(Request $request, Server $server): DataResponse
-    {
-        $attributes = TuleapDocumentRequest::attributes(
-            $request,
-            'tuleap-configs',
-            ['tuleap_token', 'tuleap_user_id'],
-            [
-                'tuleap_token' => ['nullable', 'string'],
-                'tuleap_user_id' => ['nullable', 'string'],
-            ],
-        );
-        if (array_key_exists('tuleap_token', $attributes)) {
-            $this->service->setAppConfig('tuleap_token', (string) $attributes['tuleap_token']);
-        }
-        if (array_key_exists('tuleap_user_id', $attributes)) {
-            $this->service->setAppConfig('tuleap_user_id', (string) $attributes['tuleap_user_id']);
-        }
-
-        return $this->getConfig($server);
     }
 
     /**

@@ -75,7 +75,6 @@ export const local = {
     await store().fetchAppConfig()
     return store().appConfig
   },
-  saveConfig: (data: { tuleap_token?: string; tuleap_user_id?: string }) => store().saveAppConfig(data),
   async getCacheInfo() {
     await store().fetchCacheInfo()
     return store().cacheInfo
