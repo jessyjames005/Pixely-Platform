@@ -10,6 +10,13 @@ use App\Core\Extensions\Configuration\ExtensionConfigurationRepositoryInterface;
 use App\Core\Extensions\Configuration\InMemoryExtensionConfigurationRepository;
 use App\Core\Extensions\Database\ExtensionMigrationRunner;
 use App\Core\Extensions\Permissions\ExtensionPermissionSynchronizer;
+use App\Core\IntegrationHub\IntegrationHubLifecycleManager;
+use App\Extensions\IntegrationHub\Connectors\HttpRestConnector;
+use App\Extensions\IntegrationHub\Models\IntegrationConnection;
+use App\Extensions\IntegrationHub\Services\ConnectionResolver;
+use App\Extensions\IntegrationHub\Services\IntegrationHubClient;
+use App\Extensions\IntegrationHub\Providers\IntegrationHubServiceProvider;
+use App\Extensions\IntegrationHub\Security\SsrfProtector;
 use App\Extensions\Lyrics\LyricsExtension;
 use App\Extensions\Lyrics\Models\Lyric;
 use App\Extensions\Lyrics\Providers\LyricsServiceProvider;
@@ -17,13 +24,39 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 uses(TestCase::class);
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
+    Http::preventStrayRequests();
     app()->register(LyricsServiceProvider::class);
+
+    // Lyrics reaches LRCLIB through the Hub; the address check is faked to avoid DNS.
+    app(ExtensionMigrationRunner::class)->migrate('integration-hub');
+    app()->register(IntegrationHubServiceProvider::class);
+    app()->instance(SsrfProtector::class, new class () extends SsrfProtector {
+        public function validateAndResolve(string $url, bool $allowPrivateNetwork = false): array
+        {
+            return ['url' => $url, 'host' => 'lrclib.net', 'port' => 443, 'ip' => '93.184.216.34'];
+        }
+    });
+    app()->forgetInstance(HttpRestConnector::class);
+    app()->forgetInstance(IntegrationHubClient::class);
+    app(IntegrationHubLifecycleManager::class)->activate(
+        app(IntegrationHubClient::class),
+        app(ConnectionResolver::class),
+    );
+    IntegrationConnection::create([
+        'uuid' => (string) Str::uuid(),
+        'name' => 'LRCLIB',
+        'base_url' => 'https://lrclib.net',
+        'connector_type' => 'http_rest',
+        'consumer_key' => 'lrclib',
+        'is_active' => true,
+    ]);
 
     if (! Schema::hasTable('lyrics_items')) {
         app(ExtensionMigrationRunner::class)->migrate('lyrics');
@@ -183,7 +216,7 @@ it('logs provider connection failures with structured context', function (): voi
         ->withArgs(fn (string $message, array $context): bool => $message === 'Lyrics provider connection failed.'
             && $context['provider'] === 'lrclib'
             && $context['operation'] === 'get'
-            && $context['exception'] === Illuminate\Http\Client\ConnectionException::class);
+            && $context['code'] === 'NETWORK_EXCEPTION');
 
     $this->getJson('/api/v1/public/lyrics?artist=Unavailable&song=Network')
         ->assertStatus(503)
@@ -244,6 +277,45 @@ it('retries once after a short LRCLIB Retry-After response', function (): void {
     $this->getJson('/api/v1/public/lyrics?artist=Example&song=Retry')
         ->assertOk()
         ->assertJsonPath('data.lyrics', 'Retry succeeded');
+
+    Http::assertSentCount(2);
+});
+
+it('serves cached lyrics but reports a missing connection for new ones', function (): void {
+    /** @var \Tests\TestCase $this */
+
+    app(ExtensionConfigurationRepositoryInterface::class)->save('lyrics', [
+        'public_provider_allowlist' => ['lrclib'],
+    ]);
+    IntegrationConnection::query()->delete();
+    Lyric::create([
+        'artist' => 'Cached', 'title' => 'Song', 'source' => 'lrclib', 'has_timestamps' => false,
+        'sync_level' => 'plain', 'lyrics' => 'From cache', 'timed_lyrics' => [], 'language' => 'en',
+    ]);
+    Http::fake();
+
+    $this->getJson('/api/v1/public/lyrics?artist=Cached&song=Song')
+        ->assertOk()->assertJsonPath('data.lyrics', 'From cache');
+    $this->getJson('/api/v1/public/lyrics?artist=New&song=Song')
+        ->assertStatus(503)->assertJsonPath('code', 'LYRICS_PROVIDER_NOT_CONFIGURED');
+
+    Http::assertNothingSent();
+});
+
+it('retries once within the Retry-After budget', function (): void {
+    /** @var \Tests\TestCase $this */
+
+    app(ExtensionConfigurationRepositoryInterface::class)->save('lyrics', [
+        'public_provider_allowlist' => ['lrclib'],
+    ]);
+    Http::fake([
+        'https://lrclib.net/api/get*' => Http::sequence()
+            ->push('', 429, ['Retry-After' => '1'])
+            ->push(['plainLyrics' => 'After retry']),
+    ]);
+
+    $this->getJson('/api/v1/public/lyrics?artist=Busy&song=Provider')
+        ->assertOk()->assertJsonPath('data.lyrics', 'After retry');
 
     Http::assertSentCount(2);
 });

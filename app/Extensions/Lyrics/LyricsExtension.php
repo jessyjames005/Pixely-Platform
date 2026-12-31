@@ -32,7 +32,7 @@ final class LyricsExtension implements
         return new ExtensionManifest(
             id: 'lyrics',
             name: 'Lyrics',
-            version: '1.0.0',
+            version: '1.1.0',
             minimum_kernel_version: '1.0.0',
             class: self::class,
             path: 'app/Extensions/Lyrics',
@@ -114,7 +114,7 @@ final class LyricsExtension implements
                 'label' => 'Public Lyrics Provider Allowlist',
                 'description' => 'Keep empty until public reuse and display rights are documented.',
                 'default' => [],
-                'options' => ['lrclib', 'netease', 'lyricsovh'],
+                'options' => ['lrclib'],
             ],
         ];
     }

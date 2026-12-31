@@ -64,7 +64,8 @@ class HttpRestConnector
             $headers['Authorization'] = 'Basic ' . base64_encode("{$username}:{$password}");
         }
 
-        $timeout = (int)($connection['config']['timeout'] ?? 30);
+        // An action may ask for its own timeout; the cap below still applies.
+        $timeout = (int)($request->action->parameters['timeout'] ?? $connection['config']['timeout'] ?? 30);
         $timeout = max(1, min($timeout, 60)); // capped between 1 and 60 seconds
 
         $maxResponseSize = (int)($connection['config']['max_response_size'] ?? 5242880); // 5MB default
@@ -72,7 +73,7 @@ class HttpRestConnector
         try {
             $pendingRequest = Http::withHeaders($headers)
                 ->timeout($timeout)
-                ->connectTimeout(10)
+                ->connectTimeout(min(10, $timeout))
                 // Redirects would bypass the SSRF check of the initial URL.
                 ->withOptions([
                     'allow_redirects' => false,
@@ -159,10 +160,11 @@ class HttpRestConnector
             $seconds = (int) $header;
         } else {
             $timestamp = strtotime($header);
-            $seconds = $timestamp === false ? 0 : $timestamp - now()->getTimestamp();
+            $seconds = $timestamp === false ? null : max(0, $timestamp - now()->getTimestamp());
         }
 
-        return $seconds > 0 ? ['retry_after' => $seconds] : [];
+        // Zero is meaningful: the provider allows an immediate retry.
+        return $seconds === null ? [] : ['retry_after' => $seconds];
     }
 
     private function sanitizeErrorMessage(string $message): string
